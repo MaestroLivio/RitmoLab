@@ -93,6 +93,15 @@ jobs:
           test -n "$ANDROID_RELEASE_KEY_ALIAS"
           test -n "$ANDROID_RELEASE_KEY_PASSWORD"
           npm run android:build
+      - name: Verify signed release APK
+        run: |
+          apk="$(find installers/Android -maxdepth 1 -name 'RitmoLab-*-Android.apk' -print -quit)"
+          test -n "$apk"
+          "$ANDROID_HOME/build-tools/36.1.0/zipalign" -c -v 4 "$apk"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/apksigner.txt
+          grep -Eq 'Verified using v1 scheme.*: true' /tmp/apksigner.txt
+          grep -Eq 'Verified using v2 scheme.*: true' /tmp/apksigner.txt
+          grep -Eq 'Verified using v3 scheme.*: true' /tmp/apksigner.txt
       - uses: actions/upload-artifact@v4
         with:
           name: android
@@ -110,21 +119,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: release
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager "build-tools;36.1.0"
-      - name: Verify release APK before publication
-        run: |
-          apk="$(find release/android -maxdepth 1 -name 'RitmoLab-*-Android.apk' -print -quit)"
-          test -n "$apk"
-          "$ANDROID_HOME/build-tools/36.1.0/zipalign" -c -v 4 "$apk"
-          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/apksigner.txt
-          grep -Eq 'Verified using v1 scheme.*: true' /tmp/apksigner.txt
-          grep -Eq 'Verified using v2 scheme.*: true' /tmp/apksigner.txt
-          grep -Eq 'Verified using v3 scheme.*: true' /tmp/apksigner.txt
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
