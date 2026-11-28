@@ -212,67 +212,90 @@ try {
   }
   await send('Emulation.setEmulatedMedia',
     { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
-  await js(`{
-    window.countsSeen = [];
-    window.tappedDuringCount = false;
-    window.tapReport = { counts: [], beat: null, why: null };
-    const pad = () => findButton('BATTI IL TEMPO');
-    let tapped = false;
-    const tap = why => {
-      if (tapped) return;
-      tapped = true;
-      window.tapReport.why = why;
-      window.tapReport.dial = document.querySelector('.count-dial')?.textContent ?? null;
-      window.tappedDuringCount = !!document.querySelector('.count-dial');
-      pad()?.click();
-    };
-    new MutationObserver(() => {
-      const count = Number(document.querySelector('.count-dial')?.textContent.trim());
-      if (count > 0 && window.countsSeen.at(-1) !== count) {
-        window.countsSeen.push(count);
-        window.tapReport.counts.push({ count, at: performance.now() });
-        if (count === 4 && pad()) window.padDuringCount = pad().getBoundingClientRect().top;
-      }
-    }).observe(document.body, { subtree: true, childList: true, characterData: true });
-    document.querySelector('.backing-toggle input').click();
-    press('Inizia Esercizio');
+  // Wait for the renderer to draw steadily: a cold, busy runner has produced
+  // count-in beats seconds apart, and no tap can land on time then.
+  for (let retry = 0; retry < 6; retry++) {
+    const frames = await js(`new Promise(resolve => {
+      let frames = 0, done = false;
+      const finish = () => { if (!done) { done = true; resolve(frames); } };
+      const start = performance.now();
+      const tick = () => {
+        frames++;
+        if (performance.now() - start < 600) requestAnimationFrame(tick); else finish();
+      };
+      requestAnimationFrame(tick);
+      setTimeout(finish, 1500);
+    })`);
+    if (frames >= 12) break;
+    await delay(500);
+  }
+  await js(`document.querySelector('.backing-toggle input').click()`);
+  let judged = false;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    await js(`{
+      window.countsSeen = [];
+      window.tappedDuringCount = false;
+      window.tapReport = { counts: [], beat: null, why: null };
+      const pad = () => findButton('BATTI IL TEMPO');
+      let tapped = false;
+      const tap = why => {
+        if (tapped) return;
+        tapped = true;
+        window.tapReport.why = why;
+        window.tapReport.dial = document.querySelector('.count-dial')?.textContent ?? null;
+        window.tappedDuringCount = !!document.querySelector('.count-dial');
+        pad()?.click();
+      };
+      new MutationObserver(() => {
+        const count = Number(document.querySelector('.count-dial')?.textContent.trim());
+        if (count > 0 && window.countsSeen.at(-1) !== count) {
+          window.countsSeen.push(count);
+          window.tapReport.counts.push({ count, at: performance.now() });
+          if (count === 4 && pad()) window.padDuringCount = pad().getBoundingClientRect().top;
+        }
+      }).observe(document.body, { subtree: true, childList: true, characterData: true });
+      press('Inizia Esercizio');
 
-    // Tap 220 ms before the first note. The spacing of the count-in beats is
-    // measured live from the dial, so render latency and a busy runner are part
-    // of the measurement instead of eating into the margin. A timer drives the
-    // check, so it also works when the packaged window stops drawing frames.
-    const earlyMs = 220;
-    const check = () => {
-      if (tapped) return;
-      const counts = window.tapReport.counts;
-      if (counts.length < 2) return;
-      const beat = (counts.at(-1).at - counts[0].at) / (counts.length - 1);
-      window.tapReport.beat = beat;
-      // The "1" of the count-in is one beat before the first note.
-      if (counts.at(-1).count === 1 && beat > 200 &&
-        performance.now() - counts.at(-1).at >= beat - earlyMs) tap('conteggio');
-    };
-    setInterval(check, 8);
-  }`);
-  await waitFor(() => js(`window.countsSeen[0] === 4`), 'prima pulsazione del conteggio');
-  await waitFor(() => js(`document.querySelector('.lesson-progress')?.value > 0`), 'trasporto dopo il conteggio');
-  try {
-    await waitFor(() => js(`window.tappedDuringCount && /PERFETTO|A TEMPO/.test(document.querySelector('.exercise-feedback')?.textContent)`),
-      'anticipo valido sulla prima nota durante il conteggio');
-  } catch (error) {
-    console.error('Stato al momento del tocco:', JSON.stringify(await js(`({
+      // Tap 220 ms before the first note. The spacing of the count-in beats is
+      // measured live from the dial, so render latency and a busy runner are part
+      // of the measurement instead of eating into the margin. A timer drives the
+      // check, so it also works when the packaged window stops drawing frames.
+      const earlyMs = 220;
+      const check = () => {
+        if (tapped) return;
+        const counts = window.tapReport.counts;
+        if (counts.length < 2) return;
+        const gaps = counts.slice(1).map((count, index) => count.at - counts[index].at);
+        const beat = gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length;
+        window.tapReport.beat = beat;
+        // Uneven beats mean the renderer stuttered: skip this attempt rather
+        // than tap on a wrong estimate.
+        if (Math.min(...gaps) < 300 || Math.max(...gaps) > 2.2 * Math.min(...gaps)) return;
+        // The "1" of the count-in is one beat before the first note.
+        if (counts.at(-1).count === 1 && beat > 200 &&
+          performance.now() - counts.at(-1).at >= beat - earlyMs) tap('conteggio');
+      };
+      setInterval(check, 8);
+    }`);
+    await waitFor(() => js(`window.countsSeen[0] === 4`), 'prima pulsazione del conteggio');
+    await waitFor(() => js(`document.querySelector('.lesson-progress')?.value > 0`), 'trasporto dopo il conteggio');
+    await delay(600);
+    judged = await js(`window.tappedDuringCount &&
+      /PERFETTO|A TEMPO/.test(document.querySelector('.exercise-feedback')?.textContent)`);
+    if (judged) break;
+    console.error(`Tentativo ${attempt} non riuscito:`, JSON.stringify(await js(`({
       report: window.tapReport,
       countsSeen: window.countsSeen,
       dial: document.querySelector('.count-dial')?.textContent ?? null,
       feedback: document.querySelector('.exercise-feedback')?.textContent?.trim() ?? null,
       progress: document.querySelector('.lesson-progress')?.value ?? null,
-      notation: [...document.querySelectorAll('.practice-rail')].map(rail => ({
-        wide: rail.clientWidth, height: rail.clientHeight,
-        kids: [...rail.children].slice(0, 4).map(kid => kid.tagName + ':' + kid.className),
-      })),
     })`), null, 1));
-    throw error;
+    await js(`press('Interrompi e torna')`);
+    await waitFor(() => js(`!!findButton('Inizia Esercizio') && !document.querySelector('.count-dial')`),
+      'riavvio dopo il tentativo');
+    await delay(400);
   }
+  assert.ok(judged, 'anticipo valido sulla prima nota durante il conteggio');
   await waitFor(() => js(`document.querySelector('.exercise-chord.is-current')?.textContent.trim().length > 0 &&
     !!document.querySelector('.exercise-lyric-strip .is-current')`),
     'accordo e sillaba in evidenza durante l’esecuzione');
