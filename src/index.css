@@ -274,14 +274,31 @@
 .exercise-live { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; margin-inline: auto; }
 .exercise-live .exercise-signal { block-size: 3.4rem; min-block-size: 0; overflow: clip; }
 .exercise-tuner { block-size: 5.2rem; overflow: clip; }
-.exercise-music-cue {
-  display: grid; grid-template-columns: minmax(2.5rem, .2fr) minmax(0, 1fr) minmax(5rem, .7fr);
-  align-items: center; block-size: 2.3rem; padding-inline: .55rem;
-  border-radius: .5rem .5rem 0 0; background: #eae4ff; color: #30225c; font-weight: 750;
+.exercise-live .exercise-signal.has-dynamic { grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+.exercise-dynamic { color: #483184; font-size: .75rem; font-weight: 700; text-align: end; }
+.exercise-chord-lane, .exercise-lyric-lane {
+  position: relative; overflow: hidden; block-size: 1.85rem;
+  background: #f5f1ff; color: #30225c; font-weight: 750; white-space: nowrap;
 }
-.exercise-music-cue span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.exercise-music-cue span:last-child { text-align: end; }
-.exercise-class .exercise-music-cue { font-size: clamp(.8rem, 2.4vw, 1.2rem); }
+.exercise-chord-lane { border-radius: .5rem .5rem 0 0; font-size: .9rem; }
+.exercise-chord {
+  position: absolute; top: .15rem; bottom: .15rem; display: flex; align-items: center;
+  box-sizing: border-box; overflow: hidden; padding-inline: .3rem;
+  border-inline-start: 2px solid #8672b7; border-inline-end: 2px solid #f5f1ff; background: #eae4ff;
+}
+.exercise-chord.is-current, .exercise-chord-summary b { background: #d1fae5; color: #065f46; }
+.exercise-cue-line { position: absolute; top: 0; bottom: 0; width: 3px; background: #047857; z-index: 1; }
+.exercise-chord-summary { display: flex; align-items: center; gap: .65rem; padding-inline: .5rem; }
+.exercise-chord-summary b { padding-inline: .35rem; border-radius: .25rem; }
+.exercise-lyric-lane { margin-block-end: .2rem; border-radius: 0 0 .5rem .5rem; }
+.exercise-lyric-strip {
+  position: absolute; inset: 0 auto 0 0; width: max-content; line-height: 1.85rem;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+}
+.exercise-lyric-strip .is-current {
+  background: #d1fae5; color: #065f46; text-decoration: underline; text-underline-offset: .2em;
+}
+.exercise-class .exercise-lyric-strip { font-size: clamp(1.1rem, 2.6vw, 1.35rem); }
 .exercise-class .exercise-feedback { color: #3c286e; font-weight: 800; }
 .exercise-panel .exercise-card, .repertoire-card, .repertoire-actions label { min-inline-size: 0; }
 @media (max-height: 42em) {

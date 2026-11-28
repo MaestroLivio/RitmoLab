@@ -4,12 +4,12 @@ RitmoLab è un'app desktop offline per la scuola primaria. Riunisce un editor di
 
 ## Scarica e installa
 
-| Sistema | Installer 1.2.1 |
+| Sistema | Installer 1.3.4 |
 | --- | --- |
-| **Windows 10/11 x64** | [RitmoLab-1.2.1-Windows-x64.exe](https://github.com/MaestroLivio/RitmoLab/releases/download/v1.2.1/RitmoLab-1.2.1-Windows-x64.exe) |
-| **macOS 12 o successivo, Apple Silicon** | [RitmoLab-1.2.1-macOS-arm64.dmg](https://github.com/MaestroLivio/RitmoLab/releases/download/v1.2.1/RitmoLab-1.2.1-macOS-arm64.dmg) |
+| **Windows 10/11 x64** | [RitmoLab-1.3.4-Windows-x64.exe](https://github.com/MaestroLivio/RitmoLab/releases/download/v1.3.4/RitmoLab-1.3.4-Windows-x64.exe) |
+| **macOS 12 o successivo, Apple Silicon** | [RitmoLab-1.3.4-macOS-arm64.dmg](https://github.com/MaestroLivio/RitmoLab/releases/download/v1.3.4/RitmoLab-1.3.4-macOS-arm64.dmg) |
 
-Dalla 1.2, la [release corrente](https://github.com/MaestroLivio/RitmoLab/releases/latest) contiene solo questi due installer. Le versioni Intel, Linux, ChromeOS, portable e HTML non sono più prodotte. Le vecchie release restano consultabili.
+Dalla 1.2, la [release corrente](https://github.com/MaestroLivio/RitmoLab/releases/latest) contiene gli installer desktop, l’app Android e le note di versione. Le versioni Intel, Linux, ChromeOS, portable e HTML non sono più prodotte. Le vecchie release restano consultabili.
 
 Gli installer includono l'app, i campioni e i caratteri musicali. Per installare, lavorare e riprodurre i suoni non serve Internet. Il controllo degli aggiornamenti usa GitHub quando è disponibile una connessione. Consulta le [istruzioni di installazione](installers/LEGGIMI.txt) per gli eventuali avvisi del sistema.
 
@@ -30,6 +30,7 @@ L'editor è pensato per lo studio: non sostituisce un programma di impaginazione
 ## Esercitati
 
 - **Esegui il ritmo:** usa il tasto spazio oppure i tasti e i pulsanti delle singole percussioni. Per la melodia usa i tasti sullo schermo, la tastiera del computer, una periferica MIDI USB o la modalità **Canto**. I livelli con alterazioni offrono anche i controlli ♮, ♯ e ♭.
+- **Leggi e canta:** durante l'esecuzione accordi e testo scorrono sulla stessa linea delle note. L'accordo attuale resta in evidenza mentre i successivi arrivano in anticipo; il testo mostra parole intere e sottolinea a tempo la sillaba da cantare.
 - **Conta e suona:** il metronomo dà una battuta di preparazione. Il primo numero compare al primo clic, e il brano entra subito dopo l'ultimo. In 6/8 si contano due pulsazioni da tre crome, mentre i BPM continuano a riferirsi alla semiminima.
 - **Accompagnamento MIDI:** la base usa batteria campionata negli esercizi ritmici e basso e pianoforte negli esercizi melodici, senza richiedere una periferica esterna. Disattivala nella scheda prima di iniziare: il metronomo rimane attivo. In modalità **Canto**, usa le cuffie per limitare il rientro dell'audio nel microfono.
 - **Dettato:** ascolta la battuta di preparazione e il brano, poi scegli la risposta. Puoi riascoltare o interrompere quando vuoi. La base non viene sovrapposta al dettato.

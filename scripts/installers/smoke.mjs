@@ -206,31 +206,58 @@ try {
     assert.deepEqual(await noHorizontalOverflow(), []);
     await viewport([1024, 600, 130]);
   }
+  await send('Emulation.setEmulatedMedia',
+    { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   await js(`{
     window.countsSeen = [];
-    const observer = new MutationObserver(() => {
+    window.tappedDuringCount = false;
+    const pad = () => findButton('BATTI IL TEMPO');
+    new MutationObserver(() => {
       const count = Number(document.querySelector('.count-dial')?.textContent.trim());
       if (count > 0 && window.countsSeen.at(-1) !== count) {
         window.countsSeen.push(count);
-        const pad = findButton('BATTI IL TEMPO');
-        if (count === 4 && pad) window.padDuringCount = pad.getBoundingClientRect().top;
-        if (count === 1 && pad) {
-          const bpm = Number(document.querySelector('.exercise-header').textContent.match(/(\\d+) BPM/)[1]);
-          setTimeout(() => {
-            window.tappedDuringCount = !!document.querySelector('.count-dial');
-            pad.click();
-          }, 60000 / bpm - 50);
-        }
+        if (count === 4 && pad()) window.padDuringCount = pad().getBoundingClientRect().top;
       }
-    });
-    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
     document.querySelector('.backing-toggle input').click();
     press('Inizia Esercizio');
+
+    // Tap while the first note is still ~220 ms away. Distance and speed are
+    // measured from the moving notes on the rail, so the tap follows the app's
+    // own clock and notation instead of a wall-clock timer.
+    const earlyMs = 220;
+    let previous = new Map();
+    const tap = () => {
+      const rail = document.querySelector('.practice-rail');
+      if (!rail) return requestAnimationFrame(tap);
+      const now = performance.now();
+      const origin = rail.getBoundingClientRect().left + 80;
+      const onsetOf = element => element.getBoundingClientRect().left +
+        (element.tagName === 'svg' ? 16 : 0) - origin;
+      const children = [...rail.children];
+      let lead = null;
+      for (const element of children) {
+        if (element.getAttribute('aria-label') === 'Pausa' || element.classList.contains('is-rest')) continue;
+        const onset = onsetOf(element);
+        const before = previous.get(element);
+        if (before && before.onset - onset > 0.1 && onset > -1 && (!lead || onset < lead.onset)) {
+          lead = { onset, speed: (before.onset - onset) / (now - before.at) };
+        }
+      }
+      previous = new Map(children.map(element => [element, { at: now, onset: onsetOf(element) }]));
+      if (!lead || !(lead.speed > 0) || lead.onset > lead.speed * earlyMs) return requestAnimationFrame(tap);
+      window.tappedDuringCount = !!document.querySelector('.count-dial');
+      pad()?.click();
+    };
+    requestAnimationFrame(tap);
   }`);
   await waitFor(() => js(`window.countsSeen[0] === 4`), 'prima pulsazione del conteggio');
   await waitFor(() => js(`document.querySelector('.lesson-progress')?.value > 0`), 'trasporto dopo il conteggio');
   await waitFor(() => js(`window.tappedDuringCount && /PERFETTO|A TEMPO/.test(document.querySelector('.exercise-feedback')?.textContent)`),
     'anticipo valido sulla prima nota durante il conteggio');
+  await waitFor(() => js(`document.querySelector('.exercise-chord.is-current')?.textContent.trim().length > 0 &&
+    !!document.querySelector('.exercise-lyric-strip .is-current')`),
+    'accordo e sillaba in evidenza durante l’esecuzione');
   assert.ok(await js(`Math.abs(findButton('BATTI IL TEMPO').getBoundingClientRect().top - window.padDuringCount) < 1`),
     'i tasti non si spostano al cambio tra conteggio e feedback');
   if (process.env.RITMOLAB_RESPONSIVE === '1') {

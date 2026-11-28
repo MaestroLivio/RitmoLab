@@ -35,3 +35,9 @@ Installer disponibili: **Windows x64** e **macOS Apple Silicon (arm64)**. Per gl
 
 - Migliorato lo scorrimento verticale degli esercizi su tablet e dispositivi touch, inclusi iPad in Safari.
 - Aumentata l’area minima dei controlli touch per renderli più facili da usare.
+
+## RitmoLab 1.3.4
+
+- Accordi e testo scorrono sul rigo insieme alle note, sulla stessa linea di battuta: l’accordo attuale è in evidenza e i cambi successivi arrivano in anticipo, così ci si prepara al passaggio.
+- Il testo della canzone è mostrato per parole intere, non una sillaba per volta; la sillaba da cantare è sottolineata a tempo.
+- La dinamica corrente compare accanto al giudizio dell’esercizio, senza occupare spazio sopra il rigo.

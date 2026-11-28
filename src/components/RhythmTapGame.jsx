@@ -27,6 +27,7 @@ import KodalyHandSign, { KODALY_SIGNS_DATA } from './KodalyHandSign';
 import { StaffGlyph } from './StaffGlyph';
 import { ALL_RHYTHMIC_ROWS, BIGRAM_ROWS, TRIGRAM_ROWS } from './StaffRenderer';
 import RepertoireCard from './RepertoireCard';
+import { ExerciseChords, ExerciseLyrics, HIT_LINE_X } from './ExerciseScoreCues';
 
 // Keyboard mappings for Melodic Tap
 const KEYBOARD_PITCH_MAP = {
@@ -151,10 +152,9 @@ export default function RhythmTapGame({
   };
   const visibleSounds = ALL_RHYTHMIC_ROWS.filter(row =>
     level.targetNotes?.some(note => !note.isRest && (note.sound || 'clap') === row.sound));
-  const scoreStep = Math.max(0, currentTimeMs / (msPerBeat / 4));
-  const chord = level.chords?.findLast(event => event.step <= scoreStep);
-  const dynamic = level.dynamics?.findLast(event => event.step <= scoreStep);
-  const sungText = (isMelodic ? level.targetNotes : level.guide)?.findLast(note => note.step <= scoreStep)?.lyric;
+  const scoreStep = currentTimeMs / (msPerBeat / 4);
+  const dynamic = level.dynamics?.findLast(event => event.step <= Math.max(0, scoreStep));
+  const lyricNotes = isMelodic ? level.targetNotes : level.guide;
   const railHeight = isMelodic ? (compactHeight ? 168 : 216)
     : visibleSounds.length <= 3 ? (compactHeight ? 72 : 144) : (compactHeight ? 112 : 184);
   const rhythmY = index => visibleSounds.length <= 1 ? railHeight / 2
@@ -631,7 +631,7 @@ export default function RhythmTapGame({
 
         {(gameState === 'playing' || gameState === 'counting') && (
           <div className={`exercise-live w-full max-w-4xl relative${classMode ? ' exercise-class' : ''}`}>
-            <div className="exercise-signal">
+            <div className={`exercise-signal${level.song && dynamic ? ' has-dynamic' : ''}`}>
             {/* Countdown badge during count-in: the whole game stage is already
                 visible so pupils can spot the hit zone and the input buttons
                 before the metronome count finishes. */}
@@ -677,6 +677,7 @@ export default function RhythmTapGame({
                 </div>
               )}
             </div>}
+            {level.song && dynamic && <span className="exercise-dynamic">{dynamic.label}</span>}
             </div>
 
             {/* Input Mode Toggle & Microphone Vocal Tuner (Melodic Mode) */}
@@ -772,11 +773,8 @@ export default function RhythmTapGame({
               </div>
             )}
 
-            {level.song && <div className="exercise-music-cue">
-              <b>{chord?.symbol}</b>
-              <span>{sungText === '_' ? '—' : sungText}</span>
-              <span>{dynamic?.label}</span>
-            </div>}
+            <ExerciseChords chords={level.chords} scoreStep={scoreStep} totalSteps={level.totalSteps || 16}
+              pixelsPerStep={pixelsPerStep} width={railWidth} reducedMotion={reducedMotion} />
             {/* MUSICAL STAFF HIGHWAY - Authentic Staff with Scrolling Notes */}
             <div ref={bindRail} className="practice-rail w-full relative overflow-hidden mb-1 select-none"
               style={{ height: railHeight }} aria-label="Rigo dell'esercizio">
@@ -822,8 +820,9 @@ export default function RhythmTapGame({
                 </>
               )}
 
-              {/* Target Hit Zone Line & Receptor at left: 80px */}
-              <div className="absolute left-[80px] top-2 bottom-2 w-1 bg-emerald-500/85 rounded-full z-15 shadow-sm pointer-events-none flex flex-col items-center">
+              {/* Target Hit Zone Line & Receptor */}
+              <div className="absolute top-2 bottom-2 w-1 bg-emerald-500/85 rounded-full z-15 shadow-sm pointer-events-none flex flex-col items-center"
+                style={{ left: HIT_LINE_X }}>
                 <div className="w-5 h-5 -mt-2 bg-emerald-500 rounded-full flex items-center justify-center text-white text-[9px] font-black shadow-xs">
                   🎯
                 </div>
@@ -858,9 +857,8 @@ export default function RhythmTapGame({
                   ...note, timeMs: countInMs + note.step * msPerBeat / 4, durationSteps: note.duration,
                 })),
               ].map((beat) => {
-                const targetOffset = 80; // px where target zone is
                 const distancePx = ((beat.timeMs - countInMs - currentTimeMs) / (msPerBeat / 4)) * pixelsPerStep;
-                const leftPos = targetOffset + (reducedMotion ? 0 : distancePx);
+                const leftPos = HIT_LINE_X + (reducedMotion ? 0 : distancePx);
 
                 if (leftPos < -45 || leftPos > railWidth + 32 || (reducedMotion && Math.abs(distancePx) >= pixelsPerStep)) return null;
                 if (beat.isRest) return (
@@ -955,9 +953,10 @@ export default function RhythmTapGame({
                 }
               })}
             </div>
+            <ExerciseLyrics notes={lyricNotes} scoreStep={scoreStep} reducedMotion={reducedMotion} />
             <div className="exercise-transport">
             <progress className="lesson-progress" aria-label="Avanzamento esercizio" max={level.totalSteps || 16}
-              value={Math.min(level.totalSteps || 16, Math.max(0, currentTimeMs / (msPerBeat / 4)))} />
+              value={Math.min(level.totalSteps || 16, Math.max(0, scoreStep))} />
             <button className="text-xs font-bold text-indigo-800" onClick={() => {
               sessionRef.current++;
               timelineRef.current = null;
