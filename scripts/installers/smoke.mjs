@@ -346,8 +346,10 @@ try {
   await js(`press('Interrompi e torna')`);
   await waitFor(() => js(`!!findButton('Inizia Esercizio') && !document.querySelector('.count-dial')`), 'annullamento');
   await js(`{
-    document.querySelector('.repertoire-score').open = true;
-    const notation = document.querySelector('.repertoire-score select');
+    const notationLabel = [...document.querySelectorAll('.lesson-sheet label')]
+      .find(label => label.textContent.includes('Notazione'));
+    const notation = notationLabel?.querySelector('select');
+    if (!notation) throw new Error('Selettore della notazione non trovato');
     notation.value = 'blocks';
     notation.dispatchEvent(new Event('change', { bubbles: true }));
   }`);
