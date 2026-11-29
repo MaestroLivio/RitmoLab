@@ -24,14 +24,18 @@ const ROOTS = {
   xylophone: [55, 60, 64, 67, 72, 77], glockenspiel: [55, 60, 64, 67, 72, 77],
   flute: [55, 60, 64, 67, 72, 77], piano: [48, 55, 60, 67, 72], bass: [43, 48, 55],
 };
+export const MELODIC_INSTRUMENTS = {
+  xylophone: 'Xilofono Orff', glockenspiel: 'Glockenspiel',
+  flute: 'Flauto dolce', piano: 'Pianoforte', bass: 'Basso',
+};
 const sampleNames = [...DRUMS, ...Object.entries(ROOTS).flatMap(([name, roots]) => roots.map(root => `${name}-${root}`))];
 
 export class AudioEngine {
   ctx = null;
   bpm = 90;
-  melodicInstrument = 'xylophone';
   buffers = new Map();
   voices = new Set();
+  liveKeys = new Map();
   run = 0;
   timer = null;
   frame = null;
@@ -67,8 +71,6 @@ export class AudioEngine {
   }
 
   setBpm(bpm) { this.bpm = Math.max(40, Math.min(240, bpm)); }
-  setMelodicInstrument(instrument) { this.melodicInstrument = instrument; }
-
   // Map event/render timestamps to the audio being heard, not the buffer
   // currently being rendered. Both count-in and judgement use this mapping.
   audibleTime(now = performance.now()) {
@@ -80,7 +82,7 @@ export class AudioEngine {
     return this.ctx.currentTime;
   }
 
-  #sample(name, time, { rate = 1, volume = 0.6, duration = Infinity } = {}) {
+  #sample(name, time, { rate = 1, volume = 0.6, duration = Infinity, live = false } = {}) {
     const buffer = this.buffers.get(name);
     if (!buffer) {
       if (time == null) {
@@ -103,7 +105,7 @@ export class AudioEngine {
     gain.gain.setValueAtTime(volume, t + length - release);
     gain.gain.linearRampToValueAtTime(0, t + length);
     source.connect(gain).connect(this.master);
-    this.voices.add(source);
+    if (!live) this.voices.add(source);
     source.onended = () => {
       this.voices.delete(source);
       source.disconnect();
@@ -111,13 +113,14 @@ export class AudioEngine {
     };
     source.start(t);
     source.stop(t + length);
+    return { source, gain: gain.gain, end: t + length };
   }
 
-  #midi(instrument, midi, duration, time, volume) {
-    if (!Number.isFinite(midi) || midi < 12 || midi > 108) return;
+  #midi(instrument, midi, duration, time, volume, live = false) {
+    if (!Number.isFinite(midi) || midi < 0 || midi > 127) return;
     const roots = ROOTS[instrument];
     const root = roots.reduce((a, b) => Math.abs(a - midi) <= Math.abs(b - midi) ? a : b);
-    this.#sample(`${instrument}-${root}`, time, { rate: 2 ** ((midi - root) / 12), duration, volume });
+    return this.#sample(`${instrument}-${root}`, time, { rate: 2 ** ((midi - root) / 12), duration, volume, live });
   }
 
   playSoundByName(name, time = null, volume = 0.58) {
@@ -126,8 +129,48 @@ export class AudioEngine {
   }
 
   playNote(pitch, duration = 0.5, time = null, accidental = 0, volume = 0.66) {
-    const instrument = ROOTS[this.melodicInstrument] ? this.melodicInstrument : 'xylophone';
-    this.#midi(instrument, toMidi(pitch, accidental), duration, time ?? null, volume);
+    this.#midi(this.selectedInstrument(), toMidi(pitch, accidental), duration, time ?? null, volume);
+  }
+
+  selectedInstrument() {
+    const instrument = settingsManager.get('melodicInstrument');
+    return Object.hasOwn(ROOTS, instrument) ? instrument : 'xylophone';
+  }
+
+  playMidiKey({ type, key, midiNote, velocity }) {
+    this.releaseMidiKey(key);
+    if (type === 'off') return;
+    const keypress = {};
+    const instrument = this.selectedInstrument();
+    this.liveKeys.set(key, keypress);
+    const sound = () => {
+      if (this.liveKeys.get(key) !== keypress) return;
+      keypress.voice = this.#midi(instrument, midiNote, 10, this.ctx.currentTime, velocity * .75, true);
+    };
+    if (this.ctx?.state === 'running' && this.buffers.size === sampleNames.length) sound();
+    else this.prepare().then(sound).catch(error => {
+      if (this.liveKeys.get(key) === keypress) this.liveKeys.delete(key);
+      console.warn('Audio MIDI non disponibile:', error);
+    });
+  }
+
+  releaseMidiKey(key) {
+    const voice = this.liveKeys.get(key)?.voice;
+    this.liveKeys.delete(key);
+    if (!voice || this.ctx.currentTime >= voice.end) return;
+    const now = this.ctx.currentTime;
+    const release = Math.min(voice.end, now + .035);
+    if (voice.gain.cancelAndHoldAtTime) voice.gain.cancelAndHoldAtTime(now);
+    else {
+      voice.gain.cancelScheduledValues(now);
+      voice.gain.setValueAtTime(voice.gain.value, now);
+    }
+    voice.gain.linearRampToValueAtTime(0, release);
+    voice.source.stop(release);
+  }
+
+  releaseMidiKeys() {
+    for (const key of this.liveKeys.keys()) this.releaseMidiKey(key);
   }
 
   playReferencePitch(pitch = 'DO', duration = 2.5, time = null, accidental = 0) {
@@ -173,8 +216,11 @@ export class AudioEngine {
     for (const track of score.tracks || []) {
       for (const note of track.notes || []) {
         if (note.isRest) continue;
-        if (!notesAt.has(note.step)) notesAt.set(note.step, []);
-        notesAt.get(note.step).push({ ...note, sound: note.sound || track.defaultSound });
+        const position = note.midiTiming?.step ?? note.step;
+        if (position < 0 || position >= total) continue;
+        const step = Math.floor(position);
+        if (!notesAt.has(step)) notesAt.set(step, []);
+        notesAt.get(step).push({ ...note, position, sound: note.sound || track.defaultSound });
       }
     }
     const harmony = score.backing === 'melody' ? backingHarmony(score.melody || [], barSteps, total) : [];
@@ -190,13 +236,14 @@ export class AudioEngine {
         const step = next < 0 ? next : next % total;
         next++;
         // Don't bunch up overdue sounds after a long renderer stall.
-        if (time < now - 0.035) continue;
+        if (time < now - stepSeconds - 0.035) continue;
         const barStep = (step % barSteps + barSteps) % barSteps;
-        if ((step < 0 || score.playMetronome) && barStep % pulseSteps === 0) {
+        const onTime = time >= now - 0.035;
+        if (onTime && (step < 0 || score.playMetronome) && barStep % pulseSteps === 0) {
           this.playMetronome(barStep / pulseSteps + 1, time);
         }
         if (step < 0) {
-          if (step === -countSteps && score.reference) {
+          if (onTime && step === -countSteps && score.reference) {
             this.playReferencePitch(score.reference.pitch, countSteps * stepSeconds * 0.52, time,
               score.reference.accidental || 0);
           }
@@ -204,14 +251,14 @@ export class AudioEngine {
         }
         if (step === 0) activeChord = null;
         if (changes.has(step)) activeChord = changes.get(step);
-        if (score.backing && changes.size && (changes.has(step) || barStep % pulseSteps === 0)) {
+        if (onTime && score.backing && changes.size && (changes.has(step) || barStep % pulseSteps === 0)) {
           const duration = pulseSteps * stepSeconds * 0.75;
           activeChord?.forEach(pitch => this.#midi('piano', pitch, duration, time, 0.13));
-        } else if (score.backing === 'rhythm' && !changes.size) {
+        } else if (onTime && score.backing === 'rhythm' && !changes.size) {
           const pulse = Math.floor(barStep / pulseSteps);
           if (barStep % pulseSteps === 0) this.playSoundByName(pulse % 2 ? 'thighs' : 'kick', time, 0.29);
           if (barStep % pulseSteps === pulseSteps / 2) this.playSoundByName('hat', time, 0.21);
-        } else if (score.backing === 'melody' && !changes.size && barStep % pulseSteps === 0) {
+        } else if (onTime && score.backing === 'melody' && !changes.size && barStep % pulseSteps === 0) {
           const chord = harmony[Math.floor(step / barSteps)];
           if (chord) {
             const duration = pulseSteps * stepSeconds * 0.82;
@@ -220,13 +267,15 @@ export class AudioEngine {
           }
         }
         for (const note of notesAt.get(step) || []) {
+          const attack = time + (note.position - step) * stepSeconds;
+          if (attack < now - .035) continue;
           const velocity = note.velocity == null ? null : Math.max(1, Math.min(127, note.velocity)) / 127;
-          const duration = (note.duration || 4) * stepSeconds;
+          const duration = Math.min(note.midiTiming?.duration ?? (note.duration || 4), total - note.position) * stepSeconds;
           if (note.pitch && note.instrument && ROOTS[note.instrument]) {
-            this.#midi(note.instrument, toMidi(note.pitch, note.accidental || 0), duration, time, velocity ?? 0.66);
+            this.#midi(note.instrument, toMidi(note.pitch, note.accidental || 0), duration, attack, velocity ?? 0.66);
           } else if (note.pitch) {
-            this.playNote(note.pitch, duration, time, note.accidental || 0, velocity ?? 0.66);
-          } else if (note.sound) this.playSoundByName(note.sound, time, velocity ?? 0.58);
+            this.playNote(note.pitch, duration, attack, note.accidental || 0, velocity ?? 0.66);
+          } else if (note.sound) this.playSoundByName(note.sound, attack, velocity ?? 0.58);
         }
       }
       if (score.loop || next < total) this.timer = setTimeout(schedule, 20);

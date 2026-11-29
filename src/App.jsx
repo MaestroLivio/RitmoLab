@@ -28,6 +28,7 @@ import UpdateModal from './components/UpdateModal';
 import { levelManager } from './engine/LevelManager';
 import { settingsManager } from './engine/SettingsManager';
 import { audioEngine } from './engine/AudioEngine';
+import { midiManager } from './engine/MidiManager';
 import { ALL_LEVELS } from './data/curriculum';
 import { arrangementNotes, levelArrangement } from './data/repertoireLessons';
 import { PERFORMANCE_BREAKS } from './data/performances';
@@ -45,10 +46,31 @@ export default function App() {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [userScoreNotes, setUserScoreNotes] = useState([]);
   const [sandboxNotes, setSandboxNotes] = useState([]);
+  const [sandboxConfig, setSandboxConfig] = useState(null);
   const [classMode, setClassMode] = useState(false);
   const [rhythmMode, setRhythmMode] = useState('body');
   const [teacherMessage, setTeacherMessage] = useState('');
   const [stats, setStats] = useState(levelManager.getOverallStatistics());
+
+  useEffect(() => {
+    const unsubscribe = midiManager.onEvent(event => audioEngine.playMidiKey(event));
+    const unlockAudio = () => {
+      window.removeEventListener('click', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+      audioEngine.prepare().catch(console.warn);
+    };
+    window.addEventListener('click', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
+    window.addEventListener('blur', releaseKeys);
+    function releaseKeys() { audioEngine.releaseMidiKeys(); }
+    return () => {
+      unsubscribe();
+      releaseKeys();
+      window.removeEventListener('click', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+      window.removeEventListener('blur', releaseKeys);
+    };
+  }, []);
 
   // Listen to settings updates
   useEffect(() => {
@@ -384,6 +406,8 @@ export default function App() {
             initialNotes={sandboxNotes}
             levelConfig={SANDBOX}
             onNotesChange={setSandboxNotes}
+            sandboxConfig={sandboxConfig}
+            onSandboxConfigChange={setSandboxConfig}
           />
         ) : subMode === 'tap' ? (
           // Rhythm Tap Game mode

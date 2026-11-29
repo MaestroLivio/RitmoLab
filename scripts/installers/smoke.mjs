@@ -227,10 +227,15 @@ try {
   await waitFor(() => js(`!!findButton('Esegui il Ritmo')`), 'percorso');
   await js(`press('Esegui il Ritmo')`);
   await waitFor(() => js(`!!findButton('Inizia Esercizio')`), 'esercizio');
+  await waitFor(() => js(`document.querySelectorAll('.lesson-sheet').length === 2 &&
+    [...document.querySelectorAll('.lesson-sheet')].every(sheet => sheet.querySelector('.lesson-dynamic-row b'))`),
+    'partitura del brano e parte da eseguire, entrambe con dinamica');
   if (process.env.RITMOLAB_RESPONSIVE === '1') {
     await viewport([320, 640, 200]);
     assert.deepEqual(await noHorizontalOverflow(), []);
+    assert.ok(await js(`!document.querySelector('.lesson-sheet .repertoire-sheet').hasAttribute('tabindex')`), 'una battuta su cellulare');
     await viewport([1024, 600, 130]);
+    await waitFor(() => js(`document.querySelector('.lesson-sheet .repertoire-sheet').tabIndex === 0`), 'brano completo a scorrimento su tablet');
   }
   await send('Emulation.setEmulatedMedia',
     { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });

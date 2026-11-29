@@ -41,25 +41,55 @@ export class MidiManager {
     this.midiAccess = null;
     this.connectedDevices = [];
     this.noteListeners = new Set();
+    this.eventListeners = new Set();
+    this.held = new Map();
     this.statusListeners = new Set();
-    this.isSupported = typeof navigator !== 'undefined' && !!navigator.requestMIDIAccess;
+    this.nativeInput = globalThis.RitmoLabMidi;
+    this.isSupported = !!this.nativeInput || typeof navigator !== 'undefined' && !!navigator.requestMIDIAccess;
     this.initMidi();
   }
 
   async initMidi() {
+    if (this.nativeInput) {
+      this.nativeInput.onmessage = ({ data }) => {
+        const message = JSON.parse(data);
+        if (message.type === 'devices') {
+          this.connectedDevices = message.data;
+          const connected = new Set(this.connectedDevices.map(device => device.id));
+          for (const [key, note] of this.held) {
+            if (!connected.has(note.inputId)) this.emitRelease(key, performance.now());
+          }
+          this.notifyStatus();
+        } else if (message.type === 'note') {
+          const [id, ...bytes] = message.data;
+          if (this.connectedDevices.some(device => device.id === id)) this.handleMidiMessage({ data: bytes }, id);
+        }
+      };
+      this.nativeInput.postMessage('listen');
+      return;
+    }
     if (!this.isSupported) {
       console.info('Web MIDI API not supported in this browser environment.');
       return;
     }
+    if (this.midiAccess || this.midiRequest) return;
 
     try {
-      this.midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+      this.midiRequest = navigator.requestMIDIAccess({ sysex: false });
+      this.midiAccess = await this.midiRequest;
       this.scanInputs();
-      this.midiAccess.onstatechange = () => {
+      this.midiAccess.onstatechange = ({ port }) => {
+        if (port?.type === 'input' && port.state === 'disconnected') {
+          for (const [key, note] of this.held) {
+            if (note.inputId === port.id) this.emitRelease(key, performance.now());
+          }
+        }
         this.scanInputs();
       };
     } catch (err) {
       console.warn('MIDI access request rejected or not available:', err);
+    } finally {
+      this.midiRequest = null;
     }
   }
 
@@ -70,6 +100,7 @@ export class MidiManager {
     const inputs = this.midiAccess.inputs.values();
 
     for (const input of inputs) {
+      if (input.state === 'disconnected') continue;
       this.connectedDevices.push({
         id: input.id,
         name: input.name || 'Dispositivo MIDI USB',
@@ -77,15 +108,19 @@ export class MidiManager {
         state: input.state,
       });
 
-      input.onmidimessage = (event) => this.handleMidiMessage(event);
+      input.onmidimessage = (event) => this.handleMidiMessage(event, input.id);
     }
 
     this.notifyStatus();
   }
 
-  handleMidiMessage(event) {
+  handleMidiMessage(event, inputId = '') {
     const [status, noteNumber, velocity] = event.data;
     const command = status >> 4;
+    if (![8, 9].includes(command) || !Number.isInteger(noteNumber) || velocity == null) return;
+    const key = `${inputId}:${status & 15}:${noteNumber}`;
+    const timestamp = event.timeStamp || performance.now();
+    this.emitRelease(key, timestamp);
 
     // Command 9 = Note On (velocity > 0), Command 8 = Note Off
     if (command === 9 && velocity > 0) {
@@ -96,14 +131,17 @@ export class MidiManager {
       };
 
       const noteEvent = {
+        type: 'on', key, inputId,
         midiNote: noteNumber,
         velocity: velocity / 127.0,
         pitch: mapped.pitch,
         solfege: mapped.solfege,
         label: mapped.label,
         accidental: mapped.accidental || 0,
-        timestamp: event.timeStamp || performance.now(),
+        timestamp,
       };
+      this.held.set(key, noteEvent);
+      this.eventListeners.forEach(listener => listener(noteEvent));
 
       this.noteListeners.forEach((listener) => {
         try {
@@ -113,6 +151,18 @@ export class MidiManager {
         }
       });
     }
+  }
+
+  emitRelease(key, timestamp) {
+    const note = this.held.get(key);
+    if (!note) return;
+    this.held.delete(key);
+    this.eventListeners.forEach(listener => listener({ ...note, type: 'off', timestamp }));
+  }
+
+  onEvent(callback) {
+    this.eventListeners.add(callback);
+    return () => this.eventListeners.delete(callback);
   }
 
   onNote(callback) {

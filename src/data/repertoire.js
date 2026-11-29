@@ -25,8 +25,15 @@ function song(title, origin, video, timeSignature, score, chordChanges) {
     });
     step += duration;
   }
+  const dynamics = [{ step: 0, mark: 'mf', label: 'Mezzoforte', velocity: 77 }];
+  if (phraseStarts.length >= 3) {
+    dynamics.push(
+      { step: phraseStarts[1], mark: 'p', label: 'Piano', velocity: 55 },
+      { step: phraseStarts.at(-1), mark: 'mf', label: 'Mezzoforte', velocity: 77 },
+    );
+  }
   return {
-    title, origin, timeSignature, notes, phraseStarts, totalSteps: step, key: 'C',
+    title, origin, timeSignature, notes, phraseStarts, dynamics, totalSteps: step, key: 'C',
     youtubeUrl: `https://www.youtube.com/watch?v=${video}`,
     chords: chordChanges.map(([step, symbol]) => ({ step, symbol, midi: harmony[symbol] })),
   };

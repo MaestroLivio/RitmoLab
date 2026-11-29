@@ -24,6 +24,14 @@ L'editor è pensato per lo studio: non sostituisce un programma di impaginazione
 
 ## Esercitati
 
+Nella presentazione della lezione trovi la partitura del brano sopra la parte da eseguire. La vista **Automatica** mostra una battuta alla volta su schermo stretto e tutto il brano a scorrimento quando c’è spazio; puoi anche scegliere la vista manualmente. I segni di dinamica sono accanto alla partitura.
+
+### Tastiera MIDI e registrazione
+
+La tastiera MIDI suona anche nel menu. Scegli il timbro in **Impostazioni → Strumento della tastiera MIDI**. La PWA richiede un browser con Web MIDI e può richiedere un primo tocco per attivare l’audio.
+
+Nel **Laboratorio libero**, imposta tempo e numero di battute da **Strumenti**, poi premi **Registra MIDI** e aspetta il conteggio. La registrazione si aggiunge alla partitura e mantiene il tempo suonato. Se vuoi allinearla alla griglia, scegli quarti, ottavi o sedicesimi e premi **Quantizza**. Puoi tornare al tempo originale con **Annulla**.
+
 - **Esegui il ritmo:** usa il tasto spazio oppure i tasti e i pulsanti delle singole percussioni. Per la melodia usa i tasti sullo schermo, la tastiera del computer, una periferica MIDI USB o la modalità **Canto**. I livelli con alterazioni offrono anche i controlli ♮, ♯ e ♭.
 - **Leggi e canta:** durante l'esecuzione accordi e testo scorrono sulla stessa linea delle note. L'accordo attuale resta in evidenza mentre i successivi arrivano in anticipo; il testo mostra parole intere e sottolinea a tempo la sillaba da cantare.
 - **Conta e suona:** il metronomo dà una battuta di preparazione. Il primo numero compare al primo clic, e il brano entra subito dopo l'ultimo. In 6/8 si contano due pulsazioni da tre crome, mentre i BPM continuano a riferirsi alla semiminima.

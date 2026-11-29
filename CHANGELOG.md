@@ -48,3 +48,10 @@ Installer disponibili: **Windows x64** e **macOS Apple Silicon (arm64)**. Per gl
 - Il karaoke propone dieci brani interi con testo e gesti di body percussion sincronizzati, conto iniziale e melodia guida facoltativa.
 - Corretti ritmi, ripetizioni e consegne negli esercizi di repertorio.
 - Ripristinato il permesso per l’input MIDI standard nell’app desktop.
+
+## RitmoLab 1.4.0
+
+- Interfaccia rinnovata per tablet e telefoni, con controlli più comodi e brevi animazioni che rispettano la preferenza di sistema sul movimento ridotto.
+- Nella lezione, partitura del brano e parte da eseguire sono distinte e riportano la dinamica. Su schermo ampio si può scorrere l’intera partitura; su schermo stretto si può leggere una battuta alla volta.
+- La tastiera MIDI suona anche nel menu. Il timbro si sceglie nelle impostazioni; l’app Android riceve le note dai dispositivi MIDI riconosciuti dal sistema.
+- Nel Laboratorio si possono registrare note MIDI conservando attacchi, durate e intensità, e quantizzarle su richiesta a quarti, ottavi o sedicesimi.

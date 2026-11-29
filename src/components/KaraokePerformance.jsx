@@ -118,7 +118,7 @@ export default function KaraokePerformance({ songId, onSongChange }) {
           </p>
         </div>
         <div className="karaoke-gesture" aria-label="Gesti di body percussion">
-          <span aria-hidden="true">{currentGesture ? GESTURES[currentGesture.sound].icon : '♪'}</span>
+          <span key={currentGesture?.step ?? 'wait'} aria-hidden="true">{currentGesture ? GESTURES[currentGesture.sound].icon : '♪'}</span>
           <div>
             <strong>{currentGesture ? GESTURES[currentGesture.sound].label
               : count > 0 ? 'Preparati' : playing ? 'Aspetta il prossimo gesto' : 'Segui i gesti'}</strong>

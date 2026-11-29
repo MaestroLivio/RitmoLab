@@ -31,7 +31,9 @@ import StaffRenderer, {
 } from './StaffRenderer';
 import PieCycleChart from './PieCycleChart';
 import DidacticExplanationCard from './DidacticExplanationCard';
-import { audioEngine, SOLFEGE_MAP } from '../engine/AudioEngine';
+import { audioEngine, MELODIC_INSTRUMENTS, SOLFEGE_MAP } from '../engine/AudioEngine';
+import { midiManager } from '../engine/MidiManager';
+import { MidiRecording, quantizeMidiNotes } from '../engine/MidiRecording';
 import { FIGURE_DURATIONS, FIGURE_INFO } from '../data/curriculum';
 import { settingsManager } from '../engine/SettingsManager';
 import ProjectManagerModal from './ProjectManagerModal';
@@ -50,12 +52,14 @@ export default function GridEditor({
   isReadOnly = false,
   onEvaluateMath = null,
   onNextLevel = null,
+  sandboxConfig = null,
+  onSandboxConfigChange,
 }) {
   const isSandbox = levelConfig?.id === 'SANDBOX' || levelConfig?.isSandbox;
   useEffect(() => () => audioEngine.stopPlayback(), []);
 
   // View mode: 'blocks' (Proportional) or 'conventional' (Standard notation)
-  const [viewMode, setViewMode] = useState(levelConfig?.section === 'melody' ? 'conventional' : 'blocks');
+  const [viewMode, setViewMode] = useState(sandboxConfig?.viewMode ?? (levelConfig?.section === 'melody' ? 'conventional' : 'blocks'));
   const [cursor, setCursor] = useState({ step: 0, row: 0 });
   const [undo, setUndo] = useState([]);
   const [redo, setRedo] = useState([]);
@@ -63,9 +67,9 @@ export default function GridEditor({
   const [editMessage, setEditMessage] = useState('');
 
   // Sandbox-specific configuration: 'rhythm' (Tablatura Ritmica) | 'melody' (Notazione Melodica)
-  const [sandboxMode, setSandboxMode] = useState('rhythm');
-  const [sandboxStaff, setSandboxStaff] = useState('pentagram'); // 'pentagram' | 'trigram' | 'bigram' | 'dual'
-  const [sandboxBars, setSandboxBars] = useState(2); // 1, 2, 4, 8
+  const [sandboxMode, setSandboxMode] = useState(sandboxConfig?.sandboxMode ?? 'rhythm');
+  const [sandboxStaff, setSandboxStaff] = useState(sandboxConfig?.sandboxStaff ?? 'pentagram');
+  const [sandboxBars, setSandboxBars] = useState(sandboxConfig?.sandboxBars ?? 2);
 
   // Active notes state: array of { id, step, duration, rowId, pitch, sound, accidental, isRest }
   const [notes, setNotes] = useState(initialNotes || []);
@@ -85,9 +89,14 @@ export default function GridEditor({
   const [playheadPosition, setPlayheadPosition] = useState(0);
   const [currentBeat, setCurrentBeat] = useState(1);
   const [beatProgress, setBeatProgress] = useState(0);
-  const [bpm, setBpm] = useState(levelConfig?.bpm || 85);
+  const [bpm, setBpm] = useState(sandboxConfig?.bpm ?? levelConfig?.bpm ?? 85);
   const [metronomeEnabled, setMetronomeEnabled] = useState(true);
-  const [melodicInstrument, setMelodicInstrument] = useState('xylophone');
+  const [melodicInstrument, setMelodicInstrument] = useState(() => audioEngine.selectedInstrument());
+  const [recording, setRecording] = useState(false);
+  const [listeningToSong, setListeningToSong] = useState(false);
+  const [recordCount, setRecordCount] = useState(0);
+  const [quantizeDivision, setQuantizeDivision] = useState(2);
+  const recordingRef = useRef(null);
   const [showChironomy, setShowChironomy] = useState(() => settingsManager.get('showKodalySigns') !== false);
   const [forcePentagramStaff, setForcePentagramStaff] = useState(() => settingsManager.get('forceTrebleClef') || false);
 
@@ -103,12 +112,16 @@ export default function GridEditor({
       if (newSettings.continuousLoop !== undefined) {
         setIsLooping(newSettings.continuousLoop);
       }
+      setMelodicInstrument(audioEngine.selectedInstrument());
     });
     return unsub;
   }, []);
 
   const [showProjectModal, setShowProjectModal] = useState(false);
-  const [timeSignature, setTimeSignature] = useState(levelConfig?.timeSignature || '4/4');
+  const [timeSignature, setTimeSignature] = useState(sandboxConfig?.timeSignature ?? levelConfig?.timeSignature ?? '4/4');
+  useEffect(() => {
+    onSandboxConfigChange?.({ sandboxMode, sandboxStaff, sandboxBars, viewMode, bpm, timeSignature });
+  }, [onSandboxConfigChange, sandboxMode, sandboxStaff, sandboxBars, viewMode, bpm, timeSignature]);
 
   // Dragging state for 2D repositioning
   const [draggedNote, setDraggedNote] = useState(null);
@@ -168,7 +181,7 @@ export default function GridEditor({
   const showClef = viewMode === 'conventional' && (staffType === 'pentagram' || staffType === 'dual');
   const staffIndent = showClef ? Math.min(Math.round(86 * rowHeight / 16), Math.max(36, Math.floor(scoreWidth * .28)))
     : viewMode === 'conventional' ? 18 : 0;
-  const playing = isPlaying || isPlayingTarget;
+  const playing = isPlaying || isPlayingTarget || recording;
   const layout = scorePage({ width: scoreWidth, indent: staffIndent, barSteps: sixteenthsPerBar, bars: totalBars,
     anchorStep: playing ? playheadPosition : pageAnchor, follow: playing });
   const { stepWidth, start: pageStart, steps: pageSteps, visibleBars, firstBar } = layout;
@@ -187,6 +200,16 @@ export default function GridEditor({
         // Tablatura Ritmica: all 9 Body Percussion + Orff instruments
         return ALL_RHYTHMIC_ROWS;
       } else {
+        if (sandboxStaff === 'midi') {
+          const rows = new Map(PENTAGRAM_ROWS.map(row => [row.id, row]));
+          for (const note of notes) {
+            if (note.pitch && !rows.has(note.rowId)) rows.set(note.rowId, {
+              id: note.rowId, pitch: note.pitch, label: note.pitch, voice: note.rowId.startsWith('v2:') ? 2 : 1,
+            });
+          }
+          return [...rows.values()].sort((a, b) => toMidi(b.pitch) - toMidi(a.pitch))
+            .concat(ALL_RHYTHMIC_ROWS.filter(row => notes.some(note => note.rowId === row.id)));
+        }
         if (sandboxStaff === 'bigram') return BIGRAM_ROWS;
         if (sandboxStaff === 'trigram') return TRIGRAM_ROWS;
         return sandboxStaff === 'dual' ? DUAL_ROWS : PENTAGRAM_ROWS;
@@ -218,7 +241,7 @@ export default function GridEditor({
     }
     const filteredPerc = PERCUSSION_ROWS.filter(r => settingsManager.isInstrumentEnabled(r.id));
     return filteredPerc.length > 0 ? filteredPerc : PERCUSSION_ROWS;
-  }, [isSandbox, sandboxMode, sandboxStaff, staffType, isMelodic, forcePentagramStaff, levelConfig]);
+  }, [isSandbox, sandboxMode, sandboxStaff, staffType, isMelodic, forcePentagramStaff, levelConfig, notes]);
   const automaticVoice = viewportHeight < 34 * rootFont ? 'first' : 'both';
   const shownVoice = voiceView === 'auto' ? automaticVoice : voiceView;
   const activeRows = staffType !== 'dual' || shownVoice === 'both' ? allRows
@@ -234,7 +257,7 @@ export default function GridEditor({
 
   // Sync BPM if level changes
   useEffect(() => {
-    if (levelConfig?.bpm) {
+    if (!isSandbox && levelConfig?.bpm) {
       setBpm(levelConfig.bpm);
       audioEngine.setBpm(levelConfig.bpm);
     }
@@ -244,7 +267,7 @@ export default function GridEditor({
     setUndo([]);
     setRedo([]);
     setSelectedNoteId(null);
-    setTimeSignature(levelConfig?.timeSignature || '4/4');
+    if (!isSandbox) setTimeSignature(levelConfig?.timeSignature || '4/4');
   }, [levelConfig?.id]);
 
   useEffect(() => {
@@ -276,6 +299,75 @@ export default function GridEditor({
     setRedo(redo.slice(0, -1));
   };
 
+  useEffect(() => {
+    if (!isSandbox) return;
+    const unsubscribe = midiManager.onEvent(event => {
+      const take = recordingRef.current;
+      if (!take?.timeline) return;
+      take.capture.register(event, take.timeline.positionAt(audioEngine.audibleTime(event.timestamp)));
+    });
+    return () => {
+      const take = recordingRef.current;
+      recordingRef.current = null;
+      unsubscribe();
+      if (!take?.timeline) return;
+      const captured = take.capture.finish(take.timeline.positionAt(audioEngine.audibleTime()));
+      if (captured.length) onNotesChange?.([...take.baseNotes, ...captured]);
+    };
+  }, [isSandbox, onNotesChange]);
+
+  const playbackNotes = () => notes.map(note => {
+    const row = allRows.find(candidate => candidate.id === note.rowId);
+    return { ...note, pitch: note.pitch || row?.pitch, sound: note.sound || row?.sound || 'clap' };
+  });
+
+  const finishRecording = (take, position) => {
+    if (recordingRef.current !== take) return;
+    recordingRef.current = null;
+    setRecording(false);
+    setRecordCount(0);
+    setPlayheadPosition(0);
+    const recorded = take.capture.finish(position);
+    if (recorded.length) {
+      updateNotes([...notes, ...recorded]);
+      setPageAnchor(recorded[0].step);
+    }
+    setEditMessage(recorded.length ? `Registrate ${recorded.length} note MIDI.` : 'Nessuna nota MIDI registrata.');
+  };
+
+  const toggleRecording = async () => {
+    const activeTake = recordingRef.current;
+    if (activeTake) {
+      finishRecording(activeTake, activeTake.timeline?.positionAt(audioEngine.audibleTime()) ?? 0);
+      audioEngine.stopPlayback();
+      return;
+    }
+    const take = { capture: new MidiRecording(totalSteps), baseNotes: notes };
+    recordingRef.current = take;
+    setRecording(true);
+    setEditMessage('');
+    setSandboxMode('melody');
+    setSandboxStaff('midi');
+    setViewMode('blocks');
+    setSelectedNoteId(null);
+    setPlayheadPosition(0);
+    take.timeline = await audioEngine.startScorePlayback({
+      bpm, timeSignature, totalSteps, countIn: true, playMetronome: metronomeEnabled,
+      tracks: [{ notes: playbackNotes() }],
+    }, ({ count, position }) => {
+      setRecordCount(count);
+      setPlayheadPosition(position);
+    }, () => finishRecording(take, totalSteps), () => {
+      finishRecording(take, 0);
+      setEditMessage('Impossibile avviare l’audio per registrare.');
+    });
+  };
+
+  const quantizeRecording = () => {
+    updateNotes(quantizeMidiNotes(notes, quantizeDivision, totalSteps));
+    setEditMessage('Registrazione quantizzata. Puoi usare Annulla per ripristinare il tempo originale.');
+  };
+
   // -------------------------------------------------------------
   // PLAYBACK LOGIC (User Score vs Target Solution)
   // -------------------------------------------------------------
@@ -285,7 +377,6 @@ export default function GridEditor({
       handleStop();
     } else {
       audioEngine.setBpm(bpm);
-      audioEngine.setMelodicInstrument(melodicInstrument);
 
       const score = {
         bpm,
@@ -298,18 +389,7 @@ export default function GridEditor({
         tracks: [
           {
             defaultSound: 'clap',
-            notes: notes.map(n => {
-              const row = allRows.find(r => r.id === n.rowId);
-              return {
-                step: n.step,
-                duration: n.duration || 4,
-                isRest: !!n.isRest,
-                pitch: n.pitch || row?.pitch,
-                sound: n.sound || row?.sound || 'clap',
-                accidental: n.accidental || 0,
-                velocity: n.velocity,
-              };
-            })
+            notes: playbackNotes()
           }
         ]
       };
@@ -336,13 +416,12 @@ export default function GridEditor({
   };
 
   const handlePlayTarget = () => {
-    if (!levelConfig?.targetNotes) return;
+    if (!levelConfig?.targetNotes || listeningToSong) return;
     if (isPlaying) handleStop();
 
     setIsPlayingTarget(true);
     setIsPlaying(false);
     audioEngine.setBpm(levelConfig.bpm || bpm);
-    audioEngine.setMelodicInstrument(melodicInstrument);
 
     const score = {
       bpm: levelConfig.bpm || bpm,
@@ -525,8 +604,9 @@ export default function GridEditor({
       const updated = notes.map(n => {
         if (n.id === draggedNote.id) {
           return {
-            ...n,
-            step: ghostSnap.step,
+               ...n,
+               step: ghostSnap.step,
+               midiTiming: undefined,
             rowId: ghostSnap.rowId,
             pitch: ghostSnap.pitch,
             midi: ghostSnap.pitch ? toMidi(ghostSnap.pitch, n.accidental) : n.midi,
@@ -595,7 +675,7 @@ export default function GridEditor({
       if (moveNote) {
         const spot = { step: nextStep, rowId: target.id, pitch: target.pitch || null, sound: target.sound || null };
         if (!canMove(note, spot)) return;
-        updateNotes(notes.map(item => item.id === note.id ? { ...item, ...spot,
+         updateNotes(notes.map(item => item.id === note.id ? { ...item, ...spot, midiTiming: undefined,
           midi: spot.pitch ? toMidi(spot.pitch, item.accidental) : item.midi } : item));
       } else setSelectedNoteId(notes.find(item => item.step === nextStep && item.rowId === target.id)?.id ?? null);
       setCursor({ row: nextRow, step: nextStep });
@@ -615,7 +695,8 @@ export default function GridEditor({
       return;
     }
     setEditMessage('');
-    updateNotes(notes.map(item => item.id === note.id ? { ...item, duration, isRest: figure.startsWith('rest_') } : item));
+    updateNotes(notes.map(item => item.id === note.id ? { ...item, duration, midiTiming: undefined,
+      isRest: figure.startsWith('rest_') } : item));
   };
   const changeAccidental = (value) => {
     setSelectedAccidental(value);
@@ -714,7 +795,10 @@ export default function GridEditor({
       onPointerCancel={() => { setDraggedNote(null); setGhostSnap(null); }}
     >
       <span className="score-font-probe" ref={fontProbeRef} aria-hidden="true" />
-      {levelConfig?.song && <RepertoireCard level={levelConfig} showScore={false} />}
+       {levelConfig?.song && <>
+         <RepertoireCard level={levelConfig} modelPlaying={playing} onListeningChange={setListeningToSong} />
+         <h2 className="score-section-title">Partitura dell’esercizio</h2>
+       </>}
       {/* ----------------- DIDACTIC EXPLANATION CARD (For Curriculum levels) ----------------- */}
       {showDidacticCard && !isSandbox && levelConfig && (
         <div className="px-5 pt-3">
@@ -736,6 +820,7 @@ export default function GridEditor({
         <div className="score-control-group">
           <button
             onClick={handleTogglePlay}
+            disabled={recording || listeningToSong}
             className={`btn-playful px-4 py-2 flex items-center gap-2 text-white text-sm ${
               isPlaying
                 ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-200'
@@ -745,8 +830,8 @@ export default function GridEditor({
             {isPlaying ? <Square className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
             <span>{isPlaying ? 'Ferma' : 'Ascolta'}</span>
           </button>
-          <button type="button" className="editor-icon" onClick={goBack} disabled={!undo.length || isReadOnly} title="Annulla (Ctrl/⌘+Z)" aria-label="Annulla">↶</button>
-          <button type="button" className="editor-icon" onClick={goForward} disabled={!redo.length || isReadOnly} title="Ripristina (Ctrl/⌘+Maiusc+Z)" aria-label="Ripristina">↷</button>
+          <button type="button" className="editor-icon" onClick={goBack} disabled={!undo.length || isReadOnly || recording} title="Annulla (Ctrl/⌘+Z)" aria-label="Annulla">↶</button>
+          <button type="button" className="editor-icon" onClick={goForward} disabled={!redo.length || isReadOnly || recording} title="Ripristina (Ctrl/⌘+Maiusc+Z)" aria-label="Ripristina">↷</button>
           <button type="button" className="editor-icon" aria-controls="score-tools" aria-expanded={toolsOpen}
             onClick={() => setToolsOpen(open => !open)}>Strumenti</button>
           <button type="button" className="editor-icon" aria-expanded={showRightPanel}
@@ -755,7 +840,25 @@ export default function GridEditor({
             onClick={() => setShowDidacticCard(open => !open)}>Guida</button>}
         </div>
 
-        <div id="score-tools" className="score-extra" hidden={!toolsOpen}>
+        {isSandbox && <div className="score-midi-tools">
+          <button className="editor-icon midi-record" type="button" onClick={toggleRecording}
+            disabled={isPlaying || !midiManager.isSupported} aria-pressed={recording}>
+            <span aria-hidden="true">{recording ? '■' : '●'}</span> {recording ? 'Ferma registrazione' : 'Registra MIDI'}
+          </button>
+          {recording ? <span role="status">{recordCount ? `Preparati: ${recordCount}` : 'Registrazione MIDI in corso'}</span>
+            : <label>Griglia
+              <select value={quantizeDivision} onChange={event => setQuantizeDivision(Number(event.target.value))}>
+                <option value="1">Sedicesimi (1/16)</option>
+                <option value="2">Ottavi (1/8)</option>
+                <option value="4">Quarti (1/4)</option>
+              </select>
+            </label>}
+          <button className="editor-icon" type="button" onClick={quantizeRecording}
+            disabled={playing || !notes.some(note => note.midiTiming?.step < totalSteps)}>Quantizza</button>
+          {!midiManager.isSupported && <small>Questo browser non offre l’ingresso MIDI.</small>}
+        </div>}
+
+        <div id="score-tools" className="score-extra" hidden={!toolsOpen || recording}>
         <div className="score-control-group">
           <button
             onClick={handleStop}
@@ -825,7 +928,7 @@ export default function GridEditor({
               Tipo
               <select aria-label="Tipo di laboratorio" value={sandboxMode} onChange={event => {
                 setSandboxMode(event.target.value);
-                if (event.target.value === 'melody') setViewMode('conventional');
+                if (event.target.value === 'melody') setViewMode(sandboxStaff === 'midi' ? 'blocks' : 'conventional');
               }}>
                 <option value="rhythm">Ritmico</option>
                 <option value="melody">Melodico</option>
@@ -834,7 +937,7 @@ export default function GridEditor({
           )}
           <label className="score-control-group text-xs font-bold">
             Vista
-            <select aria-label="Vista" value={viewMode} onChange={event => setViewMode(event.target.value)}>
+            <select aria-label="Vista" value={viewMode} disabled={staffType === 'midi'} onChange={event => setViewMode(event.target.value)}>
               <option value="blocks">Blocchi</option>
               <option value="conventional">Notazione</option>
             </select>
@@ -880,13 +983,17 @@ export default function GridEditor({
                 <select
                   aria-label="Tipo di rigo"
                   value={sandboxStaff}
-                  onChange={(e) => setSandboxStaff(e.target.value)}
+                   onChange={event => {
+                     setSandboxStaff(event.target.value);
+                     setViewMode(event.target.value === 'midi' ? 'blocks' : 'conventional');
+                   }}
                   className="bg-white border border-amber-200 text-xs font-bold text-slate-700 px-2.5 py-1.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-300"
                 >
                   <option value="pentagram">🎼 Pentagramma (5 Linee)</option>
                   <option value="trigram">📐 Trigramma (3 Linee)</option>
                   <option value="bigram">➖ Bigramma (2 Linee)</option>
-                  <option value="dual">🎼 Doppio rigo (2 voci)</option>
+                   <option value="dual">🎼 Doppio rigo (2 voci)</option>
+                   <option value="midi">Griglia MIDI</option>
                 </select>
               )}
 
@@ -916,15 +1023,10 @@ export default function GridEditor({
               <select
                 aria-label="Strumento melodico"
                 value={melodicInstrument}
-                onChange={(e) => {
-                  setMelodicInstrument(e.target.value);
-                  audioEngine.setMelodicInstrument(e.target.value);
-                }}
+                 onChange={event => settingsManager.set('melodicInstrument', event.target.value)}
                 className="bg-white border border-amber-200 text-xs font-bold text-slate-700 px-2.5 py-1.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-300"
               >
-                <option value="xylophone">🪵 Xilofono Orff</option>
-                <option value="glockenspiel">🔔 Glockenspiel</option>
-                <option value="flute">🪈 Flauto Dolce</option>
+                 {Object.entries(MELODIC_INSTRUMENTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
 
               {/* Kodaly Chironomy Hand Signs Toggle */}
@@ -1001,7 +1103,7 @@ export default function GridEditor({
         </div>
 
       {/* ----------------- PALETTE: MUSICAL FIGURES (INTERO 4/4, METÀ 2/4, QUARTO 1/4, OTTAVO 1/8, SEDICESIMO 1/16) ----------------- */}
-      {showPalette && (
+      {showPalette && !recording && (
          <div className="score-palette score-control-group">
         <div className="score-control-group">
           <label className="score-control-group font-bold">
@@ -1258,13 +1360,13 @@ export default function GridEditor({
             })}
 
             {/* Playhead Line */}
-            {(isPlaying || isPlayingTarget) && (
+            {playing && (
               <div
                  className="absolute top-0 bottom-0 w-[2px] bg-violet-600 pointer-events-none z-30"
                    style={{ transform: `translate3d(${staffIndent + Math.min(pageSteps, playheadPosition - pageStart) * stepWidth}px, 0, 0)` }}
               >
                 {/* Glowing Playhead cap */}
-                <div className="absolute -top-1.5 -left-1.5 w-4 h-4 bg-rose-600 rounded-full border-2 border-white shadow-md animate-pulse" />
+                 <div className="absolute -top-1.5 -left-1.5 w-4 h-4 bg-rose-600 rounded-full border-2 border-white shadow-md" />
               </div>
             )}
           </div>
@@ -1367,7 +1469,8 @@ export default function GridEditor({
           timeSignature,
           sandboxMode,
           sandboxStaff,
-          sandboxBars,
+           sandboxBars,
+           viewMode,
         }}
         onLoadProject={(proj) => {
           setNotes(proj.notes || []);
@@ -1378,7 +1481,8 @@ export default function GridEditor({
           if (proj.timeSignature) setTimeSignature(proj.timeSignature);
           if (proj.sandboxBars) setSandboxBars(proj.sandboxBars);
           if (proj.sandboxMode) setSandboxMode(proj.sandboxMode);
-          if (proj.sandboxStaff) setSandboxStaff(proj.sandboxStaff);
+           if (proj.sandboxStaff) setSandboxStaff(proj.sandboxStaff);
+           setViewMode(proj.viewMode ?? (proj.sandboxMode === 'melody' && proj.sandboxStaff !== 'midi' ? 'conventional' : 'blocks'));
           if (onNotesChange) onNotesChange(proj.notes || []);
         }}
       />

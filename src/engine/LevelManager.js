@@ -171,7 +171,8 @@ export class LevelManager {
 
   // --- FREE SANDBOX SAVED PROJECTS (PARTITURE LIBERE CREATE) ---
 
-  saveProject({ id = null, title = 'Nuova Partitura', notes = [], bpm = 90, timeSignature = '4/4', sandboxMode = 'rhythm', sandboxStaff = 'pentagram', sandboxBars = 4 }) {
+  saveProject({ id = null, title = 'Nuova Partitura', notes = [], bpm = 90, timeSignature = '4/4',
+    sandboxMode = 'rhythm', sandboxStaff = 'pentagram', sandboxBars = 4, viewMode }) {
     const projectId = id || `proj_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`;
     const now = new Date().toISOString();
 
@@ -185,6 +186,7 @@ export class LevelManager {
       sandboxMode: sandboxMode || 'rhythm',
       sandboxStaff: sandboxStaff || 'pentagram',
       sandboxBars: Number(sandboxBars) || 4,
+      viewMode,
       updatedAt: now,
       createdAt: existingIdx >= 0 ? this.progress.savedProjects[existingIdx].createdAt : now,
     };

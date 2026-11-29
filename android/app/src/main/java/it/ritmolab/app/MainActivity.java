@@ -18,11 +18,16 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import java.util.Collections;
 
 public final class MainActivity extends Activity {
     private static final int REQUEST_MICROPHONE = 41;
     private static final String ASSET_ORIGIN = "https://appassets.androidplatform.net";
     private WebView webView;
+    private MidiInputBridge midiInput;
     private PermissionRequest pendingPermissionRequest;
 
     @Override
@@ -81,6 +86,13 @@ public final class MainActivity extends Activity {
             }
         });
 
+        midiInput = new MidiInputBridge(this);
+        if (midiInput.isAvailable() && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(webView, "RitmoLabMidi", Collections.singleton(ASSET_ORIGIN),
+                    (view, message, origin, isMainFrame, reply) -> {
+                        if (isMainFrame && "listen".equals(message.getData())) midiInput.listen(reply);
+                    });
+        }
         webView.loadUrl(ASSET_ORIGIN + "/assets/index.html");
     }
 
@@ -131,6 +143,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (midiInput != null) midiInput.close();
         if (webView != null) {
             webView.destroy();
             webView = null;

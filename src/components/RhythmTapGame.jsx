@@ -225,7 +225,7 @@ export default function RhythmTapGame({
     const input = isMelodic && semitone && SOLFEGE_MAP[pitchOrSound]
       ? SOLFEGE_MAP[pitchOrSound].note.replace(/(\d)$/, `${semitone > 0 ? '#' : 'b'}$1`) : pitchOrSound;
     if (!classMode && inputModeRef.current !== 'singing') evaluatorRef.current.registerTap(now, input);
-    if (inputModeRef.current === 'singing' && !classMode) return;
+    if (midiInput || inputModeRef.current === 'singing' && !classMode) return;
     if (isMelodic) {
       audioEngine.playNote(input, 0.4);
     } else {
@@ -489,7 +489,7 @@ export default function RhythmTapGame({
         {gameState === 'ready' && (
           <div className="exercise-card text-center w-full max-w-4xl bg-white rounded-2xl border border-indigo-100 my-auto">
             <h3 className="exercise-ready-title text-lg font-black text-slate-800 mb-2">{level.title}</h3>
-            <RepertoireCard level={level} modelPlaying={isPlayingTarget} onListeningChange={setListeningToSong} />
+            <RepertoireCard level={level} showExercise modelPlaying={isPlayingTarget} onListeningChange={setListeningToSong} />
             <label className="exercise-notation">Notazione durante l’esecuzione
               <select value={notation} onChange={event => setNotation(event.target.value)}>
                 <option value="conventional">Notazione convenzionale</option>

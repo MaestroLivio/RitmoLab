@@ -9,9 +9,11 @@
 
 .music-glyph { font-family: Bravura, serif; }
 :root {
-  --studio-ink: #192641;
-  --studio-accent: #5236ae;
-  --studio-stroke: #d9dff1;
+  --studio-ink: #27223e;
+  --studio-accent: #5734a6;
+  --studio-stroke: #ded7ef;
+  --studio-lilac: #f3edff;
+  --studio-gold: #ffdc8a;
 }
 .studio-shell {
   display: flex;
@@ -19,7 +21,7 @@
   block-size: 100dvh;
   min-inline-size: 0;
   color: var(--studio-ink);
-  background: radial-gradient(ellipse at 86% 3%, #eadfff 0%, transparent 34%), #ecf1fb;
+  background: radial-gradient(ellipse at 85% 0%, #f8dfd6 0%, transparent 45%), #f2edfa;
   font-family: system-ui, sans-serif;
 }
 .studio-header {
@@ -30,14 +32,17 @@
   justify-content: space-between;
   gap: .4rem .75rem;
   padding: .45rem clamp(.5rem, 2vw, 1.25rem);
-  background: #182541;
+  background: linear-gradient(110deg, #241d43, #382655 67%, #573660);
   color: #f1f5ff;
   border-bottom: 1px solid #344669;
   box-shadow: 0 4px 18px #16233f30;
 }
 .studio-header .studio-brand { color: #fff; }
 .studio-header .studio-subtitle { color: #c0cde9; }
-.studio-header .studio-nav { color: #1d2d4b; }
+.studio-header .studio-nav { color: #312848; background: #fffaf3; border-color: #f3e4cd; }
+.studio-nav [aria-pressed="true"] { background: var(--studio-gold); color: #3e2923; }
+.studio-nav button { transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
+.studio-nav button:hover { background: #fff0ce; }
 .nav-short { display: none; }
 .studio-logo { inline-size: 1.8em; block-size: 1.8em; flex: none; }
 .studio-edition { font-size: .75rem; }
@@ -68,15 +73,15 @@
   overflow: auto;
   padding: clamp(.25rem, 1vw, .9rem);
   scrollbar-gutter: stable;
-  background-image: radial-gradient(#c9d3ea 1px, transparent 1px);
+  background-image: radial-gradient(#d9cde9 1px, transparent 1px);
   background-size: 22px 22px;
 }
 .studio-main > .exercise-panel, .studio-main > .level-panel { min-height: 100%; }
 .studio-panel {
-  background: linear-gradient(155deg, #fff 32%, #f4f5ff);
+  background: linear-gradient(155deg, #fffdf9 35%, #fcf8ff);
   border: 1px solid var(--studio-stroke);
   border-radius: 20px;
-  box-shadow: 0 12px 28px #1e285215;
+  box-shadow: 0 10px 26px #4628641a;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -298,6 +303,35 @@
   border: 1px solid #cbd4ef; border-radius: .8rem; padding: .65rem .85rem; margin-bottom: .5rem;
 }
 .score-editor > .repertoire-card { margin: .5rem auto; width: calc(100% - 1rem); }
+.score-section-title { margin: .35rem .8rem .15rem; font-size: 1.1rem; font-weight: 850; color: #39235e; }
+.lesson-scores { min-inline-size: 0; }
+.lesson-sheet {
+  min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem;
+  background: #fffdf9; outline: 1px solid #e3d9ec; border-radius: .7rem;
+  margin-block: .65rem; padding: clamp(.4rem, 1.4vw, .8rem);
+}
+.lesson-sheet-header { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; min-inline-size: 0; }
+.lesson-sheet-header h3 { font-size: 1rem; font-weight: 850; color: #39235e; }
+.lesson-sheet-header label, .settings-midi-sound label, .score-midi-tools label {
+  min-inline-size: 0; display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem;
+}
+.lesson-sheet-legend { color: #514568; font-size: .8rem; }
+.lesson-sheet .repertoire-sheet { max-inline-size: 100%; margin: 0; overscroll-behavior-inline: contain; background: #fff; }
+.lesson-reading-cursor {
+  position: absolute; inset-block: 0; inline-size: 2px; background: #5838a1; pointer-events: none;
+}
+.score-midi-tools, .settings-midi-sound {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .65rem;
+  min-inline-size: 0; padding: .4rem .65rem; color: #382555; background: #f5edfe;
+  border: 1px solid #dfd2ed; border-radius: .75rem; font-size: .85rem; font-weight: 700;
+}
+.score-midi-tools select, .settings-midi-sound select {
+  max-inline-size: 100%; border: 1px solid #a895bf; border-radius: .45rem; background: #fff;
+  color: #312348; padding: .25rem .4rem;
+}
+.midi-record span { color: #9e2157; }
+.midi-record[aria-pressed="true"] { border-color: #a6285b; background: #fbe1ea; color: #70163a; }
+.settings-midi-sound p { flex: 1 1 100%; font-size: .8rem; font-weight: 500; }
 .repertoire-heading, .repertoire-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
 .repertoire-heading { justify-content: space-between; }
 .repertoire-heading strong { display: block; font-size: 1.12rem; color: #24365d; line-height: 1.2; }
@@ -392,6 +426,8 @@
   .score-tool-label { display: none; }
   .score-palette { border: 0; padding-inline: 0; }
   .score-cursor-status { margin-inline-start: 0; }
+  .score-midi-tools { inline-size: 100%; }
+  .lesson-sheet-header .repertoire-actions { gap: .35rem .6rem; flex: 1 1 100%; }
 }
 @media (max-width: 30em), (max-height: 26em), (pointer: coarse) {
   html, body, #root { block-size: auto; min-block-size: 100%; }
@@ -455,6 +491,10 @@
   .studio-shell button, .studio-shell select { min-inline-size: 44px; min-block-size: 44px; }
   .studio-header button, .studio-lesson-nav button, .score-toolbar button, .score-pages button,
   .score-toolbar select, .score-pages select, .exercise-pads button, .exercise-tap { min-height: 44px; }
+  .repertoire-actions, .score-midi-tools, .studio-actions { gap: .45rem; }
+  .repertoire-actions a, .lesson-scores > summary, .studio-dialog summary {
+    min-block-size: 44px; align-content: center;
+  }
 }
 :focus-visible { outline: 2px solid #603acf; outline-offset: 2px; }
 .studio-header :focus-visible { outline-color: #e3cdff; }
@@ -518,6 +558,17 @@ button { touch-action: manipulation; }
 .card-playful {
   background-color: #ffffff;
   border-radius: 1.5rem;
-  border: 2px solid #FEF3C7;
-  box-shadow: 0 8px 0px rgba(0, 0, 0, 0.08), 0 12px 20px -3px rgba(0, 0, 0, 0.1);
+  border: 2px solid #eadff4;
+  box-shadow: 0 4px 0 #daccf0, 0 9px 18px #40235a12;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes studio-arrive { from { opacity: .75; } to { opacity: 1; } }
+  @keyframes studio-note { 45% { transform: translateY(-3px) rotate(-9deg); } }
+  @keyframes studio-gesture { from { opacity: .62; } to { opacity: 1; } }
+  .studio-main > .studio-panel, .studio-dialog { animation: studio-arrive 180ms ease-out; }
+  .studio-identity:hover .studio-logo { animation: studio-note 260ms ease-in-out; }
+  .karaoke-gesture > span { animation: studio-gesture 130ms ease-out; }
+  .level-card { transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+  .level-card:not(:disabled):hover { box-shadow: 0 5px 0 #c8b4e9, 0 12px 20px #40235a20; }
 }

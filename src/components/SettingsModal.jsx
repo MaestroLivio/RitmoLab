@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { settingsManager, FONT_SIZES, TIMING_TOLERANCES } from '../engine/SettingsManager';
 import { midiManager } from '../engine/MidiManager';
+import { audioEngine, MELODIC_INSTRUMENTS } from '../engine/AudioEngine';
 import KodalyHandSign, { KODALY_SIGNS_DATA } from './KodalyHandSign';
 
 export default function SettingsModal({ isOpen, onClose }) {
@@ -70,6 +71,15 @@ export default function SettingsModal({ isOpen, onClose }) {
 
         {/* Settings Body */}
         <div className="py-4 space-y-5">
+          <section className="settings-midi-sound">
+            <label>Strumento della tastiera MIDI
+              <select value={settings.melodicInstrument} onChange={event => handleUpdate('melodicInstrument', event.target.value)}>
+                {Object.entries(MELODIC_INSTRUMENTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+            <button type="button" className="editor-icon" onClick={() => audioEngine.playNote('DO', .5)}>Ascolta</button>
+            <p>Il timbro vale anche nel menu e nel Laboratorio. Sul web, tocca una volta l’app per attivare l’audio.</p>
+          </section>
           {/* 1. Grandezza dei Caratteri (Font Size Scaling) */}
           <div className="bg-amber-50/60 p-4 rounded-2xl border border-amber-200">
             <div className="flex items-center gap-2 mb-2">
@@ -323,17 +333,20 @@ export default function SettingsModal({ isOpen, onClose }) {
                   </div>
                   <div className="text-[10px] text-slate-500">
                     {midiDevices.length > 0
-                      ? 'Pronta per suonare nella modalità tap melodica!'
-                      : 'Collega qualsiasi pianoforte digitale o tastiera MIDI USB al computer.'}
+                      ? 'Puoi suonare in ogni schermata, anche nel menu.'
+                      : midiManager.isSupported ? 'Collega una tastiera MIDI e consenti l’accesso, se richiesto.'
+                        : 'Il browser non offre l’ingresso MIDI. Puoi comunque usare i tasti a schermo.'}
                   </div>
                 </div>
               </div>
               <span
                 className={`w-3 h-3 rounded-full flex-shrink-0 ${
-                  midiDevices.length > 0 ? 'bg-emerald-500 animate-ping' : 'bg-slate-300'
+                  midiDevices.length > 0 ? 'bg-emerald-600' : 'bg-slate-300'
                 }`}
               />
             </div>
+            {midiManager.isSupported && !midiDevices.length && <button type="button" className="editor-icon mb-2"
+              onClick={() => midiManager.initMidi()}>Cerca tastiere MIDI</button>}
 
             {/* PC Keyboard Shortcut Preview */}
             <div className="text-[11px] text-slate-600">

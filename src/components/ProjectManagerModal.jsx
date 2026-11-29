@@ -43,6 +43,7 @@ export default function ProjectManagerModal({
       sandboxMode: currentProjectData?.sandboxMode || 'rhythm',
       sandboxStaff: currentProjectData?.sandboxStaff || 'pentagram',
       sandboxBars: currentProjectData?.sandboxBars || 4,
+      viewMode: currentProjectData?.viewMode,
     });
 
     refreshList();
