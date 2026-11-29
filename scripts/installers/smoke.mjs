@@ -72,6 +72,14 @@ try {
   await waitFor(() => js(`!!document.querySelector('.studio-shell')`), 'interfaccia');
   await js(`window.findButton = (match) => [...document.querySelectorAll('button')].find(b => b.innerText.includes(match));
     window.press = (match) => window.findButton(match)?.click();`);
+  if (!browser) {
+    assert.equal(await js(`navigator.permissions.query({ name: 'midi', sysex: false }).then(result => result.state)`),
+      'granted', 'Permesso MIDI standard nella finestra impacchettata');
+    assert.equal(await js(`navigator.permissions.query({ name: 'midi', sysex: true }).then(result => result.state)`),
+      'denied', 'Il MIDI SysEx non è richiesto');
+    assert.equal(await js(`navigator.requestMIDIAccess({ sysex: false }).then(access => access.sysexEnabled)`),
+      false, 'Richiesta effettiva di accesso MIDI standard');
+  }
   if (process.platform === 'darwin' && process.env.CI === 'true') {
     // The hosted macOS runner may not expose a physical output device.
     // Keep an actual AudioContext clock, but don't route it to hardware.
@@ -97,6 +105,20 @@ try {
     return true;
   })()`));
   assert.ok(await js(`document.fonts.load('40px Bravura', '\\uE050').then(fonts => fonts.length > 0)`));
+
+  await js(`press('Performance · Karaoke')`);
+  await waitFor(() => js(`!!document.querySelector('.karaoke-stage')`), 'performance separata');
+  await js(`{
+    const selector = document.querySelector('.karaoke-controls select');
+    selector.value = 'rain';
+    selector.dispatchEvent(new Event('change', { bubbles: true }));
+  }`);
+  await waitFor(() => js(`document.querySelector('.karaoke-stage h2').textContent === 'Rain, Rain, Go Away'`), 'scelta brano');
+  await js(`press('Avvia la base')`);
+  await waitFor(() => js(`!!document.querySelector('.karaoke-count')`), 'conto alla rovescia');
+  await waitFor(() => js(`document.querySelector('.karaoke-syllable-active')?.textContent === 'Rain' &&
+    document.querySelector('.karaoke-gesture strong').textContent === 'Batti i piedi'`), 'testo e gesto sincronizzati');
+  await waitFor(() => js(`document.querySelector('.karaoke-stage [role="status"]')?.textContent === 'Fine del brano!'`), 'fine senza ripetizione');
 
   await js(`press('Laboratorio Libero')`);
   await waitFor(() => js(`!!findButton('Strumenti')`), 'barra di lavoro');
@@ -201,7 +223,7 @@ try {
     assert.deepEqual(await noHorizontalOverflow(), []);
   }
 
-  await js(`press('Percorso Didattico')`);
+  await js(`press('Apprendimento')`);
   await waitFor(() => js(`!!findButton('Esegui il Ritmo')`), 'percorso');
   await js(`press('Esegui il Ritmo')`);
   await waitFor(() => js(`!!findButton('Inizia Esercizio')`), 'esercizio');

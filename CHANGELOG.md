@@ -41,3 +41,10 @@ Installer disponibili: **Windows x64** e **macOS Apple Silicon (arm64)**. Per gl
 - Accordi e testo scorrono sul rigo insieme alle note, sulla stessa linea di battuta: l’accordo attuale è in evidenza e i cambi successivi arrivano in anticipo, così ci si prepara al passaggio.
 - Il testo della canzone è mostrato per parole intere, non una sillaba per volta; la sillaba da cantare è sottolineata a tempo.
 - La dinamica corrente compare accanto al giudizio dell’esercizio, senza occupare spazio sopra il rigo.
+
+## RitmoLab 1.3.5
+
+- Apprendimento e Performance sono separati. Dodici pause karaoke nel percorso aprono direttamente il brano della lezione.
+- Il karaoke propone dieci brani interi con testo e gesti di body percussion sincronizzati, conto iniziale e melodia guida facoltativa.
+- Corretti ritmi, ripetizioni e consegne negli esercizi di repertorio.
+- Ripristinato il permesso per l’input MIDI standard nell’app desktop.

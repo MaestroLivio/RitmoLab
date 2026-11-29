@@ -23,19 +23,26 @@ const melodySongs = [
 // Start and end (exclusive) in the source score. Omitted exercises use a
 // preparatory response, with the original reading and coordination objectives.
 const melodyPhrases = {
-  4: [16, 32], 9: [0, 16], 10: [0, 16], 11: [0, 32], 12: [0, 32],
-  14: [0, 16], 15: [0, 128], 17: [0, 16], 18: [32, 48],
-  20: [64, 88], 21: [0, 24], 22: [0, 192], 23: [32, 48],
-  25: [0, 32], 26: [0, 32], 27: [0, 32], 28: [0, 32], 29: [0, 64], 30: [0, 128],
+  4: [16, 32], 9: [0, 16], 10: [0, 16], 11: [0, 32], 12: [0, 28],
+  14: [0, 16], 15: [0, Infinity], 17: [0, 16], 18: [32, 48],
+  20: [64, 84], 21: [0, 22], 22: [0, Infinity], 23: [32, 48],
+  25: [0, 32], 26: [0, 38], 27: [0, 32], 28: [0, 32], 29: [0, 64], 30: [0, Infinity],
   31: [8, 24], 32: [0, 32],
-  33: [8, 32], 36: [64, 104], 39: [0, Infinity], 40: [0, 64],
+  33: [0, 40], 36: [64, 104], 37: [32, 48], 38: [248, Infinity], 39: [0, Infinity],
 };
 
 // Direct quotations of the sung rhythm where the original values fit the
 // lesson. Earlier or denser passages use an ostinato alongside the song.
 const rhythmPhrases = {
-  12: [8, 24], 13: [80, 96], 16: [8, 24], 37: [64, 72], 43: [8, 24], 48: [0, Infinity],
+  12: [8, 24], 13: [80, 96], 37: [64, 72],
 };
+const rhythmQuoteExplanations = {
+  12: { goal: 'Batti gli otto attacchi di Peixe Vivo.', howToCount: 'Due ottavi per tempo, per due battute in 2/4.' },
+  13: { goal: 'Batti il ritmo cantato di «epo i tuki tuki».', howToCount: 'Ottavo, quarto, ottavo; poi quattro ottavi.' },
+  37: { goal: 'Batti la sillaba finale «bão» e rispetta la pausa.', howToCount: 'Un colpo sul primo tempo; silenzio sul secondo.' },
+};
+const completeSongs = [15, 22, 30, 39];
+const canonLessons = [28, 29, 30];
 
 const melodyLessonNames = [
   'Eco Sol–Mi', 'Durate nell’eco', 'Arriva il La', 'La–Sol', 'La frase e la risposta', 'Eco in ottavi',
@@ -112,24 +119,30 @@ export function repertoireLesson(level) {
   const song = REPERTOIRE[(rhythm ? rhythmSongs : melodySongs)[number - 1]];
   const phrase = !rhythm && melodyPhrases[number];
   const rhythmicQuote = rhythm && rhythmPhrases[number];
-  const [first, last] = phrase || rhythmicQuote || [0, song.totalSteps];
+  const [first, end] = phrase || rhythmicQuote || [0, song.totalSteps];
+  const last = Math.min(end, song.totalSteps);
   const timeSignature = phrase || rhythmicQuote ? song.timeSignature : level.timeSignature;
   const barSteps = getMeter(timeSignature).barSteps;
-  const sourceSteps = Math.min(last, song.totalSteps) - first;
-  const phraseSteps = phrase || rhythmicQuote ? sourceSteps : level.totalSteps;
-  const totalSteps = Math.ceil(Math.max(barSteps * 4, phraseSteps, level.totalSteps + barSteps) / phraseSteps)
-    * phraseSteps;
+  const sourceSteps = last - first;
+  const excerpt = phrase || rhythmicQuote;
+  const phraseSteps = excerpt ? Math.ceil(sourceSteps / barSteps) * barSteps : level.totalSteps;
+  const canonDelay = !rhythm && canonLessons.includes(number) ? 2 * barSteps : 0;
+  const fullSong = !rhythm && completeSongs.includes(number);
+  const duration = fullSong || canonDelay ? phraseSteps + canonDelay
+    : level.type !== 'tap' ? phraseSteps : Math.ceil(barSteps * 4 / phraseSteps) * phraseSteps;
   const goal = !rhythm && number >= 33 ? [
     'Ripeti l’inciso prima piano, poi forte, mantenendo il tempo.',
     'Intona Mi–Fa e Fa–Mi, ascoltando il semitono naturale.',
     'Intona Si–Do e Do–Si, senza cambiare armatura.',
     'Prepara la salita al Do acuto e canta la frase con il suo ritmo puntato.',
-    'Completa la frase scegliendo Mi o Fa naturali.',
-    'Riconosci la variante che conclude sul Do.',
+    'Ricostruisci l’inciso di Twinkle riconoscendo dove si passa dal Fa al Mi.',
+    'Ascolta la cadenza di Peixe Vivo e riconosci la nota finale.',
     'Canta il brano completo mentre una seconda parte accompagna.',
     'Componi una risposta di almeno otto battute con due parti in Do maggiore.',
-  ][number - 33] : phrase ? `Esegui l’inciso indicato di ${song.title}. Ascolta il modello, poi ripeti seguendo le note del rigo.`
-    : level.explanation.goal;
+  ][number - 33] : canonDelay ? 'Ascolta la prima voce. La seconda entra dopo due battute e termina due battute più tardi.'
+    : fullSong ? `Canta ${song.title} dall’inizio alla fine seguendo il rigo.`
+    : phrase ? `Esegui l’inciso indicato di ${song.title}. Ascolta il modello, poi ripeti seguendo le note del rigo.`
+    : rhythmicQuote ? rhythmQuoteExplanations[number].goal : level.explanation.goal;
   const originalNotes = level.targetNotes.map(note => {
     const pitch = note.accidental ? ({ FA: number === 34 || number === 37 ? 'MI' : 'FA' }[note.pitch] || note.pitch) : note.pitch;
     return { ...note, pitch, accidental: 0, rowId: pitch || note.rowId, midi: pitch && toMidi(pitch) };
@@ -144,37 +157,25 @@ export function repertoireLesson(level) {
       originalNotes[index] = { ...originalNotes[index], pitch, rowId: pitch, midi: toMidi(pitch) };
     });
   }
-  if (!rhythm && number === 38) {
-    const lastNote = originalNotes.at(-1);
-    Object.assign(lastNote, { pitch: 'DO', rowId: 'DO', midi: 60 });
-  }
-
   const source = song.notes.filter(note => note.step >= first && note.step < last)
     .map(note => ({ ...note, step: note.step - first }));
   let motif = phrase ? source : originalNotes;
   if (rhythmicQuote) {
-    // Keep the quarter/eighth comparison in the reconstruction and dettato.
-    const mergeFirstPair = [12, 16, 43].includes(number);
-    motif = source.flatMap((note, index) => {
-      if (mergeFirstPair && index === 1) return [];
-      const sound = number === 48 ? ['clap', 'thighs', 'feet'][index % 3] : 'clap';
-      return [{ ...note, duration: mergeFirstPair && index === 0 ? 4 : note.duration,
-        lyric: undefined, pitch: undefined, sound, rowId: sound }];
-    });
+    motif = source.map(({ step, duration, isRest }) => ({ step, duration, isRest, sound: 'clap', rowId: 'clap' }));
   }
-  const duration = rhythm && number === 48 ? sourceSteps : totalSteps;
+  const songBarSteps = getMeter(song.timeSignature).barSteps;
+  const accompanimentCycle = excerpt ? phraseSteps : Math.ceil(sourceSteps / songBarSteps) * songBarSteps;
   const chords = repeatChords(phrase || rhythm ? chordSection(song.chords, first, last)
     : song.chords.slice(0, 1).map(chord => ({ ...chord, symbol: 'C', midi: [60, 64, 67] })),
-  phrase || rhythm ? sourceSteps : phraseSteps, duration);
-  const guide = rhythm ? repeatNotes(source, sourceSteps, duration, 'guide') : [];
-  const secondTrack = !rhythm && number >= 28 && number <= 30
-    ? repeatNotes(source, sourceSteps, duration, 'canon').filter(note => note.step + 16 < duration)
-      .map(note => ({ ...note, step: note.step + 16, duration: Math.min(note.duration, duration - note.step - 16) }))
-    : (!rhythm && [31, 32, 39, 40].includes(number)) || rhythm && number === 48
-      ? chords.map((chord, index) => ({ id: `bass-${index}`, step: chord.step, duration: 4,
+  phrase || rhythm ? accompanimentCycle : phraseSteps, canonDelay ? phraseSteps : duration);
+  const guide = rhythm ? repeatNotes(source, accompanimentCycle, duration, 'guide') : [];
+  const secondTrack = canonDelay
+    ? source.map(note => ({ ...note, id: `canon-${note.id}`, step: note.step + canonDelay }))
+    : !rhythm && [31, 32, 39].includes(number)
+      ? chords.map((chord, index) => ({ id: `bass-${index}`, step: chord.step, duration: Math.min(4, duration - chord.step),
         pitch: { C: 'DO', F: 'FA', G7: 'SOL' }[chord.symbol] || 'DO', instrument: 'xylophone', velocity: 60 }))
       : level.targetNotesTrack2 && repeatNotes(level.targetNotesTrack2, level.totalSteps, duration, 'companion');
-  const midpoint = Math.floor(duration / (getMeter(timeSignature).barSteps * 2)) * getMeter(timeSignature).barSteps;
+  const midpoint = Math.floor(duration / 2);
   const expressive = rhythm ? number >= 17 : number >= 25;
   const dynamics = (expressive
     ? [[0, 'p'], [Math.floor(midpoint / 2), 'cresc'], [midpoint, 'f'], [Math.floor(midpoint * 1.5), 'dim']]
@@ -188,16 +189,19 @@ export function repertoireLesson(level) {
     const [from, to] = current.mark === 'cresc' ? [50, 105] : [105, 50];
     return Math.round(from + (to - from) * (step - current.step) / Math.max(1, end - current.step));
   };
-  const targetNotes = repeatNotes(motif, phraseSteps, duration, 'target')
+  const targetNotes = repeatNotes(motif, phraseSteps, canonDelay ? phraseSteps : duration, 'target')
     .map(note => ({ ...note, velocity: velocityAt(note.step), rowId: note.rowId || note.pitch || note.sound }));
   return {
     ...level, song, totalSteps: duration, timeSignature, chords, dynamics, guide,
+    sourceKind: fullSong ? 'Brano intero · Studio' : excerpt ? 'Inciso del repertorio' : rhythm && level.type !== 'dictation'
+      ? 'Accompagnamento didattico' : 'Esercizio preparatorio',
     staffType: !rhythm && number === 39 ? 'dual' : level.staffType,
     relatedSong: level.id === 'M30' ? REPERTOIRE.row : null,
     bars: Math.ceil(duration / getMeter(timeSignature).barSteps), accidentalsEnabled: false,
     title: `${song.title} · ${rhythm ? level.title : melodyLessonNames[number - 1]}`,
     description: goal,
-    explanation: phrase || !rhythm && number >= 33 ? { goal, howToCount: 'Segui la pulsazione e i segni di dinamica.' }
+    explanation: rhythmicQuote ? rhythmQuoteExplanations[number]
+      : phrase || !rhythm && number >= 33 ? { goal, howToCount: 'Segui la pulsazione e i segni di dinamica.' }
       : { ...level.explanation, goal },
     options: !rhythm && number === 38 ? [
       { id: 'optA', label: 'La frase si chiude sul Do', isCorrect: true },

@@ -3,6 +3,7 @@ import { ALL_LEVELS, RHYTHMIC_LEVELS, MELODIC_LEVELS } from '../data/curriculum.
 import { RhythmEvaluator } from '../engine/RhythmEvaluator.js';
 import { LevelManager } from '../engine/LevelManager.js';
 import { REPERTOIRE } from '../data/repertoire.js';
+import { PERFORMANCES, PERFORMANCE_BREAKS } from '../data/performances.js';
 import { levelArrangement } from '../data/repertoireLessons.js';
 import { getMeter, toMidi } from '../engine/Transport.js';
 
@@ -27,8 +28,8 @@ ALL_LEVELS.forEach(lvl => {
   assert(lvl.staffType, `Level ${lvl.id} must specify staffType`);
 });
 const range = [60, 62, 64, 65, 67, 69, 71, 72];
-for (const score of Object.values(REPERTOIRE)) {
-  assert.equal(score.totalSteps % getMeter(score.timeSignature).barSteps, 0, score.title);
+for (const [id, score] of Object.entries(REPERTOIRE)) {
+  assert.equal(score.totalSteps % getMeter(score.timeSignature).barSteps, id === 'hei' ? 4 : 0, score.title);
   assert(score.chords[0].step === 0 && score.chords.at(-1).step < score.totalSteps, score.title);
   assert(score.notes.every(note => note.isRest || range.includes(note.midi) && note.lyric), score.title);
 }
@@ -47,6 +48,28 @@ for (const level of ALL_LEVELS) {
     ['claves', 'kick', 'cymbals', 'tambourine', 'triangle'].includes(note.sound)), level.id);
 }
 console.log('✓ All level properties validated.');
+
+const levels = Object.fromEntries(ALL_LEVELS.map(level => [level.id, level]));
+for (const [levelId, songId] of Object.entries(PERFORMANCE_BREAKS)) {
+  assert(levels[levelId] && PERFORMANCES[songId], levelId);
+}
+for (const performance of Object.values(PERFORMANCES)) {
+  const { song, notes, totalSteps, lines, body, pulseSteps } = performance;
+  assert.equal(notes.at(-1).step + notes.at(-1).duration, totalSteps, song.title);
+  assert.deepEqual(lines.flatMap(line => line.words.flat()).map(syllable => syllable.step),
+    notes.filter(note => note.lyric && note.lyric !== '_').map(note => note.step), song.title);
+  assert(body.length && body.every(note => note.step % pulseSteps === 0 && note.step < totalSteps), song.title);
+}
+assert.equal(PERFORMANCES.bahia.totalSteps, 2 * REPERTOIRE.bahia.totalSteps);
+assert.equal(PERFORMANCES.cai.lines[0].words[0][0].step, 6, 'Levare');
+assert.equal(PERFORMANCES.fra.notes.find(note => note.lyric === 'don').midi, 55);
+assert.equal(PERFORMANCES.hei.notes.find(note => note.step === 30).duration, 6, 'Legatura oltre la stanghetta');
+assert.deepEqual(levels.R12.targetNotes.slice(0, 8).map(note => note.duration), Array(8).fill(2));
+assert.deepEqual(levels.R43.targetNotes.map(note => note.duration), [4, 2, 2, 4, 4]);
+assert.equal(levels.M22.totalSteps, REPERTOIRE.twinkle.totalSteps);
+assert.equal(levels.M30.targetNotesTrack2[0].step, 32);
+assert.equal(levels.M30.targetNotesTrack2.at(-1).step + levels.M30.targetNotesTrack2.at(-1).duration,
+  levels.M30.totalSteps);
 
 // 3. Test RhythmEvaluator accuracy and ms calculation
 console.log('Testing RhythmEvaluator...');

@@ -15,6 +15,7 @@ import {
   Award
 } from 'lucide-react';
 import { levelManager } from '../engine/LevelManager';
+import { PERFORMANCE_BREAKS } from '../data/performances';
 
 export default function LevelSelector({
   currentLevelId,
@@ -81,13 +82,13 @@ export default function LevelSelector({
       <div className="level-panel-section bg-white border-b border-amber-100 flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-800 tracking-tight">Percorso Didattico</h1>
+            <h1 className="text-2xl font-black text-slate-800 tracking-tight">Apprendimento</h1>
             <span className="text-xs font-black bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
               88 Livelli Totali
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Dal battito del cuore alla grande sinfonia a due voci.
+            Esercizi di ritmo e melodia. Nei livelli contrassegnati trovi una pausa karaoke.
           </p>
         </div>
 
@@ -229,6 +230,7 @@ export default function LevelSelector({
                       <p className="text-xs text-slate-600 mt-1 leading-snug">
                         {lvl.description}
                       </p>
+                      {PERFORMANCE_BREAKS[lvl.id] && <p className="text-xs font-bold text-violet-800 mt-2">Pausa karaoke</p>}
                     </div>
 
                     {/* Bottom Status */}

@@ -21,6 +21,8 @@ Tutti i brani sono laici. Le melodie e le parti Orff intonate della versione Rit
 
 I video sono riferimenti di ascolto, non basi da sincronizzare. Per i canti in te reo Māori e in portoghese la scheda conserva grafia e parole della variante scelta: si spiega il significato in italiano a parte. Le parti di body percussion aggiunte da RitmoLab si presentano come arrangiamenti per la classe.
 
+In **Apprendimento** ogni livello indica se propone un inciso, un accompagnamento didattico, un esercizio preparatorio o lo studio del brano intero. Le **pause karaoke** del percorso portano a **Performance**, sempre accessibile anche dal menu: canto integrale della variante scelta, testo e gesti a tempo, base strumentale con melodia guida facoltativa. Qui *Epo i tai tai e*, *Hei tama tū tama* e *Fra Martino* recuperano le note gravi delle fonti; *Na Bahia tem* include la ripetizione indicata in partitura.
+
 **Riserva.** *Samba Lelê* e *Ciranda Cirandinha* restano fuori da questa scaletta: nelle versioni consultate una trasposizione semplice alla tonica Do porta alcune note sotto Do4. Possono entrare quando si trova una variante adatta. Le riduzioni māori sopra, invece, indicano esplicitamente quali attacchi cambiano.
 
 ## Come si svolge un modulo
@@ -52,7 +54,7 @@ Le durate indicate sono obiettivi orientativi per la pratica. Le prime tappe cop
 | R13 | Epo i tai tai e | Eco breve sul ritmo binario di «tuki tuki». |
 | R14 | Hei tama tū tama | Due coppie di ottavi nella risposta preparatoria; il puntato resta nel modello. |
 | R15 | Cai, cai, balão | Alternare coppie di ottavi e quarti fra chiamata e risposta. |
-| R16 | Peixe Vivo | Ricostruire una battuta di quarti e ottavi ascoltata nel brano. |
+| R16 | Peixe Vivo | Ricostruire un accompagnamento didattico di quarti e ottavi. |
 | R17 | Na Bahia tem | Una quartina di sedicesimi nella parte di mani, seguita da recupero. |
 | R18 | Cai, cai, balão | Collocare due sedicesimi nella sola metà indicata del tempo. |
 | R19 | Peixe Vivo | Due brevi gruppi di sedicesimi, separati da valori lunghi. |
@@ -79,7 +81,7 @@ Le durate indicate sono obiettivi orientativi per la pratica. Le prime tappe cop
 | R40 | Hei tama tū tama | Alternare mani e petto nelle risposte, lasciando udibili i vuoti. |
 | R41 | Peixe Vivo | Eseguire la parte completa con alternanza di gesti e pause; l'Orff suona una parte separata. |
 | R42 | Cai, cai, balão | Inserire la pausa mancante nell'ostinato e verificarla all'ascolto. |
-| R43 | Na Bahia tem | Dettato: distinguere una sequenza in quarti da una in ottavi. |
+| R43 | Na Bahia tem | Dettato preparatorio: riconoscere in quale tempo sono collocati i due ottavi. |
 | R44 | Peixe Vivo | Dettato: localizzare la pausa nella cellula ascoltata. |
 | R45 | Epo i tai tai e | Ricostruire a orecchio il ritmo di una breve risposta. |
 | R46 | Twinkle | Completare una battuta di accompagnamento da 4/4. |
@@ -127,7 +129,7 @@ Le durate indicate sono obiettivi orientativi per la pratica. Le prime tappe cop
 | M35 | Na Bahia tem | Intonare Si–Do e Do–Si nella risposta didattica, con Do acuto già introdotto. |
 | M36 | Peixe Vivo | Preparare il passaggio puntato al Do acuto e cantare la sezione integrale. |
 | M37 | Twinkle | Completare sul pentagramma il Fa o il Mi mancante nella frase. |
-| M38 | Peixe Vivo | Dettato di cadenza: riconoscere quale variante si chiude sul Do. |
+| M38 | Peixe Vivo | Dettato di cadenza: riconoscere il Do conclusivo nella frase del brano. |
 | M39 | Peixe Vivo | Cantare il brano completo con una seconda parte Orff indipendente. |
 | M40 | Peixe Vivo o Na Bahia tem | Comporre una risposta di almeno otto battute a due voci e inserirla nell'esecuzione del brano. |
 

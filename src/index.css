@@ -234,12 +234,65 @@
   min-block-size: 2rem; padding-inline: .35rem;
   max-inline-size: 100%; min-inline-size: 0;
 }
-.lesson-teacher, .repertoire-actions button, .repertoire-actions a {
+.lesson-teacher, .lesson-performance, .repertoire-actions button, .repertoire-actions a {
   border-radius: .6rem; padding: .35rem .65rem; font-size: .8rem; font-weight: 750;
   min-block-size: 2rem; display: inline-flex; align-items: center; text-decoration: none;
 }
 .lesson-teacher { background: #473489; color: white; border: 1px solid #392975; }
 .lesson-teacher:hover { background: #38266f; }
+.lesson-source-kind { color: #483184; }
+.lesson-performance { background: #fef3c7; color: #713f12; border: 1px solid #c58a18; }
+.lesson-performance:hover { background: #fde68a; }
+
+.karaoke-panel {
+  margin-inline: auto; max-inline-size: 80rem; padding: clamp(.75rem, 2.5vw, 1.5rem);
+  display: grid; gap: 1rem; align-content: start;
+}
+.karaoke-panel, .karaoke-controls, .karaoke-stage { grid-template-columns: minmax(0, 1fr); }
+.karaoke-controls { display: grid; gap: .75rem; color: #253456; }
+.karaoke-controls h1 { font-size: clamp(1.55rem, 3vw, 2.25rem); font-weight: 900; line-height: 1.2; }
+.karaoke-eyebrow { color: #543791; font-size: .85rem; font-weight: 800; }
+.karaoke-options { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1.25rem; }
+.karaoke-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-weight: 700; }
+.karaoke-controls select {
+  min-inline-size: 0; max-inline-size: 100%; min-block-size: 2.75rem; padding: .35rem .65rem;
+  border-radius: .5rem; border: 1px solid #8975ae; background: white;
+}
+.karaoke-controls input { inline-size: 1.15rem; block-size: 1.15rem; accent-color: #5741a4; }
+.karaoke-options label { min-block-size: 2.75rem; }
+.karaoke-play {
+  display: inline-flex; align-items: center; gap: .5rem; min-block-size: 2.75rem;
+  padding: .45rem .85rem; background: #4b3486; color: white; font-weight: 800;
+}
+.karaoke-play:hover { background: #372369; }
+.karaoke-stage {
+  display: grid; gap: clamp(.75rem, 2vw, 1.5rem); padding: clamp(.8rem, 3vw, 2rem);
+  background: #231940; color: #fff; border-radius: 1rem;
+}
+.karaoke-stage-header, .karaoke-progress {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem;
+}
+.karaoke-stage-header h2 { font-size: 1.25rem; font-weight: 800; }
+.karaoke-count { color: #fde68a; font-size: 1.35rem; }
+.karaoke-lyrics { text-align: center; }
+.karaoke-line { font-size: clamp(1.65rem, 4vw, 3.1rem); font-weight: 850; line-height: 1.3; }
+.karaoke-next-line { min-block-size: 3.2rem; color: #e3dcef; font-size: clamp(1rem, 2.2vw, 1.5rem); }
+.karaoke-next-line small { display: block; font-weight: 700; }
+.karaoke-word { display: inline-block; max-inline-size: 100%; white-space: pre-wrap; }
+.karaoke-syllable-active {
+  color: #231940; background: #fde68a; border-radius: .15em;
+  text-decoration: underline; text-underline-offset: .12em;
+}
+.karaoke-gesture {
+  display: flex; align-items: center; gap: .75rem; min-block-size: 4.75rem; padding: .65rem 1rem;
+  background: #3a2b61; color: #fff; border-radius: .75rem;
+}
+.karaoke-gesture > span { font-size: 2rem; }
+.karaoke-gesture strong { font-size: clamp(1.1rem, 2.4vw, 1.6rem); }
+.karaoke-gesture p { min-block-size: 1.5em; color: #e3dcef; }
+.karaoke-progress progress { flex: 1 1 8rem; block-size: .65rem; accent-color: #fde68a; }
+.karaoke-source { color: #483b65; font-size: .9rem; }
+.karaoke-source a { color: #50328c; text-decoration: underline; }
 .repertoire-card {
   width: 100%; text-align: start; color: #202e51; background: linear-gradient(120deg, #eff1ff, #f8f7ff);
   border: 1px solid #cbd4ef; border-radius: .8rem; padding: .65rem .85rem; margin-bottom: .5rem;
@@ -351,7 +404,7 @@
 @media (max-width: 30em) {
   .nav-short { display: inline; }
   .nav-long, .studio-nav svg { display: none; }
-  .studio-nav { flex: 1 1 auto; order: 0; }
+  .studio-nav { flex-wrap: wrap; }
   .studio-nav button { font-size: .8rem; }
   .studio-identity { flex: 0 1 auto; }
   .studio-brand { font-size: 1rem; }

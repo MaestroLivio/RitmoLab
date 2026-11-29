@@ -4,12 +4,7 @@ RitmoLab è un'app desktop offline per la scuola primaria. Riunisce un editor di
 
 ## Scarica e installa
 
-| Sistema | Installer 1.3.4 |
-| --- | --- |
-| **Windows 10/11 x64** | [RitmoLab-1.3.4-Windows-x64.exe](https://github.com/MaestroLivio/RitmoLab/releases/download/v1.3.4/RitmoLab-1.3.4-Windows-x64.exe) |
-| **macOS 12 o successivo, Apple Silicon** | [RitmoLab-1.3.4-macOS-arm64.dmg](https://github.com/MaestroLivio/RitmoLab/releases/download/v1.3.4/RitmoLab-1.3.4-macOS-arm64.dmg) |
-
-Dalla 1.2, la [release corrente](https://github.com/MaestroLivio/RitmoLab/releases/latest) contiene gli installer desktop, l’app Android e le note di versione. Le versioni Intel, Linux, ChromeOS, portable e HTML non sono più prodotte. Le vecchie release restano consultabili.
+La [release corrente](https://github.com/MaestroLivio/RitmoLab/releases/latest) contiene gli installer per **Windows 10/11 x64**, **macOS 12 o successivo su Apple Silicon** e **Android**, oltre alle note di versione. Le versioni Intel, Linux, ChromeOS, portable e HTML non sono più prodotte. Le vecchie release restano consultabili.
 
 Gli installer includono l'app, i campioni e i caratteri musicali. Per installare, lavorare e riprodurre i suoni non serve Internet. Il controllo degli aggiornamenti usa GitHub quando è disponibile una connessione. Consulta le [istruzioni di installazione](installers/LEGGIMI.txt) per gli eventuali avvisi del sistema.
 

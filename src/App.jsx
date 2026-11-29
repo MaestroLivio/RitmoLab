@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   BookOpen,
+  Mic2,
   Volume2,
   Sparkles,
   HelpCircle,
@@ -20,6 +21,7 @@ import GridEditor from './components/GridEditor';
 import RhythmTapGame from './components/RhythmTapGame';
 import DictationGame from './components/DictationGame';
 import LevelSelector from './components/LevelSelector';
+import KaraokePerformance from './components/KaraokePerformance';
 import InstrumentariumModal from './components/InstrumentariumModal';
 import SettingsModal from './components/SettingsModal';
 import UpdateModal from './components/UpdateModal';
@@ -28,12 +30,14 @@ import { settingsManager } from './engine/SettingsManager';
 import { audioEngine } from './engine/AudioEngine';
 import { ALL_LEVELS } from './data/curriculum';
 import { arrangementNotes, levelArrangement } from './data/repertoireLessons';
+import { PERFORMANCE_BREAKS } from './data/performances';
 
 const SANDBOX = { id: 'SANDBOX', isSandbox: true, bpm: 90, accidentalsEnabled: true };
 
 export default function App() {
   const [currentLevelId, setCurrentLevelId] = useState('R1');
-  const [appMode, setAppMode] = useState('curriculum'); // 'curriculum' | 'sandbox'
+  const [appMode, setAppMode] = useState('curriculum');
+  const [performanceId, setPerformanceId] = useState('twinkle');
   const [subMode, setSubMode] = useState('editor'); // 'editor' | 'tap' | 'dictation'
   const [showLevelSelector, setShowLevelSelector] = useState(false);
   const [showInstrumentarium, setShowInstrumentarium] = useState(false);
@@ -122,6 +126,12 @@ export default function App() {
   const hasNext = currentIdx < ALL_LEVELS.length - 1;
   const nextUnlocked = hasNext && levelManager.getLevelStatus(ALL_LEVELS[currentIdx + 1].id).unlocked;
   const levelStatus = levelManager.getLevelStatus(currentLevelId);
+  const suggestedPerformance = PERFORMANCE_BREAKS[currentLevelId];
+  const openPerformance = (id = performanceId) => {
+    setPerformanceId(id);
+    setShowLevelSelector(false);
+    setAppMode('performance');
+  };
 
   return (
     <div className="studio-shell select-none">
@@ -159,7 +169,20 @@ export default function App() {
             }`}
           >
             <BookOpen className="w-4 h-4" />
-            <span className="nav-long">Percorso Didattico</span><span className="nav-short">Percorso</span>
+            <span>Apprendimento</span>
+          </button>
+
+          <button
+            onClick={() => openPerformance()}
+            aria-pressed={appMode === 'performance'}
+            className={`px-4 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
+              appMode === 'performance'
+                ? 'bg-amber-400 text-amber-950 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Mic2 className="w-4 h-4" />
+            <span className="nav-long">Performance · Karaoke</span><span className="nav-short">Karaoke</span>
           </button>
 
           <button
@@ -312,6 +335,11 @@ export default function App() {
 
         {appMode === 'curriculum' && !showLevelSelector && (
           <div className="lesson-toolbar" aria-label="Modalità di lavoro">
+            <span className="lesson-source-kind">{currentLevel.sourceKind}</span>
+            {suggestedPerformance && <button type="button" className="lesson-performance"
+              onClick={() => openPerformance(suggestedPerformance)}>
+              Pausa karaoke · Canta il brano intero
+            </button>}
             {currentLevel.section === 'rhythm' && <label>
               Esecuzione
               <select value={rhythmMode} onChange={event => {
@@ -340,12 +368,15 @@ export default function App() {
         {showLevelSelector ? (
           <LevelSelector
             currentLevelId={currentLevelId}
-            onSelectLevel={(id) => {
-              setCurrentLevelId(id);
-              setShowLevelSelector(false);
+             onSelectLevel={(id) => {
+               setCurrentLevelId(id);
+               setAppMode('curriculum');
+               setShowLevelSelector(false);
             }}
             onClose={() => setShowLevelSelector(false)}
           />
+        ) : appMode === 'performance' ? (
+          <KaraokePerformance key={performanceId} songId={performanceId} onSongChange={setPerformanceId} />
         ) : appMode === 'sandbox' ? (
           // Free sandbox DAW mode (supports both Rhythmic Tablature and Melodic notation)
           <GridEditor

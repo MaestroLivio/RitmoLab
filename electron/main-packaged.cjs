@@ -11,7 +11,7 @@
  *    `standard` + `secure` il microfono funziona sempre, perché
  *    `navigator.mediaDevices` esiste solo nei contesti sicuri.
  *
- * 2. Concede esplicitamente il permesso del microfono. Il sistema operativo
+ * 2. Concede esplicitamente i permessi del microfono e del MIDI standard. Il sistema operativo
  *    mostra comunque la propria richiesta nativa (macOS/Windows), ma senza
  *    questo handler Electron negherebbe la richiesta a livello di Chromium.
  *
@@ -32,7 +32,19 @@ const ENTRY = `${APP_ORIGIN}/RitmoLab.html`;
 /** Percorso della cartella che contiene RitmoLab.html (dentro l'asar). */
 const APP_ROOT = path.join(__dirname);
 
+// Chromium maps even requestMIDIAccess({ sysex: false }) to midiSysex with
+// BlockMidiByDefault. Keep the two permissions distinct; the handlers below
+// still require the app's main frame for standard MIDI and refuse SysEx.
+const disabledFeatures = app.commandLine.getSwitchValue('disable-features');
+app.commandLine.appendSwitch('disable-features', [disabledFeatures, 'BlockMidiByDefault'].filter(Boolean).join(','));
+
 let mainWindow = null;
+
+function isAppMidiFrame(webContents, url, details) {
+  const origin = URL.parse(url || '');
+  return webContents != null && webContents === mainWindow?.webContents
+    && details.isMainFrame && origin?.protocol === `${SCHEME}:` && origin.host === 'app';
+}
 
 // Lo schema deve essere registrato PRIMA che l'app sia pronta.
 protocol.registerSchemesAsPrivileged([
@@ -133,7 +145,11 @@ app.whenReady().then(() => {
 
   // Permesso del microfono: la richiesta nativa del sistema operativo resta.
   const ses = session.defaultSession;
-  ses.setPermissionRequestHandler((_webContents, permission, callback) => {
+  ses.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    if (permission === 'midi') {
+      callback(isAppMidiFrame(webContents, details.requestingUrl, details));
+      return;
+    }
     const allowed = new Set([
       'media',
       'audioCapture',
@@ -142,7 +158,8 @@ app.whenReady().then(() => {
     ]);
     callback(allowed.has(permission));
   });
-  ses.setPermissionCheckHandler((_webContents, permission) => {
+  ses.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) => {
+    if (permission === 'midi') return isAppMidiFrame(webContents, requestingOrigin, details);
     return (
       permission === 'media' ||
       permission === 'audioCapture' ||
