@@ -55,3 +55,10 @@ Installer disponibili: **Windows x64** e **macOS Apple Silicon (arm64)**. Per gl
 - Nella lezione, partitura del brano e parte da eseguire sono distinte e riportano la dinamica. Su schermo ampio si può scorrere l’intera partitura; su schermo stretto si può leggere una battuta alla volta.
 - La tastiera MIDI suona anche nel menu. Il timbro si sceglie nelle impostazioni; l’app Android riceve le note dai dispositivi MIDI riconosciuti dal sistema.
 - Nel Laboratorio si possono registrare note MIDI conservando attacchi, durate e intensità, e quantizzarle su richiesta a quarti, ottavi o sedicesimi.
+
+## RitmoLab 1.5.0
+
+- Tastiera cromatica e xilofono suonabili a schermo, con timbri campionati. Colore personalizzabile per ciascuna nota, condiviso fra strumenti e partitura.
+- Missioni musicali in tre fasi: ascolto anche rallentato, prova libera e sfida a tempo. La mappa mostra i progressi per area; il riepilogo suggerisce cosa ripassare.
+- Pad illustrati più grandi per body percussion e strumenti Orff.
+- Riferimenti YouTube selezionati per il testo, il canone o i gesti, con un’indicazione di cosa ascoltare o osservare.

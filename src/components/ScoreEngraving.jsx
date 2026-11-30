@@ -1,6 +1,8 @@
 import { StaffGlyph } from './StaffGlyph';
 import { groupBeams, splitNotation } from '../engine/Notation';
 import { getMeter } from '../engine/Transport';
+import { noteColor } from '../engine/NoteColors';
+import { settingsManager } from '../engine/SettingsManager';
 
 export function ScoreStaff({ rows, rowHeight, stepWidth, indent, totalSteps, startStep = 0, signature, treble }) {
   const width = indent + totalSteps * stepWidth;
@@ -42,6 +44,8 @@ export function ScoreNotes({ notes, rows, rowHeight, stepWidth, indent, totalSte
   startStep = 0, visibleSteps = totalSteps, signature, selectedId }) {
   const { barSteps } = getMeter(signature);
   const endStep = startStep + visibleSteps;
+  const palette = settingsManager.get('noteColors');
+  const colorNoteheads = settingsManager.get('colorNoteheads');
   const width = indent + visibleSteps * stepWidth;
   const xAt = step => indent + (step - startStep + 0.5) * stepWidth;
   const altered = new Map();
@@ -60,6 +64,7 @@ export function ScoreNotes({ notes, rows, rowHeight, stepWidth, indent, totalSte
     return splitNotation({ ...note, duration: Math.min(note.duration || 4, totalSteps - note.step) }, barSteps).map((part, i) => ({
       ...part, key: `${note.id}:${i}`, id: note.id, isRest: note.isRest,
       x: xAt(part.step), y, ledger: meta.isLedger,
+      headColor: colorNoteheads && meta.pitch && !note.isRest ? noteColor(note.pitch || meta.pitch, palette) : undefined,
       track: meta.pitch ? `voice${voice}` : note.rowId,
       stemUp: !meta.pitch || restRow < 0 || row > restRow,
       accidental: i === 0 && !note.isRest && meta.pitch && accidental !== previous ? accidental : null,
@@ -74,6 +79,7 @@ export function ScoreNotes({ notes, rows, rowHeight, stepWidth, indent, totalSte
       {parts.map(part => <g key={part.key}>
         <StaffGlyph x={part.x} y={part.y} duration={part.duration} ledger={part.ledger}
           stemUp={part.stemUp} accidental={part.accidental} rest={part.isRest} beamed={beamed.has(part.key)}
+          headColor={part.headColor}
           color={part.id === selectedId ? '#5a35c8' : ink} />
         {part.tiedTo && part.step + part.duration < totalSteps && <path
           d={`M${part.x + 7} ${part.y + 7} Q${part.x + part.duration * stepWidth / 2} ${part.y + 21} ${Math.min(width - 1, xAt(part.step + part.duration) - 7)} ${part.y + 7}`}

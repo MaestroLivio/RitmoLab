@@ -135,7 +135,7 @@ export default function KaraokePerformance({ songId, onSongChange }) {
         <p>Base strumentale RitmoLab in {timeSignature}. I gesti sono un arrangiamento per la classe.</p>
         <p>{song.origin.replace('Riduzione didattica', 'Variante di riferimento in Do')}</p>
         {song.notes.some(note => note.referencePitch) && <p>Qui si cantano anche le note gravi della variante di riferimento.</p>}
-        <a href={song.youtubeUrl} target="_blank" rel="noreferrer">Ascolto di riferimento su YouTube</a>
+        <a href={song.youtubeUrl} target="_blank" rel="noreferrer">YouTube: {song.videoGuide}</a>
       </footer>
     </section>
   );

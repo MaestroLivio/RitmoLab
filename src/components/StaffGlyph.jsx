@@ -3,7 +3,7 @@ const ACCIDENTALS = { '-1': '\uE260', 0: '\uE261', 1: '\uE262' };
 
 export function StaffGlyph({
   x = 0, y = 0, duration = 4, rest = false, accidental = null, ledger = false,
-  stemUp = true, color = 'currentColor', scale = 1, beamed = false,
+  stemUp = true, color = 'currentColor', headColor, scale = 1, beamed = false,
 }) {
   const dotted = [3, 6, 12, 24].includes(duration);
   const value = dotted ? duration * 2 / 3 : duration;
@@ -23,7 +23,9 @@ export function StaffGlyph({
         <>
           {ledger && <path d="M-12 0H12" stroke={color} strokeWidth="1.35" />}
           {accidental != null && <text className="music-glyph" x="-19" fontSize="40">{ACCIDENTALS[accidental]}</text>}
-          <text className="music-glyph" x={value >= 16 ? -8 : -6} fontSize="40">{head}</text>
+          <text className="music-glyph" x={value >= 16 ? -8 : -6} fontSize="40" fill={headColor}
+            stroke={headColor ? color : undefined} strokeWidth={headColor ? '.65' : undefined}
+            paintOrder="stroke">{head}</text>
           {value < 16 && !beamed && <>
             <path d={`M${stemX} 0V${stemY}`} stroke={color} strokeWidth="1.45" />
             {flagCount > 0 && <text className="music-glyph" x={stemX} y={stemY} fontSize="40">{flag}</text>}

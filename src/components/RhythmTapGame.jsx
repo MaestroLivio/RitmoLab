@@ -21,13 +21,15 @@ import { RhythmEvaluator } from '../engine/RhythmEvaluator';
 import { audioEngine, SOLFEGE_MAP } from '../engine/AudioEngine';
 import { midiManager } from '../engine/MidiManager';
 import { settingsManager } from '../engine/SettingsManager';
+import { noteColor } from '../engine/NoteColors';
 import { pitchDetector } from '../engine/PitchDetector';
 import { getMeter } from '../engine/Transport';
-import KodalyHandSign, { KODALY_SIGNS_DATA } from './KodalyHandSign';
+import KodalyHandSign from './KodalyHandSign';
 import { StaffGlyph } from './StaffGlyph';
 import { ALL_RHYTHMIC_ROWS, BIGRAM_ROWS, TRIGRAM_ROWS } from './StaffRenderer';
 import RepertoireCard from './RepertoireCard';
 import { ExerciseChords, ExerciseLyrics, HIT_LINE_X } from './ExerciseScoreCues';
+import { InstrumentChoice, MelodyInstrument, RhythmPads } from './LessonInstruments';
 
 // Keyboard mappings for Melodic Tap
 const KEYBOARD_PITCH_MAP = {
@@ -54,8 +56,6 @@ const KEYBOARD_RHYTHM_MAP = {
   'Period': 'cymbals', 'Digit9': 'cymbals',
   'KeyL': 'kick', 'Digit0': 'kick',
 };
-
-const ALL_PITCH_KEYS = ['DO', 'RE', 'MI', 'FA', 'SOL', 'LA', 'SI', 'DO_HIGH'];
 
 // Vertical Y coordinates for Pentagram Staff (5 lines + ledger line for Do4)
 // Shifted down to give the staff comfortable headroom at the top and bottom so
@@ -109,6 +109,12 @@ export default function RhythmTapGame({
   const [midiDevices, setMidiDevices] = useState(midiManager.getConnectedDevices());
   const [notation, setNotation] = useState(level.section === 'melody' ? 'conventional' : 'blocks');
   const [listeningToSong, setListeningToSong] = useState(false);
+  const [slowExample, setSlowExample] = useState(false);
+  const [isPlayingTarget, setIsPlayingTarget] = useState(false);
+  const surface = settingsManager.get('melodySurface') === 'xylophone' ? 'xylophone' : 'piano';
+  const palette = settingsManager.get('noteColors');
+  const colorNoteheads = settingsManager.get('colorNoteheads');
+  const sungColor = noteColor(livePitch?.scientific, palette) || '#6b4bb0';
 
   const inputModeRef = useRef(inputMode);
   inputModeRef.current = inputMode;
@@ -117,6 +123,7 @@ export default function RhythmTapGame({
 
   const evaluatorRef = useRef(null);
   const timelineRef = useRef(null);
+  const pressedTimer = useRef(null);
   const sessionRef = useRef(0);
   const [railWidth, setRailWidth] = useState(760);
   const [compactHeight, setCompactHeight] = useState(() => matchMedia('(max-height: 42em)').matches);
@@ -160,15 +167,13 @@ export default function RhythmTapGame({
   const rhythmY = index => visibleSounds.length <= 1 ? railHeight / 2
     : 27 + index * ((railHeight - 54) / (visibleSounds.length - 1));
 
-  // Filter keys based on current level's allowed pitches or show all
   const activePitchKeys = React.useMemo(() => {
-    if (isMelodic && level?.allowedPitches && level.allowedPitches.length > 0) {
-      // In Modulo 1: SOL, MI, LA; in Modulo 2: DO, RE, MI, SOL, LA; in Modulo 3+: all
-      const allowed = level.allowedPitches;
-      return ALL_PITCH_KEYS.filter(k => allowed.includes(k) || (k === 'DO_HIGH' && allowed.includes('DO_HIGH')));
-    }
-    return ALL_PITCH_KEYS;
-  }, [isMelodic, level]);
+    const wanted = new Set([
+      ...(level.allowedPitches || []),
+      ...(level.targetNotes || []).filter(note => !note.isRest).map(note => note.pitch),
+    ]);
+    return Object.keys(SOLFEGE_MAP).filter(key => wanted.has(key) || wanted.has(SOLFEGE_MAP[key].note));
+  }, [level]);
 
   // Initialize evaluator when level changes
   useEffect(() => {
@@ -185,12 +190,9 @@ export default function RhythmTapGame({
       onTapFeedback: (feedback) => {
         if (classMode) return;
         setRecentTapFeedback(feedback);
-        if (feedback.rating === 'perfect') {
+        if (feedback.rating === 'perfect' || feedback.rating === 'good') {
           setCombo(c => c + 1);
-          if (inputModeRef.current !== 'singing') audioEngine.playFeedbackSound('perfect');
-        } else if (feedback.rating === 'good') {
-          setCombo(c => c + 1);
-          if (inputModeRef.current !== 'singing') audioEngine.playFeedbackSound('good');
+          if (!isMelodic) audioEngine.playFeedbackSound(feedback.rating);
         } else {
           setCombo(0);
         }
@@ -209,30 +211,37 @@ export default function RhythmTapGame({
       timelineRef.current = null;
       audioEngine.stopPlayback();
     };
-  }, [level, bpm, classMode]);
+  }, [level, bpm, classMode, isMelodic, meter.barSteps]);
 
   // Handle User Tap on a specific pitch or rhythmic sound
-  const handlePitchTap = useCallback((pitchOrSound, timestamp) => {
+  const handlePitchTap = useCallback((pitchOrSound, timestamp, alteration = accidental) => {
     const now = audioEngine.audibleTime(timestamp) * 1000;
-    if (!timelineRef.current || !evaluatorRef.current?.isInputOpen(now)) return;
+    const midiInput = typeof pitchOrSound === 'object';
+    const practice = gameState === 'ready' && !isPlayingTarget && !listeningToSong;
+    const inTime = timelineRef.current && evaluatorRef.current?.isInputOpen(now);
+    if (!practice && !inTime) return;
     if (!isMelodic && !visibleSounds.some(row => row.sound === pitchOrSound)) return;
 
-    setActivePressedPitch(pitchOrSound);
-    setTimeout(() => setActivePressedPitch(null), 180);
-
-    const midiInput = typeof pitchOrSound === 'object';
-    const semitone = midiInput ? 0 : accidental;
+    const semitone = midiInput ? 0 : alteration;
     const input = isMelodic && semitone && SOLFEGE_MAP[pitchOrSound]
       ? SOLFEGE_MAP[pitchOrSound].note.replace(/(\d)$/, `${semitone > 0 ? '#' : 'b'}$1`) : pitchOrSound;
-    if (!classMode && inputModeRef.current !== 'singing') evaluatorRef.current.registerTap(now, input);
-    if (midiInput || inputModeRef.current === 'singing' && !classMode) return;
+    if (!midiInput) {
+      const display = surface === 'piano' && alteration === 1 ? `${pitchOrSound}:1` : pitchOrSound;
+      setActivePressedPitch(display);
+      clearTimeout(pressedTimer.current);
+      pressedTimer.current = setTimeout(() => setActivePressedPitch(null), 160);
+    }
+    if (!practice && !classMode && inputModeRef.current !== 'singing') evaluatorRef.current.registerTap(now, input);
+    if (midiInput || !practice && inputModeRef.current === 'singing' && !classMode) return;
     if (isMelodic) {
-      audioEngine.playNote(input, 0.4);
+      audioEngine.playNote(input, 0.4, null, 0, 0.66, surface);
     } else {
       audioEngine.playSoundByName(pitchOrSound);
     }
 
-  }, [isMelodic, accidental, visibleSounds, classMode]);
+  }, [isMelodic, accidental, visibleSounds, classMode, surface, gameState, isPlayingTarget, listeningToSong]);
+
+  useEffect(() => () => clearTimeout(pressedTimer.current), []);
 
   // Universal tap (Spacebar)
   const handleUniversalTap = useCallback(timestamp => {
@@ -411,8 +420,6 @@ export default function RhythmTapGame({
     }
   };
 
-  const [isPlayingTarget, setIsPlayingTarget] = useState(false);
-
   const handlePlayTarget = () => {
     if (isPlayingTarget) {
       audioEngine.stopPlayback();
@@ -420,23 +427,42 @@ export default function RhythmTapGame({
       return;
     }
     setIsPlayingTarget(true);
-    audioEngine.setBpm(bpm);
+    setSessionError('');
+    const exampleBpm = slowExample ? Math.round(bpm * .75) : bpm;
+    const notes = level.targetNotes || [];
     const score = {
-      bpm,
+      bpm: exampleBpm,
       timeSignature: level.timeSignature,
       totalSteps: level.totalSteps || 16,
       playMetronome: true,
       backing: backing ? (isMelodic ? 'melody' : 'rhythm') : null,
+      melody: notes,
       chords: level.chords,
       tracks: [
-        { notes: level.targetNotes || [] },
+        { notes: isMelodic ? notes.map(note => ({ ...note, instrument: surface })) : notes },
         ...(level.targetNotesTrack2 ? [{ notes: level.targetNotesTrack2 }] : []),
         ...(!isMelodic && backing && level.guide ? [{ notes: level.guide.map(note => ({ ...note,
           instrument: 'flute', velocity: 34 })) }] : []),
       ]
     };
-    audioEngine.startScorePlayback(score, null, () => setIsPlayingTarget(false));
+    audioEngine.startScorePlayback(score, null, () => setIsPlayingTarget(false),
+      () => setSessionError('Non è stato possibile riprodurre l’esempio.'));
   };
+
+  const instrumentChoice = <InstrumentChoice value={surface}
+    onChange={value => {
+      setAccidental(0);
+      settingsManager.set('melodySurface', value);
+    }} />;
+  const melodyInstrument = <MelodyInstrument surface={surface} activeNotes={activePitchKeys}
+    palette={palette} pressed={activePressedPitch} onPlay={handlePitchTap} />;
+  const rhythmPads = <RhythmPads sounds={visibleSounds} pressed={activePressedPitch} onPlay={handlePitchTap} />;
+  const accidentals = surface === 'xylophone' && level.targetNotes?.some(note => note.accidental) &&
+    <div className="lesson-accidentals" role="group" aria-label="Alterazioni dello strumento">
+      {[[0, '♮ Naturale'], [1, '♯ Diesis'], [-1, '♭ Bemolle']].map(([value, label]) =>
+        <button type="button" key={value} className="editor-icon" aria-pressed={accidental === value}
+          onClick={() => setAccidental(value)}>{label}</button>)}
+    </div>;
 
   return (
     <div className={`studio-panel exercise-panel flex flex-col select-none${gameState === 'counting' || gameState === 'playing' ? ' exercise-running' : ''}`}>
@@ -445,18 +471,14 @@ export default function RhythmTapGame({
         <div>
           <div className="exercise-tags flex flex-wrap items-center gap-2">
             <span className="text-xs font-black text-amber-800 uppercase tracking-wider bg-amber-100 px-2.5 py-1 rounded-full">
-              {isMelodic ? '🎹 Tap Melodico (Touch, Tastiera & MIDI)' : '🥁 Rhythm Tap (Esegui il Ritmo)'}
+              {isMelodic ? 'Missione melodia' : 'Missione ritmo'}
             </span>
 
             {/* MIDI Status Indicator Pill */}
-            {midiDevices.length > 0 ? (
+            {isMelodic && midiDevices.length > 0 && (
               <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-2xs">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span>MIDI USB: {midiDevices[0].name}</span>
-              </span>
-            ) : (
-              <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <span>🎹 MIDI Pronto</span>
               </span>
             )}
           </div>
@@ -489,7 +511,15 @@ export default function RhythmTapGame({
         {gameState === 'ready' && (
           <div className="exercise-card text-center w-full max-w-4xl bg-white rounded-2xl border border-indigo-100 my-auto">
             <h3 className="exercise-ready-title text-lg font-black text-slate-800 mb-2">{level.title}</h3>
+            <ol className="lesson-mission" aria-label="Fasi della missione">
+              <li><span>1</span> Ascolta</li><li><span>2</span> Prova</li><li><span>3</span> Suona a tempo</li>
+            </ol>
             <RepertoireCard level={level} showExercise modelPlaying={isPlayingTarget} onListeningChange={setListeningToSong} />
+            <details className="lesson-practice">
+              <summary>Prova lo strumento senza punteggio</summary>
+              {isMelodic ? <>{instrumentChoice}{accidentals}{melodyInstrument}</>
+                : <div className="exercise-pads exercise-pads-rhythm">{rhythmPads}</div>}
+            </details>
             <label className="exercise-notation">Notazione durante l’esecuzione
               <select value={notation} onChange={event => setNotation(event.target.value)}>
                 <option value="conventional">Notazione convenzionale</option>
@@ -582,8 +612,8 @@ export default function RhythmTapGame({
                     <strong>Canto al microfono:</strong> in individuale il microfono riconosce l’altezza e il tempo.
                   </li>
                 )}
-                <li><strong>Touch / Click:</strong> tocca le barre musicali colorate sullo schermo.</li>
-                <li><strong>Tastiera:</strong> usa i tasti indicati sulle barre; nel ritmo puoi anche usare la barra spaziatrice per battere il tempo.</li>
+                <li><strong>Touch / Clic:</strong> tocca {isMelodic ? 'i tasti del pianoforte o le barre dello xilofono' : 'le immagini dei gesti e delle percussioni'}.</li>
+                <li><strong>Tastiera:</strong> usa le lettere indicate; nel ritmo puoi anche battere il tempo con la barra spaziatrice.</li>
                 {isMelodic && <li><strong>Tastiera MIDI:</strong> puoi suonare da una tastiera musicale USB.</li>}
               </ul>
             </details>
@@ -596,6 +626,11 @@ export default function RhythmTapGame({
               <span><strong>Accompagnamento MIDI</strong><small>{inputMode === 'singing' ? 'Usa le cuffie per non far rientrare la base nel microfono.' : 'Base campionata; il metronomo resta sempre attivo.'}</small></span>
             </label>
             {sessionError && <p role="alert" className="mb-3 text-sm text-rose-800">{sessionError}</p>}
+            <label className="lesson-slow-example">
+              <input type="checkbox" checked={slowExample} disabled={isPlayingTarget}
+                onChange={event => setSlowExample(event.target.checked)} />
+              Esempio lento ({Math.round(bpm * .75)} BPM)
+            </label>
             {/* Action Buttons: Listen Correct Version + Start Game */}
             <div className="exercise-start flex flex-col sm:flex-row items-center gap-3">
               <button
@@ -666,14 +701,16 @@ export default function RhythmTapGame({
                   {recentTapFeedback.rating === 'perfect' && <span>⭐ PERFETTO!</span>}
                   {recentTapFeedback.rating === 'good' && <span>👍 A TEMPO ({recentTapFeedback.timingText})</span>}
                   {recentTapFeedback.rating === 'wrong_pitch' && (
-                    <span>⚠️ NOTA: {recentTapFeedback.playedPitch} anziché {recentTapFeedback.expectedPitch}</span>
+                    <span>Atteso: {SOLFEGE_MAP[recentTapFeedback.expectedPitch]?.label ??
+                      visibleSounds.find(row => row.sound === recentTapFeedback.expectedPitch)?.label ??
+                      recentTapFeedback.expectedPitch}</span>
                   )}
                   {recentTapFeedback.rating === 'extra' && <span>⚠️ FUORI TEMPO</span>}
                 </div>
               )}
               {combo > 2 && (
                 <div className="text-xs font-black text-purple-700 uppercase tracking-wider mt-1">
-                  🔥 Combo: {combo} note consecutive corrette!
+                  🔥 Serie: {combo} {isMelodic ? 'note' : 'colpi'} consecutivi a tempo!
                 </div>
               )}
             </div>}
@@ -719,8 +756,8 @@ export default function RhythmTapGame({
                         <div className="flex items-center gap-3">
                           <div className="flex items-center gap-1.5">
                             <span
-                              className="w-5 h-5 rounded-full text-white text-[10px] font-black flex items-center justify-center shadow-xs"
-                              style={{ backgroundColor: livePitch.color || '#8B5CF6' }}
+                              className="w-5 h-5 rounded-full text-slate-800 bg-white text-[10px] font-black grid place-items-center"
+                              style={{ boxShadow: `0 0 0 2px ${sungColor}` }}
                             >
                               {livePitch.solfegeLabel?.slice(0, 2)}
                             </span>
@@ -755,7 +792,8 @@ export default function RhythmTapGame({
                                 : 'bg-amber-100 text-amber-800 border border-amber-200'
                             }`}
                           >
-                            {Math.abs(livePitch.cents || 0) <= 35 ? 'Intonato! ⭐' : 'A tono 👍'}
+                            {Math.abs(livePitch.cents || 0) <= 35 ? 'Intonato!'
+                              : livePitch.cents < 0 ? 'Alza un po’ la voce' : 'Abbassa un po’ la voce'}
                           </span>
                         </div>
                       ) : (
@@ -840,7 +878,7 @@ export default function RhythmTapGame({
                 >
                   <div
                     className="w-8 h-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-[10px] font-black animate-pulse"
-                    style={{ backgroundColor: livePitch.color || '#8B5CF6' }}
+                    style={{ backgroundColor: colorNoteheads ? sungColor : '#6b4bb0' }}
                   >
                     🎤
                   </div>
@@ -875,13 +913,14 @@ export default function RhythmTapGame({
                 if (isMelodic) {
                   const pitchKey = (beat.pitch || 'SOL').toUpperCase();
                   const topY = pitchY(pitchKey);
-                  const solfegeMeta = SOLFEGE_MAP[pitchKey] || { label: beat.pitch, color: '#38BDF8' };
+                  const label = SOLFEGE_MAP[pitchKey]?.label || beat.pitch;
+                  const color = colorNoteheads ? noteColor(pitchKey, palette) : undefined;
                   const isMiddleC = !simpleStaff && (pitchKey === 'DO' || pitchKey === 'C4');
                   const isAboveMiddle = topY <= staffLines[Math.floor(staffLines.length / 2)];
                   if (notation === 'blocks') return (
                     <div key={beat.id} className="exercise-duration-block" style={{ left: leftPos,
-                      top: topY - 12, width: beat.durationSteps * pixelsPerStep }}>
-                      {solfegeMeta.label}
+                       top: topY - 12, width: beat.durationSteps * pixelsPerStep, '--note-color': color }}>
+                       {label}
                     </div>
                   );
 
@@ -903,9 +942,13 @@ export default function RhythmTapGame({
                       <svg className="block overflow-visible pointer-events-none" width="32" height="28" aria-hidden="true">
                         <StaffGlyph x={16} y={14} duration={beat.durationSteps} stemUp={!isAboveMiddle}
                           ledger={isMiddleC} accidental={beat.accidental || null}
-                          color={beat.rating === 'missed' ? '#be123c' : beat.matched ? '#0f766e' : '#25304a'} />
+                          headColor={color} color="#25304a" />
                       </svg>
-                      <span className="exercise-note-label">{solfegeMeta.label || beat.pitch}</span>
+                       <span className="exercise-note-label">{label}
+                         {beat.rating && <span aria-hidden="true">
+                           {beat.rating === 'perfect' || beat.rating === 'good' ? ' ✓' : ' ×'}
+                         </span>}
+                       </span>
                     </div>
                   );
                 } else {
@@ -968,101 +1011,18 @@ export default function RhythmTapGame({
             }}>Interrompi e torna</button>
             </div>
 
-            {/* INTERACTIVE INPUT STAGE: Melodic Touch Keyboard vs Rhythmic Tap */}
             {isMelodic ? (
-              <div className="w-full">
-                <div className="text-xs font-black text-amber-900 uppercase tracking-wider mb-2 text-center flex items-center justify-center gap-2">
-                   {inputMode === 'singing' ? (
-                    <span>🎤 Canta al microfono o tocca le barre musicali per ascoltare la nota guida:</span>
-                   ) : (
-                     <span>{classMode ? 'Cantate o suonate insieme seguendo il rigo.' :
-                       '🎹 Suona le note: Touch su schermo, tasti PC [A-K] o tastiera MIDI'}</span>
-                  )}
-                </div>
-                {level.targetNotes?.some(note => note.accidental) && inputMode !== 'singing' && (
-                  <div className="mb-2 flex justify-center gap-2" aria-label="Alterazioni della tastiera">
-                    {[[0, '♮ Naturale'], [1, '♯ Diesis'], [-1, '♭ Bemolle']].map(([value, label]) =>
-                      <button key={value} className="editor-icon" aria-pressed={accidental === value}
-                        onClick={() => setAccidental(value)}>{label}</button>)}
-                  </div>
-                )}
-
-                {/* Touch Piano / Orff Chime Bars */}
-                <div className="exercise-pads">
-                  {activePitchKeys.map((pKey) => {
-                    const data = KODALY_SIGNS_DATA[pKey] || KODALY_SIGNS_DATA.SOL;
-                    const isPressed = activePressedPitch === pKey;
-
-                    return (
-                      <button
-                        key={pKey}
-                        onPointerDown={e => { if (e.button === 0) handlePitchTap(pKey, e.timeStamp); }}
-                        onClick={e => { if (e.detail === 0) handlePitchTap(pKey); }}
-                        className={`exercise-pitch-pad btn-playful rounded-xl flex flex-col items-center justify-between select-none cursor-pointer border-2 ${
-                          isPressed ? 'scale-95 ring-4 ring-amber-400 brightness-110' : 'hover:scale-[1.03]'
-                        }`}
-                        style={{
-                          backgroundColor: data.color,
-                          borderColor: '#1E293B',
-                          color: data.textColor,
-                        }}
-                      >
-                        {/* Note Name & Keyboard Key Badge */}
-                        <div className="flex items-center justify-between w-full px-1">
-                          <span className="text-base font-black drop-shadow-sm">
-                            {data.syllable}
-                          </span>
-                          <span className="exercise-pad-kbd text-[10px] font-black bg-white/90 text-slate-800 px-1 rounded shadow-xs">
-                            {data.keyboardKey}
-                          </span>
-                        </div>
-
-                        {/* Vector Kodaly Hand Sign */}
-                        <div className="my-auto drop-shadow-xs">
-                          <KodalyHandSign pitch={pKey} size="md" />
-                        </div>
-
-                        {/* Scientific Pitch / Description */}
-                        <span className="exercise-pad-pitch text-[9px] font-bold opacity-90 truncate max-w-full">
-                          {data.name.split(' ')[0]}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+               <div className="lesson-live-instrument">
+                 <div className="lesson-instrument-toolbar">
+                   <p>{inputMode === 'singing' ? 'Canta seguendo il rigo.' :
+                     'Suona quando la nota raggiunge la linea.'}</p>
+                   {inputMode !== 'singing' && instrumentChoice}
+                 </div>
+                 {inputMode !== 'singing' && <>{accidentals}{melodyInstrument}</>}
+               </div>
             ) : (
-              /* Rhythmic Big Button + Body Percussion row */
-              <div className="exercise-pads exercise-pads-rhythm">
-                  {[
-                    { id: 'feet', icon: '🦶', label: 'Piedi', key: 'Z' },
-                    { id: 'thighs', icon: '🦵', label: 'Cosce', key: 'X' },
-                    { id: 'chest', icon: '🫀', label: 'Petto', key: 'C' },
-                    { id: 'clap', icon: '👏', label: 'Mani', key: 'V' },
-                    { id: 'snap', icon: '🫰', label: 'Dita', key: 'B' },
-                    { id: 'claves', icon: '🥢', label: 'Legnetti', key: 'N' },
-                    { id: 'tambourine', icon: '🪘', label: 'Tamburello', key: 'M' },
-                    { id: 'triangle', icon: '📐', label: 'Triangolo', key: ',' },
-                     { id: 'cymbals', icon: '🪙', label: 'Piatti', key: '.' },
-                     { id: 'kick', icon: '🥁', label: 'Tamburo', key: 'L' },
-                  ]
-                     .filter(item => visibleSounds.some(row => row.id === item.id))
-                    .map(item => (
-                      <button
-                        key={item.id}
-                         onPointerDown={event => { if (event.button === 0) handlePitchTap(item.id, event.timeStamp); }}
-                         onClick={event => { if (event.detail === 0) handlePitchTap(item.id, event.timeStamp); }}
-                        className={`btn-playful px-1 py-0.5 bg-white border border-amber-200 rounded-xl flex flex-col items-center justify-center hover:bg-amber-50 ${
-                          activePressedPitch === item.id ? 'ring-4 ring-amber-400 bg-amber-100' : ''
-                        }`}
-                      >
-                        <span className="text-lg">{item.icon}</span>
-                        <span className="text-xs font-black text-slate-800">{item.label}</span>
-                        <kbd className="text-[9px] bg-slate-100 px-1 rounded text-slate-500 font-bold mt-0.5">
-                          [{item.key}]
-                        </kbd>
-                      </button>
-                    ))}
+               <div className="exercise-pads exercise-pads-rhythm">
+                {rhythmPads}
                 {/* Giant Spacebar Tap Button */}
                 <button
                    onPointerDown={e => { if (e.button === 0) handleUniversalTap(e.timeStamp); }}
@@ -1086,7 +1046,7 @@ export default function RhythmTapGame({
             <button type="button" className="lesson-teacher" onClick={startSession}>Riesegui con la classe</button>
           </div>
         ) : (
-          <div className="text-center max-w-lg p-6 bg-white rounded-3xl shadow-playful border border-amber-200 animate-fade-in my-auto">
+          <div className="lesson-results text-center max-w-lg p-6 bg-white rounded-3xl shadow-playful animate-fade-in my-auto">
             {/* Stars */}
             <div className="flex items-center justify-center gap-3 mb-2">
               {[1, 2, 3].map((starIdx) => (
@@ -1104,7 +1064,7 @@ export default function RhythmTapGame({
             </div>
 
             <h3 className="text-2xl font-black text-slate-800 mb-1">
-              {result.stars >= 2 ? 'Super Performance!' : 'Buon Tentativo!'}
+              Fine della missione · {result.stars} {result.stars === 1 ? 'stella' : 'stelle'} su 3
             </h3>
             <p className="text-sm font-bold text-amber-800 mb-5">{result.verdict}</p>
 
@@ -1123,9 +1083,15 @@ export default function RhythmTapGame({
                 <span className="text-2xl font-black text-amber-600">{result.goodCount}</span>
               </div>
             </div>
+            <p className="lesson-next-tip">{result.wrongPitchCount
+              ? `Da ripassare: ${result.wrongPitchCount} ${isMelodic ? 'note' : 'gesti'}. Prova prima con lo strumento, senza punteggio.`
+              : result.missedCount || result.extraCount
+                ? 'Riascolta l’esempio lento: conta la pulsazione anche durante le pause.'
+                : 'Ora prova senza accompagnamento, oppure concentrati sui cambi di dinamica.'}</p>
 
             {/* Action Buttons */}
             <div className="flex items-center gap-3">
+              <button type="button" className="editor-icon" onClick={() => setGameState('ready')}>Torna alla prova</button>
               <button
                 onClick={startSession}
                 className="btn-playful flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black flex items-center justify-center gap-2"

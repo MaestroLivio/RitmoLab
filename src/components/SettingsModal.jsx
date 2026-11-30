@@ -16,6 +16,7 @@ import {
 import { settingsManager, FONT_SIZES, TIMING_TOLERANCES } from '../engine/SettingsManager';
 import { midiManager } from '../engine/MidiManager';
 import { audioEngine, MELODIC_INSTRUMENTS } from '../engine/AudioEngine';
+import { NOTE_COLORS, noteColor } from '../engine/NoteColors';
 import KodalyHandSign, { KODALY_SIGNS_DATA } from './KodalyHandSign';
 
 export default function SettingsModal({ isOpen, onClose }) {
@@ -80,6 +81,31 @@ export default function SettingsModal({ isOpen, onClose }) {
             <button type="button" className="editor-icon" onClick={() => audioEngine.playNote('DO', .5)}>Ascolta</button>
             <p>Il timbro vale anche nel menu e nel Laboratorio. Sul web, tocca una volta l’app per attivare l’audio.</p>
           </section>
+          <fieldset className="note-color-settings">
+            <legend>Strumento a schermo e colori delle note</legend>
+            <label>Strumento a schermo
+              <select value={settings.melodySurface} onChange={event => handleUpdate('melodySurface', event.target.value)}>
+                <option value="piano">Tastiera</option>
+                <option value="xylophone">Xilofono</option>
+              </select>
+            </label>
+            <label className="note-color-toggle">
+              <input type="checkbox" checked={settings.colorNoteheads}
+                onChange={event => handleUpdate('colorNoteheads', event.target.checked)} />
+              Colora anche le note sul rigo
+            </label>
+            <p>Il colore segue il nome della nota in tutte le ottave.</p>
+            <div className="note-color-grid">
+              {Object.keys(NOTE_COLORS).map(key => <label key={key}>
+                {key[0] + key.slice(1).toLowerCase()}
+                <input type="color" value={noteColor(key, settings.noteColors)}
+                  onChange={event => handleUpdate('noteColors', { ...settings.noteColors, [key]: event.target.value })} />
+              </label>)}
+            </div>
+            <button type="button" className="editor-icon" onClick={() => handleUpdate('noteColors', {})}>
+              Ripristina i colori
+            </button>
+          </fieldset>
           {/* 1. Grandezza dei Caratteri (Font Size Scaling) */}
           <div className="bg-amber-50/60 p-4 rounded-2xl border border-amber-200">
             <div className="flex items-center gap-2 mb-2">
@@ -186,7 +212,7 @@ export default function SettingsModal({ isOpen, onClose }) {
                 <h4 className="text-sm font-black text-slate-800">Mostra Gesti Kodály sulle Note</h4>
               </div>
               <p className="text-xs text-slate-600 mt-0.5">
-                Mostra le illustrazioni vettoriali dei segni delle mani (Do, Re, Mi, Fa, Sol, La, Si) sulle note e sui tasti musicali.
+                Mostra i segni delle mani accanto alle note durante l’esecuzione.
               </p>
             </div>
             <button

@@ -24,6 +24,8 @@ L'editor è pensato per lo studio: non sostituisce un programma di impaginazione
 
 ## Esercitati
 
+Le missioni seguono tre passi: **ascolta** l’esempio (anche al 75% del tempo), **prova** senza punteggio e **suona a tempo**. Nelle missioni melodiche puoi passare dalla tastiera cromatica allo xilofono prima o durante l’esecuzione. In **Impostazioni → Strumento a schermo e colori delle note** puoi personalizzare il colore da Do a Si e decidere se usarlo anche sul rigo. Nelle missioni ritmiche, tocca le immagini dei gesti o degli strumenti richiesti.
+
 Nella presentazione della lezione trovi la partitura del brano sopra la parte da eseguire. La vista **Automatica** mostra una battuta alla volta su schermo stretto e tutto il brano a scorrimento quando c’è spazio; puoi anche scegliere la vista manualmente. I segni di dinamica sono accanto alla partitura.
 
 ### Tastiera MIDI e registrazione

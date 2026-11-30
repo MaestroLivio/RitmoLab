@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ritmolab-shell-v1.4.0';
+const CACHE_NAME = 'ritmolab-shell-v1.5.0';
 const APP_SHELL = ['./', './manifest.webmanifest', './icons/ritmolab.svg'];
 
 self.addEventListener('install', event => {

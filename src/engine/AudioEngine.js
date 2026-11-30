@@ -128,8 +128,8 @@ export class AudioEngine {
     this.#sample(ALIASES[key] || (DRUMS.includes(key) ? key : 'clap'), time, { volume });
   }
 
-  playNote(pitch, duration = 0.5, time = null, accidental = 0, volume = 0.66) {
-    this.#midi(this.selectedInstrument(), toMidi(pitch, accidental), duration, time ?? null, volume);
+  playNote(pitch, duration = 0.5, time = null, accidental = 0, volume = 0.66, instrument = this.selectedInstrument()) {
+    this.#midi(instrument, toMidi(pitch, accidental), duration, time ?? null, volume);
   }
 
   selectedInstrument() {

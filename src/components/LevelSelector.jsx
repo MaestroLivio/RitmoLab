@@ -87,8 +87,8 @@ export default function LevelSelector({
               88 Livelli Totali
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Esercizi di ritmo e melodia. Nei livelli contrassegnati trovi una pausa karaoke.
+          <p className="text-xs text-slate-600 mt-0.5">
+            Scegli una missione, conquista stelle e scopri le pause karaoke lungo il percorso.
           </p>
         </div>
 
@@ -161,14 +161,15 @@ export default function LevelSelector({
             </option>)}
           </select>
         </label>
-        {(activeArea ? [activeArea] : []).map((group) => (
+        {(activeArea ? [activeArea] : []).map((group) => {
+          const completed = group.levels.filter(level => levelManager.getLevelStatus(level.id).completed).length;
+          return (
           <div key={group.areaNumber} className="space-y-3">
-            {/* Area Header */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-black uppercase tracking-wider text-slate-400 bg-slate-200 px-2 py-0.5 rounded-md">
-                Area {group.areaNumber}
-              </span>
-              <h3 className="text-base font-black text-slate-800">{group.areaTitle}</h3>
+            <div className="level-area-progress">
+              <h3>Area {group.areaNumber} · {group.areaTitle}</h3>
+              <progress aria-label={`Missioni completate: ${group.areaTitle}`}
+                max={group.levels.length} value={completed} />
+              <p>{completed} di {group.levels.length} missioni completate</p>
             </div>
 
             {/* Grid of Level Cards */}
@@ -237,7 +238,7 @@ export default function LevelSelector({
                     <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
                       <span className="font-bold text-slate-400">
                         {lvl.type === 'tap'
-                          ? '🥁 Rhythm Tap'
+                          ? lvl.section === 'melody' ? 'Suona la melodia' : 'Esegui il ritmo'
                           : lvl.type === 'dictation'
                           ? '👂 Dettato'
                           : lvl.type === 'compose'
@@ -248,7 +249,7 @@ export default function LevelSelector({
                       {status.completed && (
                         <span className="text-emerald-700 font-bold flex items-center gap-1">
                           <CheckCircle className="w-3 h-3" />
-                          <span>{status.accuracy}%</span>
+                          <span>{status.stars}/3 stelle · {status.accuracy}%</span>
                         </span>
                       )}
                     </div>
@@ -257,7 +258,8 @@ export default function LevelSelector({
               })}
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Teacher / Administration Modal */}

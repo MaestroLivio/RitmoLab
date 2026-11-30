@@ -363,8 +363,8 @@ try {
   await waitFor(() => js(`document.querySelector('.lesson-toolbar select').value === 'orff' &&
     document.querySelector('.lesson-toolbar input').checked`), 'Orff e modalità classe');
   await js(`press('Inizia Esercizio')`);
-  await waitFor(() => js(`!!document.querySelector('.exercise-class') && !!findButton('Legnetti')`),
-    'tasti Orff nella modalità classe');
+  await waitFor(() => js(`!!document.querySelector('.exercise-class') &&
+    !!findButton('Legnetti')?.querySelector('svg')`), 'pad Orff illustrato nella modalità classe');
   await js(`press('Superato / Avanti');`);
   await waitFor(() => js(`document.querySelector('.studio-level-picker')?.textContent.includes('R2')`),
     'avanzamento del maestro durante una prova senza punteggio');
@@ -375,15 +375,54 @@ try {
     await waitFor(() => js(`!!document.querySelector('[aria-label="Chiudi strumentario"]')`), 'strumentario');
     assert.deepEqual(await noHorizontalOverflow(), []);
     await js(`document.querySelector('[aria-label="Chiudi strumentario"]').click()`);
-    await js(`document.querySelector('[aria-label^="Elenco livelli"]').click()`);
-    await waitFor(() => js(`!!findButton('Melodia & Solmisazione')`), 'elenco delle aree melodiche');
-    assert.deepEqual(await noHorizontalOverflow(), []);
-    await js(`press('Melodia & Solmisazione')`);
-    await waitFor(() => js(`!!findButton('M1')`), 'primo livello melodico');
-    await js(`press('M1')`);
-    await waitFor(() => js(`!!document.querySelector('.studio-level-picker') && document.querySelector('.studio-level-picker').innerText.includes('M1')`), 'livello melodico attivo');
-    await js(`press('Esegui il Ritmo')`);
-    await waitFor(() => js(`!!findButton('Inizia Esercizio') && !!findButton('Modalità Canto')`), 'preparazione melodica');
+  }
+  await js(`document.querySelector('[aria-label^="Elenco livelli"]').click()`);
+  await waitFor(() => js(`!!findButton('Melodia & Solmisazione')`), 'elenco delle aree melodiche');
+  if (process.env.RITMOLAB_RESPONSIVE === '1') assert.deepEqual(await noHorizontalOverflow(), []);
+  await js(`press('Melodia & Solmisazione')`);
+  await waitFor(() => js(`!!findButton('M1')`), 'primo livello melodico');
+  await js(`press('M1')`);
+  await waitFor(() => js(`document.querySelector('.studio-level-picker')?.innerText.includes('M1')`), 'livello melodico attivo');
+  await js(`press('Esegui il Ritmo')`);
+  await waitFor(() => js(`!!findButton('Inizia Esercizio') && !!findButton('Modalità Canto')`), 'preparazione melodica');
+  await js(`document.querySelector('.lesson-practice > summary').click()`);
+  assert.ok(await js(`!!document.querySelector('.lesson-practice[open] .is-piano .lesson-sharp-key')`),
+    'la tastiera di prova ha tasti cromatici');
+  await js(`{
+    const selector = document.querySelector('.lesson-practice select');
+    selector.value = 'xylophone'; selector.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelector('[aria-label="Impostazioni"]').click();
+  }`);
+  await waitFor(() => js(`document.querySelector('.note-color-settings select')?.value === 'xylophone'`),
+    'scelta dello xilofono condivisa con le impostazioni');
+  await js(`{
+    const color = [...document.querySelectorAll('.note-color-grid label')].find(label => label.textContent === 'Sol').querySelector('input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(color, '#113355');
+    color.dispatchEvent(new Event('input', { bubbles: true }));
+    color.dispatchEvent(new Event('change', { bubbles: true }));
+  }`);
+  await waitFor(() => js(`JSON.parse(localStorage.getItem('ritmolab_settings_v1'))?.noteColors?.SOL === '#113355'`),
+    'modifica del colore salvata');
+  await js(`document.querySelector('[aria-label="Chiudi impostazioni"]').click()`);
+  await waitFor(() => js(`document.querySelector('.is-xylophone [data-pitch="SOL"]')?.parentElement.style.getPropertyValue('--note-color') === '#113355' &&
+    !!document.querySelector('.lesson-sheet .music-glyph[fill="#113355"]')`), 'colore di Sol su xilofono e partitura');
+  await js(`{
+    const start = AudioBufferSourceNode.prototype.start;
+    window.practiceSamplePlayed = false;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.practiceSamplePlayed = true;
+      AudioBufferSourceNode.prototype.start = start;
+      return start.apply(this, args);
+    };
+    document.querySelector('.is-xylophone [data-pitch="SOL"]').click();
+  }`);
+  await waitFor(() => js('window.practiceSamplePlayed'), 'la barra dello xilofono riproduce un campione nella prova');
+  await js(`press('Inizia Esercizio')`);
+  await waitFor(() => js(`!!document.querySelector('.exercise-live .is-xylophone')`),
+    'xilofono disponibile nella sfida');
+  await js(`press('Interrompi e torna')`);
+  await waitFor(() => js(`!!findButton('Inizia Esercizio')`), 'ritorno dalla sfida melodica');
+  if (process.env.RITMOLAB_RESPONSIVE === '1') {
     assert.deepEqual(await noHorizontalOverflow(), []);
     await js(`window.alert = () => {};
       document.querySelector('[aria-label^="Elenco livelli"]').click();`);
