@@ -1,0 +1,33 @@
+{
+  "baseline": {
+    "version": "1.5.0",
+    "commit": "afb11fb",
+    "date": "2026-12-01"
+  },
+  "test": {
+    "command": "npm test",
+    "result": "passed",
+    "details": "Includes the added lesson-instrument range unit tests; 14 Node tests passed."
+  },
+  "build": {
+    "command": "npm run build -- --outDir <temporary-audit-path>",
+    "result": "passed",
+    "details": "Vite 6.4.4; 1967 modules transformed; 58.98 seconds; temporary output directory."
+  },
+  "areas": [
+    { "id": "pedagogy", "score": 4, "scale": 5, "confidence": "medium", "note": "88 curriculum levels and a documented path; user validation not performed." },
+    { "id": "feedback-progression", "score": 3, "scale": 5, "confidence": "medium", "note": "Progress, stars and teacher pass exist; formative usefulness not validated." },
+    { "id": "instrument-access", "score": 3, "scale": 5, "confidence": "high", "note": "At baseline, xylophone rendered activeNotes rather than a complete octave; INS-01 is implemented in 1.6.0." },
+    { "id": "accessibility", "score": 3, "scale": 5, "confidence": "low", "note": "Some adaptations exist; no conformance audit performed." },
+    { "id": "architecture", "score": 3, "scale": 5, "confidence": "low", "note": "Modular engines and tests exist; no complete architecture review." },
+    { "id": "privacy-security", "score": null, "confidence": "low", "note": "Progress is stored locally; no threat model or legal review performed." },
+    { "id": "performance", "score": null, "confidence": "low", "note": "No profiling performed." },
+    { "id": "release-quality", "score": 4, "scale": 5, "confidence": "medium", "note": "Tests passed and CI workflows exist; release artifacts were not rebuilt here." },
+    { "id": "licensing", "score": null, "confidence": "low", "note": "Declared package license found; asset and dependency compatibility not audited." }
+  ],
+  "userSelection": {
+    "status": "selected",
+    "selectedIds": ["INS-01", "A11Y-01", "A11Y-02", "PED-01"],
+    "releaseAuthorized": true
+  }
+}

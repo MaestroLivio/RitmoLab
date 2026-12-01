@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "status": "selected-work-preparing-release",
+  "selectedIds": ["INS-01", "A11Y-01", "A11Y-02", "PED-01"],
+  "proposals": [
+    {
+      "id": "INS-01",
+      "title": "Xilofono con un'ottava sempre visibile",
+      "priority": "P0",
+      "effort": "S",
+      "area": ["strumento", "didattica", "accessibilità"],
+      "evidence": "src/components/LessonInstruments.jsx:20-24 renders activeNotes for xylophone.",
+      "proposal": "Mostrare sempre otto barre consecutive Do4-Do5, indipendentemente dalle note dell'esercizio; distinguere graficamente note attive e non richieste senza nascondere le altre.",
+      "acceptance": [
+        "Lo xilofono mostra sempre l'intera ottava Do4-Do5 anche per esercizi con una sola nota.",
+        "Solo le note richieste sono marcate come appartenenti all'esercizio; l'interazione e il feedback restano coerenti.",
+        "Tastiera, input tastiera/mouse/touch e layout responsive non regrediscono."
+      ],
+      "dependencies": [],
+      "userRequested": true
+    },
+    {
+      "id": "A11Y-01",
+      "title": "Protocollo di verifica accessibilità",
+      "priority": "P1",
+      "effort": "M",
+      "area": ["accessibilità", "QA"],
+      "evidence": "Sono presenti alcune funzioni inclusive, ma non risulta un protocollo di test nel repository.",
+      "proposal": "Aggiungere una matrice riproducibile di test manuali e automatici per tastiera, focus, screen reader, contrasto, zoom/reflow, touch e reduced motion; correggere solo difetti verificati.",
+      "acceptance": [
+        "Ogni scenario riporta ambiente, passaggi, esito ed eventuale difetto riproducibile.",
+        "Le correzioni collegate sono limitate ai problemi confermati e hanno test di regressione pertinenti."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "A11Y-02",
+      "title": "Correggere controlli non semantici rilevati",
+      "priority": "P1",
+      "effort": "M",
+      "area": ["accessibilità", "UX"],
+      "evidence": "audit-reports.md: A11Y-A1/A2/A5. InstrumentariumModal usa div cliccabili; alcuni toggle e opzioni di tolleranza non espongono semantica/stato completo.",
+      "proposal": "Sostituire i controlli interattivi identificati con elementi semantici da tastiera e nomi/stati accessibili; verificare il focus dei dialoghi durante test runtime.",
+      "acceptance": [
+        "Gli elementi sonori sono attivabili con tastiera e puntatore e hanno nome accessibile.",
+        "Ogni toggle espone nome e stato aggiornato alle tecnologie assistive.",
+        "Le opzioni di tolleranza sono operabili da tastiera e comunicano la selezione.",
+        "Test manuali tastiera e screen reader documentati; nessuna regressione touch."
+      ],
+      "dependencies": ["A11Y-01"]
+    },
+    {
+      "id": "PED-01",
+      "title": "Verifica con docenti di feedback e progressione",
+      "priority": "P1",
+      "effort": "M",
+      "area": ["pedagogia", "UX"],
+      "evidence": "LevelManager memorizza accuratezza/stelle e sblocca il livello successivo; non sono disponibili dati di validazione utenti.",
+      "proposal": "Concordare con docenti criteri di feedback descrittivi e opportunità di ripetizione/pratica, evitando di introdurre cambiamenti ai punteggi senza validazione.",
+      "acceptance": [
+        "Brief di valutazione e domande per docenti approvati.",
+        "Le proposte successive distinguono osservazioni qualitative da metriche automatiche."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "DATA-01",
+      "title": "Robustezza import/export progressi",
+      "priority": "P2",
+      "effort": "M",
+      "area": ["affidabilità", "privacy"],
+      "evidence": "LevelManager importa JSON controllando la sintassi e l'oggetto, ma accetta i campi principali senza validazione profonda.",
+      "proposal": "Definire schema e comportamento di recupero per dati importati malformati, campi inattesi e storage non disponibile; mantenere export e compatibilità esistenti.",
+      "acceptance": [
+        "Test per input valido, malformato, incompleto, eccessivo e progressi con ID non riconosciuti.",
+        "L'import non sovrascrive progressi validi in caso di rifiuto."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "GOV-01",
+      "title": "Inventario licenze e provenienza degli asset",
+      "priority": "P2",
+      "effort": "M",
+      "area": ["licenze", "rilascio"],
+      "evidence": "package.json dichiara CC-BY-4.0; un inventario verificato di dipendenze, font, campioni e media non è stato prodotto.",
+      "proposal": "Creare un inventario con origine, licenza, attribuzione richiesta e inclusione negli installer per codice e asset distribuiti.",
+      "acceptance": [
+        "Ogni asset e dipendenza distribuita ha una fonte e una condizione di licenza registrate oppure un'eccezione documentata.",
+        "Le attribuzioni necessarie sono incluse nel canale di distribuzione pertinente."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "SEC-01",
+      "title": "Rivedere la configurazione di sicurezza Electron in sviluppo",
+      "priority": "P1",
+      "effort": "S",
+      "area": ["sicurezza", "architettura"],
+      "evidence": "electron/main.cjs:14-19 imposta webSecurity:false; il percorso packaged usa main-packaged.cjs e non dichiara tale override.",
+      "proposal": "Verificare la necessità del flag nel dev server; rimuoverlo o limitarlo al solo caso indispensabile, quindi eseguire smoke test dev e packaged senza cambiare permessi richiesti all'app.",
+      "acceptance": [
+        "La finestra Electron di sviluppo mantiene webSecurity attivo, oppure l'eccezione è circoscritta e motivata.",
+        "Caricamento dei campioni e flusso di sviluppo continuano a funzionare.",
+        "Una verifica conferma che il main process packaged non eredita il flag."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "REL-01",
+      "title": "Verifica documentata del rilascio multipiattaforma",
+      "priority": "P2",
+      "effort": "M",
+      "area": ["QA", "rilascio"],
+      "evidence": "Sono presenti workflow distinti per release desktop/Android e deploy PWA; in questo audit non è stato creato alcun installer.",
+      "proposal": "Aggiungere una checklist pre-release con controlli artifact, installazione/avvio offline, aggiornamento e smoke test nei target dichiarati.",
+      "acceptance": [
+        "Per ogni piattaforma supportata la checklist registra versione, artifact, ambiente ed esito.",
+        "La pubblicazione resta bloccata se falliscono test o verifiche richieste."
+      ],
+      "dependencies": ["A11Y-01"]
+    }
+  ]
+}

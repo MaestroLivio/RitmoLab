@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "edges": [
+    { "from": "A11Y-01", "to": "A11Y-02", "type": "recommended-before", "reason": "Usare il protocollo di test per verificare le correzioni semantiche." },
+    { "from": "A11Y-01", "to": "REL-01", "type": "recommended-before", "reason": "La verifica accessibilità va inclusa nella checklist pre-release." }
+  ],
+  "notes": [
+    "INS-01 è autonomo e può essere implementato senza attendere gli altri interventi.",
+    "PED-01 è una fase di ricerca e validazione: non autorizza da sola modifiche a punteggi o progressione.",
+    "GOV-01 richiede verifica delle licenze effettive prima di formulare conclusioni legali.",
+    "La pubblicazione richiede selezione esplicita dell'utente e verifica degli esiti della pipeline."
+  ]
+}

@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Volume2, X } from 'lucide-react';
 import { audioEngine } from '../engine/AudioEngine';
-import { SOUND_COLORS } from './NoteRenderer';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 export default function InstrumentariumModal({ isOpen, onClose }) {
+  const dialogRef = useRef(null);
+  useModalFocus(isOpen, dialogRef, onClose);
   if (!isOpen) return null;
 
   const bodyPercussionList = [
@@ -27,11 +29,12 @@ export default function InstrumentariumModal({ isOpen, onClose }) {
 
   return (
     <div className="studio-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-50">
-      <div className="studio-dialog bg-white rounded-3xl p-4 max-w-2xl w-full shadow-2xl border-2 border-amber-200">
+      <div ref={dialogRef} className="studio-dialog bg-white rounded-3xl p-4 max-w-2xl w-full shadow-2xl border-2 border-amber-200"
+        role="dialog" aria-modal="true" aria-labelledby="instrumentarium-title" tabIndex={-1}>
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-amber-100">
           <div>
-            <h3 className="text-xl font-black text-slate-800">
+            <h3 id="instrumentarium-title" className="text-xl font-black text-slate-800">
               Strumentario Orff & Body Percussion
             </h3>
             <p className="text-xs text-slate-500">
@@ -55,27 +58,28 @@ export default function InstrumentariumModal({ isOpen, onClose }) {
             </h4>
             <div className="dictation-options">
               {bodyPercussionList.map((item) => (
-                <div
+                <button type="button"
                   key={item.id}
                   onClick={() => playSound(item.id)}
-                  className="p-3 rounded-2xl border-2 border-amber-100 hover:border-amber-300 bg-amber-50/40 hover:bg-amber-100/60 cursor-pointer transition-all flex items-center gap-3 group"
+                  aria-label={`Ascolta ${item.name}. ${item.desc}`}
+                  className="w-full text-left p-3 rounded-2xl border-2 border-amber-100 hover:border-amber-300 bg-amber-50/40 hover:bg-amber-100/60 cursor-pointer transition-all flex items-center gap-3 group"
                 >
-                  <div
+                  <span
                     className="w-11 h-11 rounded-xl flex items-center justify-center text-xl shadow-playful-sm flex-shrink-0"
                     style={{ backgroundColor: item.color }}
                   >
                     {item.icon}
-                  </div>
-                  <div className="flex-1 min-w-0">
+                  </span>
+                  <span className="flex-1 min-w-0">
                     <span className="text-sm font-black text-slate-800 group-hover:text-amber-900 block">
                       {item.name}
                     </span>
                     <span className="text-xs text-slate-600">
                       {item.desc}
                     </span>
-                  </div>
+                  </span>
                   <Volume2 className="w-4 h-4 text-slate-300 group-hover:text-amber-700 flex-shrink-0" />
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -87,27 +91,28 @@ export default function InstrumentariumModal({ isOpen, onClose }) {
             </h4>
             <div className="dictation-options">
               {orffInstruments.map((item) => (
-                <div
+                <button type="button"
                   key={item.id}
                   onClick={() => playSound(item.id)}
-                  className="p-3 rounded-2xl border-2 border-amber-100 hover:border-amber-300 bg-amber-50/40 hover:bg-amber-100/60 cursor-pointer transition-all flex items-center gap-3 group"
+                  aria-label={`Ascolta ${item.name}. ${item.desc}`}
+                  className="w-full text-left p-3 rounded-2xl border-2 border-amber-100 hover:border-amber-300 bg-amber-50/40 hover:bg-amber-100/60 cursor-pointer transition-all flex items-center gap-3 group"
                 >
-                  <div
+                  <span
                     className="w-11 h-11 rounded-xl flex items-center justify-center text-xl shadow-playful-sm flex-shrink-0"
                     style={{ backgroundColor: item.color }}
                   >
                     {item.icon}
-                  </div>
-                  <div className="flex-1 min-w-0">
+                  </span>
+                  <span className="flex-1 min-w-0">
                     <span className="text-sm font-black text-slate-800 group-hover:text-amber-900 block">
                       {item.name}
                     </span>
                     <span className="text-xs text-slate-600">
                       {item.desc}
                     </span>
-                  </div>
+                  </span>
                   <Volume2 className="w-4 h-4 text-slate-300 group-hover:text-amber-700 flex-shrink-0" />
-                </div>
+                </button>
               ))}
             </div>
           </div>

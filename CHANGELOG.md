@@ -1,3 +1,11 @@
+## RitmoLab 1.6.0
+
+- Lo xilofono didattico mostra sempre l’ottava completa Do4–Do5; le note richieste dall’esercizio sono distinguibili anche senza affidarsi solo al colore.
+- I controlli sonori dello Strumentario sono accessibili da tastiera. I dialoghi Impostazioni e Strumentario comunicano ruolo e titolo, gestiscono il focus e si chiudono con Escape.
+- Toggle e scelte di tolleranza espongono il proprio stato alle tecnologie assistive.
+- I nomi delle figure indicano la durata in quarti; rivista la descrizione della scala pentatonica per evitare affermazioni assolute sulla consonanza.
+- Aggiunti test per l’estensione dello strumento e una matrice di verifica accessibilità da completare manualmente.
+
 ## RitmoLab 1.2.1
 
 - Interfaccia riadattata da 540×420 a 1920×1080 e alle tre dimensioni del testo: barre dei comandi che vanno a capo, strumenti secondari raccolti, elenco dei livelli per aree e finestre di dialogo interamente raggiungibili.

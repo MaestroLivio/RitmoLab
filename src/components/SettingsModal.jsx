@@ -18,10 +18,13 @@ import { midiManager } from '../engine/MidiManager';
 import { audioEngine, MELODIC_INSTRUMENTS } from '../engine/AudioEngine';
 import { NOTE_COLORS, noteColor } from '../engine/NoteColors';
 import KodalyHandSign, { KODALY_SIGNS_DATA } from './KodalyHandSign';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 export default function SettingsModal({ isOpen, onClose }) {
+  const dialogRef = React.useRef(null);
   const [settings, setSettings] = useState(settingsManager.getAll());
   const [midiDevices, setMidiDevices] = useState(midiManager.getConnectedDevices());
+  useModalFocus(isOpen, dialogRef, onClose);
 
   useEffect(() => {
     const unsubSettings = settingsManager.subscribe((newSettings) => {
@@ -47,7 +50,8 @@ export default function SettingsModal({ isOpen, onClose }) {
 
   return (
     <div className="studio-overlay fixed inset-0 bg-black/45 backdrop-blur-sm z-50">
-      <div className="studio-dialog settings-dialog bg-white rounded-3xl max-w-2xl w-full shadow-2xl border-2 border-amber-200">
+      <div ref={dialogRef} className="studio-dialog settings-dialog bg-white rounded-3xl max-w-2xl w-full shadow-2xl border-2 border-amber-200"
+        role="dialog" aria-modal="true" aria-labelledby="settings-dialog-title" tabIndex={-1}>
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b-2 border-amber-100">
           <div className="flex items-center gap-2.5">
@@ -55,7 +59,7 @@ export default function SettingsModal({ isOpen, onClose }) {
               ⚙️
             </div>
             <div>
-              <h3 className="text-xl font-black text-slate-800">Impostazioni & Accessibilità</h3>
+              <h3 id="settings-dialog-title" className="text-xl font-black text-slate-800">Impostazioni & Accessibilità</h3>
               <p className="text-xs text-slate-500">
                 Personalizza l'esperienza per la classe, la LIM e gli allievi.
               </p>
@@ -154,26 +158,27 @@ export default function SettingsModal({ isOpen, onClose }) {
               {Object.entries(TIMING_TOLERANCES).map(([key, config]) => {
                 const isSelected = settings.timingTolerance === key;
                 return (
-                  <div
+                  <button type="button"
                     key={key}
                     onClick={() => handleUpdate('timingTolerance', key)}
-                    className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
+                    aria-pressed={isSelected}
+                    className={`w-full text-left p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
                       isSelected
                         ? 'bg-emerald-50 text-emerald-950 border-emerald-400 shadow-xs'
                         : 'bg-white text-slate-700 border-amber-200 hover:bg-amber-50'
                     }`}
                   >
-                    <div>
-                      <div className="text-xs font-black flex items-center gap-2">
+                    <span className="text-left">
+                      <span className="text-xs font-black flex items-center gap-2">
                         <span>{config.label}</span>
                         <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
                           ±{config.perfectMs}ms
                         </span>
-                      </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">{config.description}</div>
-                    </div>
+                      </span>
+                      <span className="text-[11px] text-slate-500 mt-0.5 block">{config.description}</span>
+                    </span>
                     {isSelected && <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />}
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -192,6 +197,8 @@ export default function SettingsModal({ isOpen, onClose }) {
             </div>
             <button
               onClick={() => handleUpdate('forceTrebleClef', !settings.forceTrebleClef)}
+              aria-label="Pentagramma in chiave di Sol"
+              aria-pressed={settings.forceTrebleClef}
               className={`w-14 h-8 rounded-full transition-colors relative p-1 flex-shrink-0 ${
                 settings.forceTrebleClef ? 'bg-purple-600' : 'bg-slate-300'
               }`}
@@ -217,6 +224,8 @@ export default function SettingsModal({ isOpen, onClose }) {
             </div>
             <button
               onClick={() => handleUpdate('showKodalySigns', !settings.showKodalySigns)}
+              aria-label="Mostra i segni delle mani Kodály"
+              aria-pressed={settings.showKodalySigns}
               className={`w-14 h-8 rounded-full transition-colors relative p-1 flex-shrink-0 ${
                 settings.showKodalySigns ? 'bg-purple-600' : 'bg-slate-300'
               }`}
@@ -242,6 +251,8 @@ export default function SettingsModal({ isOpen, onClose }) {
             </div>
             <button
               onClick={() => handleUpdate('continuousLoop', !settings.continuousLoop)}
+              aria-label="Ripetizione continua delle partiture"
+              aria-pressed={settings.continuousLoop}
               className={`w-14 h-8 rounded-full transition-colors relative p-1 flex-shrink-0 ${
                 settings.continuousLoop ? 'bg-rose-500' : 'bg-slate-300'
               }`}

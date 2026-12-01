@@ -18,16 +18,16 @@ export const FIGURE_DURATIONS = {
 };
 
 export const FIGURE_INFO = {
-  whole: { label: 'Intero 4/4', symbol: '𝅝', beats: 4, duration: 16, category: 'note' },
-  half: { label: 'Metà 2/4', symbol: '𝅗𝅥', beats: 2, duration: 8, category: 'note' },
-  quarter: { label: 'Quarto 1/4', symbol: '♩', beats: 1, duration: 4, category: 'note' },
-  eighth: { label: 'Ottavo 1/8', symbol: '♪', beats: 0.5, duration: 2, category: 'note' },
-  sixteenth: { label: 'Sedicesimo 1/16', symbol: '♬', beats: 0.25, duration: 1, category: 'note' },
-  rest_quarter: { label: 'Pausa di Quarto 1/4', symbol: '𝄽', beats: 1, duration: 4, isRest: true, category: 'rest' },
-  rest_eighth: { label: 'Pausa di Ottavo 1/8', symbol: '𝄾', beats: 0.5, duration: 2, isRest: true, category: 'rest' },
-  rest_sixteenth: { label: 'Pausa di Sedicesimo 1/16', symbol: '𝄿', beats: 0.25, duration: 1, isRest: true, category: 'rest' },
-  rest_half: { label: 'Pausa di Metà 2/4', symbol: '𝄼', beats: 2, duration: 8, isRest: true, category: 'rest' },
-  rest_whole: { label: 'Pausa di Intero 4/4', symbol: '𝄻', beats: 4, duration: 16, isRest: true, category: 'rest' },
+  whole: { label: 'Semibreve · 4 quarti', symbol: '𝅝', beats: 4, duration: 16, category: 'note' },
+  half: { label: 'Minima · 2 quarti', symbol: '𝅗𝅥', beats: 2, duration: 8, category: 'note' },
+  quarter: { label: 'Semiminima · 1 quarto', symbol: '♩', beats: 1, duration: 4, category: 'note' },
+  eighth: { label: 'Croma · ½ quarto', symbol: '♪', beats: 0.5, duration: 2, category: 'note' },
+  sixteenth: { label: 'Semicroma · ¼ di quarto', symbol: '♬', beats: 0.25, duration: 1, category: 'note' },
+  rest_quarter: { label: 'Pausa di semiminima · 1 quarto', symbol: '𝄽', beats: 1, duration: 4, isRest: true, category: 'rest' },
+  rest_eighth: { label: 'Pausa di croma · ½ quarto', symbol: '𝄾', beats: 0.5, duration: 2, isRest: true, category: 'rest' },
+  rest_sixteenth: { label: 'Pausa di semicroma · ¼ di quarto', symbol: '𝄿', beats: 0.25, duration: 1, isRest: true, category: 'rest' },
+  rest_half: { label: 'Pausa di minima · 2 quarti', symbol: '𝄼', beats: 2, duration: 8, isRest: true, category: 'rest' },
+  rest_whole: { label: 'Pausa di semibreve · 4 quarti', symbol: '𝄻', beats: 4, duration: 16, isRest: true, category: 'rest' },
 };
 
 // Generate 48 Rhythmic Levels with full didactic explanations
@@ -910,10 +910,10 @@ function generateMelodicCurriculum() {
     },
     {
       title: "La Scala Pentatonica Completa",
-      desc: "Tutte le 5 note sorelle che non stonano mai: Do - Re - Mi - Sol - La.",
+        desc: "Le cinque note della scala pentatonica: Do - Re - Mi - Sol - La.",
       notes: [{ step: 0, duration: 2, pitch: 'DO' }, { step: 2, duration: 2, pitch: 'RE' }, { step: 4, duration: 4, pitch: 'MI' }, { step: 8, duration: 4, pitch: 'SOL' }, { step: 12, duration: 4, pitch: 'LA' }],
       explanation: {
-        goal: "Cantare e suonare tutte le 5 note della scala pentatonica: priva di semitoni aspri, sempre armoniosa.",
+        goal: "Cantare e suonare le cinque note della scala pentatonica maggiore: Do, Re, Mi, Sol e La. Ascolta come la melodia si combina con l'accompagnamento proposto.",
         howToCount: "Canta la salita: 'Do, Re, Mi, Sol, La'.",
         hint: "Ascolta la versione corretta: è la scala alla base delle musiche tradizionali di tutto il pianeta."
       }

@@ -1,5 +1,6 @@
 import { SOLFEGE_MAP } from '../engine/AudioEngine';
 import { noteColor } from '../engine/NoteColors';
+import { lessonInstrumentNotes } from '../engine/LessonInstrumentNotes';
 
 const SHORTCUTS = 'ASDFGHJK';
 const CHROMATIC_AFTER = new Set(['DO', 'RE', 'FA', 'SOL', 'LA']);
@@ -20,8 +21,7 @@ export function InstrumentChoice({ value, onChange }) {
 export function MelodyInstrument({ surface, activeNotes, palette, pressed, onPlay }) {
   const piano = surface === 'piano';
   const keys = Object.keys(SOLFEGE_MAP);
-  const last = Math.max(7, ...activeNotes.map(note => keys.indexOf(note)));
-  const notes = piano ? keys.slice(0, last + 1) : activeNotes;
+  const notes = lessonInstrumentNotes(surface, activeNotes, keys);
   const bind = (pitch, alteration) => ({
     onPointerDown: event => { if (event.button === 0) onPlay(pitch, event.timeStamp, alteration); },
     onClick: event => { if (event.detail === 0) onPlay(pitch, event.timeStamp, alteration); },
@@ -38,6 +38,7 @@ export function MelodyInstrument({ surface, activeNotes, palette, pressed, onPla
         return <div className="lesson-key-slot" key={pitch} style={{ '--note-color': color,
           '--bar-size': `${100 - keys.indexOf(pitch) * 4.5}%` }}>
           <button type="button" className="lesson-natural-key"
+            aria-label={`${label}${activeNotes.includes(pitch) ? ', nota richiesta' : ', non richiesta in questo esercizio'}`}
             data-pitch={pitch} data-sounding={pressed === pitch}
             data-in-lesson={activeNotes.includes(pitch)} {...bind(pitch)}>
             <span>{label}</span>
