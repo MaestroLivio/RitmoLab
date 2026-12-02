@@ -2,6 +2,9 @@
 
 RitmoLab è un'app desktop offline per la scuola primaria. Riunisce un editor di partiture, la body percussion, lo strumentario Orff e la solmisazione Kodály in **88 livelli**: 48 ritmici e 40 melodici.
 
+> [!WARNING]
+> **RitmoLab è in fase di sviluppo iniziale.** Funzioni, contenuti e interfaccia possono cambiare senza preavviso e presentare errori. Il software viene distribuito così com'è, senza garanzie: scaricalo e usalo a tuo rischio. Prima di usarlo in classe, provalo e verifica che si comporti come ti aspetti; conserva una copia dei progressi esportati in JSON, perché i dati salvati sul dispositivo potrebbero andare persi durante un aggiornamento.
+
 ## Scarica e installa
 
 La [release corrente](https://github.com/MaestroLivio/RitmoLab/releases/latest) contiene gli installer per **Windows 10/11 x64**, **macOS 12 o successivo su Apple Silicon** e **Android**, oltre alle note di versione. Le versioni Intel, Linux, ChromeOS, portable e HTML non sono più prodotte. Le vecchie release restano consultabili.

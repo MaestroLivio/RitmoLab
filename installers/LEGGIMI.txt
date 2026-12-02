@@ -1,5 +1,11 @@
 RITMOLAB 1.2 — INSTALLAZIONE
 
+AVVISO IMPORTANTE
+  RitmoLab è in fase di sviluppo iniziale. Funzioni e contenuti possono
+  cambiare e presentare errori. Il programma viene distribuito così com'è,
+  senza garanzie: scaricalo e usalo a tuo rischio. Prima di usarlo in classe,
+  provalo e tieni una copia dei progressi esportati in JSON.
+
 Scarica il file adatto da:
 https://github.com/MaestroLivio/RitmoLab/releases/latest
 
