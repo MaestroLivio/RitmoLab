@@ -83,6 +83,8 @@ export default function RhythmTapGame({
   onNextLevel = null,
   onBackToEditor = null,
   classMode = false,
+  backLabel = "Torna all'Editor",
+  nextLabel = 'Prossimo Livello',
 }) {
   const [gameState, setGameState] = useState('ready'); // 'ready' | 'counting' | 'playing' | 'finished'
   const [inputMode, setInputMode] = useState('tap'); // 'tap' | 'singing'
@@ -500,7 +502,7 @@ export default function RhythmTapGame({
               }}
               className="btn-playful px-4 py-2 bg-white text-slate-700 border border-amber-200 text-xs hover:bg-amber-50"
             >
-              Torna all'Editor
+              {backLabel}
             </button>
           )}
         </div>
@@ -1105,7 +1107,7 @@ export default function RhythmTapGame({
                   onClick={onNextLevel}
                   className="btn-playful flex-1 py-3 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black flex items-center justify-center gap-2 shadow-emerald-200"
                 >
-                  <span>Prossimo Livello</span>
+                  <span>{nextLabel}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}

@@ -48,7 +48,9 @@ Nel **Percorso didattico → Strumenti docente** puoi sbloccare i livelli per un
 
 ## Brani completi
 
-La sezione **Brani completi** segue un brano intero, *Twinkle, Twinkle, Little Star*, in 14 lezioni: prima corpo e voce, poi xilofono e strumentario Orff, quindi gli accoppiamenti e il montaggio fino al concerto. L'organico comprende Voce, Voce 2, Xilofono, Strumentario Orff (triangolo, legnetti, nocche, tamburelli) e Body percussion (cosce, petto, clap, piedi). La scheda **Forma del brano e organico** mostra le 65 battute, gli ingressi di ogni gruppo e la checklist della performance; il player regola tempo e conteggio.
+La sezione **Brani completi** è una biblioteca di dieci canti. Il percorso di *Twinkle, Twinkle, Little Star* resta in 14 lezioni: prima corpo e voce, poi xilofono e strumentario Orff, quindi gli accoppiamenti e il montaggio fino al concerto. L'organico comprende Voce, Voce 2, Xilofono, Strumentario Orff (triangolo, legnetti, nacchere, tamburelli) e Body percussion (cosce, petto, clap, piedi). La scheda **Forma del brano e organico** mostra le 65 battute, gli ingressi di ogni gruppo e la checklist della performance; il player regola tempo e conteggio.
+
+La scheda **Gli altri 9 canti** raccoglie *Rain, Rain, Go Away*, *Hot Cross Buns*, *Fra Martino*, *Row, Row, Row Your Boat*, *Cai, cai, balão*, *Na Bahia tem*, *Epo i tai tai e*, *Hei tama tū tama* e *Peixe Vivo*. Ogni canto ha la partitura completa (melodia e accordi) e cinque lezioni: ascolto e forma, parole in ritmo, ostinato di body percussion, melodia allo xilofono e tutti insieme. Le parti usano gli stessi strumenti dei livelli e le stelle restano salvate in `ritmolab_pieces_progress_v1`.
 
 ## Suoni e licenze
 

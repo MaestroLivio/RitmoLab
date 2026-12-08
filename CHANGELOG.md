@@ -2,10 +2,16 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.8.0
+
+- La sezione **Brani completi** diventa una biblioteca: accanto a *Twinkle, Twinkle, Little Star* ci sono gli altri nove canti del repertorio, ognuno con la partitura completa e cinque lezioni.
+- Ogni canto ha la melodia con gli accordi e le parti di voce, xilofono, body percussion e strumentario Orff. Le cinque lezioni sono ascolto e forma, parole in ritmo, ostinato, melodia allo xilofono e tutti insieme; le parti si eseguono con la stessa prova dei livelli.
+- Nuovo interruttore **Twinkle twinkle / Gli altri 9 canti** nella biblioteca; la partitura completa si ascolta a tempo scelto e le stelle delle parti restano salvate in `ritmolab_pieces_progress_v1`.
+
 ## RitmoLab 1.7.0
 
 - Nuova sezione **Brani completi**: un percorso in 14 lezioni su *Twinkle, Twinkle, Little Star*, dal primo battito alla performance del concerto, diviso in fondamenti, strumenti, accoppiamenti, montaggio e concerto.
-- Organico in cinque gruppi: Voce, Voce 2, Xilofono, Strumentario Orff (triangolo, legnetti, nocche, tamburelli) e Body percussion (cosce, petto, clap, piedi).
+- Organico in cinque gruppi: Voce, Voce 2, Xilofono, Strumentario Orff (triangolo, legnetti, nacchere, tamburelli) e Body percussion (cosce, petto, clap, piedi).
 - Forma del brano in 65 battute: introduzione, prima strofa essenziale, seconda strofa, strofa strumentale, strofa completa e coda che riprende la versione essenziale, con matrice delle entrate per gruppo e sezione.
 - Ogni lezione indica i gruppi coinvolti, i passi da eseguire, il criterio per considerarla riuscita e un consiglio; il player regola tempo e conteggio e la scheda “Forma del brano e organico” riassume parti, ingressi e checklist del concerto.
 

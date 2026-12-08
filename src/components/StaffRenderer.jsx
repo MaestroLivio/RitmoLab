@@ -47,6 +47,7 @@ export const ORFF_ROWS = [
   { id: 'kick', sound: 'kick', label: 'Tamburo', icon: '🥁', color: '#8B9FE8' },
   { id: 'claves', sound: 'claves', label: 'Legnetti', icon: '🥢', color: '#D97706' },
   { id: 'tambourine', sound: 'tambourine', label: 'Tamburello', icon: '🪘', color: '#F472B6' },
+  { id: 'tick', sound: 'tick', label: 'Nacchere', icon: '🤏', color: '#94A3B8' },
   { id: 'triangle', sound: 'triangle', label: 'Triangolo', icon: '📐', color: '#FDE047' },
   { id: 'cymbals', sound: 'cymbals', label: 'Piatti', icon: '🪙', color: '#22D3EE' },
 ];

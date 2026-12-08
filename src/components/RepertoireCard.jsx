@@ -34,7 +34,7 @@ export function LessonAnnotations({ chords = [], lyrics = [], dynamics = [], sta
   );
 }
 
-function ScorePreview({ title, score, position, playing, rows = PENTAGRAM_ROWS, treble = true }) {
+export function ScorePreview({ title, score, position, playing, rows = PENTAGRAM_ROWS, treble = true }) {
   const container = useRef(null);
   const sheet = useRef(null);
   const [width, setWidth] = useState(0);

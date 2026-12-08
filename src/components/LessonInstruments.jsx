@@ -75,6 +75,6 @@ export function RhythmPads({ sounds, pressed, onPlay }) {
       stroke="#29224d" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">{ART[sound]}</svg>
       : <span className="lesson-pad-emoji" aria-hidden="true">{icon}</span>}
     <strong>{label}</strong>
-    <kbd aria-hidden="true">{RHYTHM_SHORTCUTS[sound]}</kbd>
+    {RHYTHM_SHORTCUTS[sound] && <kbd aria-hidden="true">{RHYTHM_SHORTCUTS[sound]}</kbd>}
   </button>);
 }

@@ -699,6 +699,24 @@ button { touch-action: manipulation; }
 /* ------------------------------------------------------------------ */
 /* Brani completi · percorso di classe                                 */
 /* ------------------------------------------------------------------ */
+.pieces-hub { display: grid; gap: .55rem; min-inline-size: 0; }
+.pieces-hub-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
+  padding: .4rem .55rem; border: 1px solid #e4d9f3; border-radius: 1rem;
+  background: #fffdf9; box-shadow: 0 2px 0 #ece4f7;
+}
+.pieces-hub-title {
+  display: inline-flex; align-items: center; gap: .35rem;
+  font-size: .72rem; font-weight: 850; letter-spacing: .05em; text-transform: uppercase; color: #5b3d99;
+}
+.pieces-hub-tabs { display: flex; flex-wrap: wrap; gap: .3rem; }
+.pieces-hub-tabs button {
+  padding: .35rem .7rem; min-block-size: 2.1rem; border-radius: .7rem;
+  border: 1px solid #ded2f2; background: #fff; color: #4b3d72;
+  font-size: .78rem; font-weight: 800;
+}
+.pieces-hub-tabs button:hover { background: #f7f1ff; }
+.pieces-hub-tabs button.is-active { background: #3f2d7a; border-color: #33246b; color: #fff; }
 .pieces-panel {
   margin-inline: auto; max-inline-size: 84rem;
   padding: clamp(.6rem, 2vw, 1.2rem);
@@ -986,3 +1004,135 @@ button { touch-action: manipulation; }
   .pieces-layout { grid-template-columns: minmax(0, 1fr); }
   .pieces-index { position: static; max-block-size: 14rem; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Percorso a schede e pagina della lezione                            */
+/* ------------------------------------------------------------------ */
+.pieces-path { display: grid; gap: .9rem; }
+.pieces-progress {
+  display: grid; gap: .35rem;
+  background: #fffdf9; border: 1px solid #e6dcf5; border-radius: .9rem;
+  padding: .55rem .7rem; box-shadow: 0 2px 0 #ece4f7;
+}
+.pieces-progress p { display: grid; gap: .1rem; }
+.pieces-progress strong { font-size: .82rem; font-weight: 900; color: #35265f; }
+.pieces-progress span { font-size: .74rem; color: #5d5378; }
+.pieces-progress progress { inline-size: 100%; block-size: .5rem; accent-color: #6d4bb5; }
+.pieces-phase-block { display: grid; gap: .3rem; }
+.pieces-phase-head p { margin: 0; }
+.pieces-path-grid {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.pieces-path-grid > li { display: grid; min-inline-size: 0; }
+.pieces-path-card {
+  display: grid; gap: .22rem; align-content: start; text-align: start;
+  inline-size: 100%; block-size: 100%;
+  background: #fffdf9; border: 1px solid #e4d9f3; border-radius: .9rem;
+  padding: .6rem .7rem; color: #3b2b66; cursor: pointer;
+  box-shadow: 0 2px 0 #ece4f7; transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+.pieces-path-card:hover { transform: translateY(-1px); border-color: #cdb9f2; box-shadow: 0 4px 0 #e2d6f5; }
+.pieces-path-card:focus-visible { outline: 3px solid #8b6fd0; outline-offset: 2px; }
+.pieces-path-card.is-complete { background: #f4fdf8; border-color: #b7e8c9; }
+.pieces-path-top { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.pieces-path-number {
+  inline-size: 1.6rem; block-size: 1.6rem; border-radius: 50%;
+  display: grid; place-items: center; background: #ede4ff; color: #4c2f96;
+  font-size: .76rem; font-weight: 900;
+}
+.pieces-path-card.is-complete .pieces-path-number { background: #128a52; color: #fff; }
+.pieces-path-state {
+  display: inline-flex; align-items: center; gap: .2rem;
+  font-size: .64rem; font-weight: 850; letter-spacing: .03em; text-transform: uppercase;
+  color: #7c6c9b;
+}
+.pieces-path-card.is-complete .pieces-path-state { color: #128a52; }
+.pieces-path-title { font-size: .88rem; font-weight: 900; line-height: 1.2; color: #2c2250; }
+.pieces-path-focus { font-size: .74rem; color: #5a4c79; line-height: 1.3; }
+.pieces-path-meta { font-size: .66rem; font-weight: 750; color: #8a7aa8; }
+.pieces-path-enter {
+  display: inline-flex; align-items: center; gap: .3rem; margin-top: .15rem;
+  font-size: .74rem; font-weight: 900; color: #5b3aa8;
+}
+.pieces-lessonbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem;
+}
+.pieces-back {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .4rem .7rem; min-block-size: 2.35rem; border-radius: .7rem;
+  border: 1px solid #d9cdf0; background: #fff; color: #43307a;
+  font-size: .78rem; font-weight: 850;
+}
+.pieces-back:hover { background: #f5efff; }
+.pieces-lessonbar-nav { display: flex; flex-wrap: wrap; gap: .3rem; }
+.pieces-lessonbar-nav button {
+  display: inline-flex; align-items: center; gap: .25rem;
+  padding: .38rem .65rem; min-block-size: 2.35rem; border-radius: .7rem;
+  border: 1px solid #d9cdf0; background: #fff; color: #43307a;
+  font-size: .74rem; font-weight: 800;
+}
+.pieces-lessonbar-nav button:hover:not(:disabled) { background: #f5efff; }
+.pieces-lessonbar-nav button:disabled { opacity: .4; cursor: not-allowed; }
+.pieces-lesson-progress {
+  display: grid; gap: .3rem; margin-top: .55rem;
+  background: #f7f2ff; border: 1px solid #ded2f2; border-radius: .7rem; padding: .45rem .6rem;
+}
+.pieces-lesson-progress > span { font-size: .74rem; font-weight: 800; color: #4b3d72; }
+.pieces-lesson-progress progress { inline-size: 100%; block-size: .45rem; accent-color: #6d4bb5; }
+.pieces-lesson-complete {
+  display: inline-flex; align-items: center; gap: .3rem;
+  font-size: .76rem; font-weight: 900; color: #128a52;
+}
+.pieces-subtabs {
+  display: flex; flex-wrap: wrap; gap: .3rem;
+  border-block-end: 1px solid #e6dcf5; padding-block-end: .4rem;
+}
+.pieces-subtabs button {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .4rem .7rem; min-block-size: 2.35rem; border-radius: .7rem;
+  border: 1px solid #ded2f2; background: #fff; color: #4b3d72;
+  font-size: .78rem; font-weight: 800;
+}
+.pieces-subtabs button:hover { background: #f7f1ff; }
+.pieces-subtabs button.is-active {
+  background: #3f2d7a; border-color: #33246b; color: #fff; box-shadow: 0 3px 0 #2b1d5c;
+}
+.pieces-lesson-body { display: grid; gap: .8rem; align-content: start; min-inline-size: 0; }
+.pieces-next-action { justify-self: start; }
+.pieces-scores { display: grid; gap: .6rem; }
+.pieces-part-score {
+  display: grid; gap: .3rem;
+  background: #fffdf9; border: 1px solid #e4d9f3; border-radius: .9rem; padding: .55rem .6rem;
+}
+.pieces-part-score-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .7rem; }
+.pieces-part-score-head strong { font-size: .8rem; font-weight: 900; color: #35265f; }
+.pieces-part-score-head span { font-size: .7rem; color: #7c6c9b; }
+.pieces-parts {
+  display: grid; gap: .4rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+}
+.pieces-part {
+  display: grid; gap: .1rem; justify-items: start; text-align: start;
+  background: #fffdf9; border: 1px solid #e4d9f3; border-radius: .8rem;
+  padding: .5rem .6rem; color: #3b2b66;
+}
+.pieces-part:hover { background: #faf6ff; }
+.pieces-part.is-active { border-color: #8b6fd0; background: #f1eaff; box-shadow: inset 3px 0 #6b46c1; }
+.pieces-part-family { font-size: 1rem; line-height: 1; }
+.pieces-part strong { font-size: .8rem; font-weight: 900; line-height: 1.2; }
+.pieces-part small { font-size: .66rem; color: #7c6c9b; line-height: 1.2; }
+.pieces-part-result { font-size: .68rem; font-weight: 800; color: #7c6c9b; }
+.pieces-stars { display: inline-flex; align-items: center; gap: .1rem; }
+.pieces-stars svg.is-on { color: #e0a200; fill: currentColor; }
+.pieces-stars svg.is-off { color: #d9d2e6; }
+.pieces-practice-note {
+  font-size: .76rem; line-height: 1.4; color: #4b4466;
+  background: #f7f2ff; border: 1px solid #e2d8f1; border-radius: .7rem; padding: .45rem .6rem;
+}
+.pieces-lesson-done {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem;
+  background: #ecfdf3; border: 1px solid #b7e8c9; border-radius: .8rem; padding: .6rem .7rem; color: #134e33;
+}
+.pieces-lesson-done svg { color: #128a52; flex: none; }
+.pieces-lesson-done p { flex: 1 1 16rem; font-size: .8rem; line-height: 1.4; }

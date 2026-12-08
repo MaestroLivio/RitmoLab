@@ -23,7 +23,7 @@ import RhythmTapGame from './components/RhythmTapGame';
 import DictationGame from './components/DictationGame';
 import LevelSelector from './components/LevelSelector';
 import KaraokePerformance from './components/KaraokePerformance';
-import CompletePieces from './components/CompletePieces';
+import PiecesHub from './components/PiecesHub';
 import InstrumentariumModal from './components/InstrumentariumModal';
 import SettingsModal from './components/SettingsModal';
 import UpdateModal from './components/UpdateModal';
@@ -416,7 +416,7 @@ export default function App() {
             onClose={() => setShowLevelSelector(false)}
           />
         ) : appMode === 'pieces' ? (
-          <CompletePieces />
+          <PiecesHub />
         ) : appMode === 'performance' ? (
           <KaraokePerformance key={performanceId} songId={performanceId} onSongChange={setPerformanceId} />
         ) : appMode === 'sandbox' ? (
