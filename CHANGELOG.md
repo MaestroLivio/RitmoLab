@@ -2,6 +2,13 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.9.0
+
+- Ogni canto dei **Brani completi** ha una **seconda voce di armonia**: una terza sotto la melodia, nella partitura completa, nell’ascolto e nella lezione dedicata.
+- Il percorso di ogni canto passa da cinque a **nove lezioni**: ascolto e forma, parole in ritmo, ostinato, xilofono, seconda voce, prima strofa, seconda strofa con variazione, ritmo e armonia, concerto finale.
+- Nuovo canto **We Wish You a Merry Christmas**, con partitura, quattro strofe e nove lezioni. La biblioteca arriva a dieci canti e novanta lezioni.
+- La scheda del canto mostra la parte di Voce 2 e le strofe; le stelle restano salvate in `ritmolab_pieces_progress_v1`.
+
 ## RitmoLab 1.8.0
 
 - La sezione **Brani completi** diventa una biblioteca: accanto a *Twinkle, Twinkle, Little Star* ci sono gli altri nove canti del repertorio, ognuno con la partitura completa e cinque lezioni.

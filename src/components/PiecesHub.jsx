@@ -4,7 +4,7 @@ import CompletePieces from './CompletePieces';
 import SongPieces from './SongPieces';
 
 // La sezione "Brani completi" riunisce il percorso di Twinkle e i nove canti
-// con partitura e cinque lezioni.
+// con partitura e nove lezioni.
 export default function PiecesHub() {
   const [view, setView] = useState('twinkle');
   return (
@@ -30,7 +30,7 @@ export default function PiecesHub() {
             className={view === 'others' ? 'is-active' : ''}
             onClick={() => setView('others')}
           >
-            Gli altri 9 canti · 5 lezioni
+            Gli altri 10 canti · 9 lezioni
           </button>
         </div>
       </div>

@@ -6,9 +6,10 @@ import { practicePitch } from './completePieces.js';
 // Brani completi · gli altri canti del repertorio
 //
 // Ogni canto ha una partitura completa (melodia, accordi, corpo e strumentario)
-// e cinque lezioni: ascolto, parole, ostinato, xilofono, tutti insieme.
+// e nove lezioni: ascolto, parole, ostinato, xilofono, armonia, strofe,
+// ritmo e concerto finale.
 
-export const SONG_ORDER = ['rain', 'hot', 'fra', 'row', 'cai', 'bahia', 'epo', 'hei', 'peixe'];
+export const SONG_ORDER = ['rain', 'hot', 'fra', 'row', 'cai', 'bahia', 'epo', 'hei', 'peixe', 'wish'];
 
 const SONG_INFO = {
   rain: { italian: 'Pioggia, pioggia, vattene', bpm: 84, minutes: 40 },
@@ -20,6 +21,15 @@ const SONG_INFO = {
   epo: { italian: 'Epo i tai tai e', bpm: 84, minutes: 45 },
   hei: { italian: 'Hei tama tū tama', bpm: 84, minutes: 45 },
   peixe: { italian: 'Pesce vivo', bpm: 92, minutes: 50 },
+  wish: {
+    italian: 'Ti auguriamo un buon Natale', bpm: 88, minutes: 45,
+    verses: [
+      'We wish you a merry Christmas,\nWe wish you a merry Christmas,\nWe wish you a merry Christmas\nAnd a happy New Year!',
+      'Good tidings we bring to you and your kin;\nWe wish you a merry Christmas\nAnd a happy New Year!',
+      'Now bring us some figgy pudding,\nNow bring us some figgy pudding,\nNow bring us some figgy pudding\nAnd bring it out here!',
+      'We won’t go until we get some,\nWe won’t go until we get some,\nWe won’t go until we get some,\nSo bring some out here!',
+    ],
+  },
 };
 
 const PART_META = {
@@ -50,6 +60,13 @@ const PART_META = {
     goal: 'Tenere l’ostinato senza farlo cambiare quando la melodia si muove.',
     count: 'Piedi, cosce, petto, clap. Poi ricomincia.',
     hint: 'Conta solo le prime due battute: dopo il gesto cammina da solo.',
+  },
+  voce2: {
+    section: 'melody', title: 'Voce 2 · armonia',
+    description: 'Una seconda voce canta una terza sotto la melodia.',
+    goal: 'Cantare l’armonia sotto la melodia, con lo stesso ritmo e senza coprirla.',
+    count: 'Ascolta la melodia e canta la nota che sta una terza sotto.',
+    hint: 'La voce 2 resta sotto: sostiene la melodia, non corre.',
   },
   orff: {
     section: 'rhythm', title: 'Strumentario Orff',
@@ -122,9 +139,29 @@ function orffTrack(song) {
   return notes;
 }
 
+// Armonia: una terza sotto ogni nota della melodia. Per le note basse la
+// terza sale di un'ottava, così la seconda voce resta in Do4–Do5.
+const THIRD_BELOW = {
+  60: 64, 62: 65, 64: 60, 65: 62, 67: 64, 69: 65, 71: 67, 72: 69, 74: 71, 76: 72,
+};
+const PITCH_BY_MIDI = {
+  60: 'DO', 62: 'RE', 64: 'MI', 65: 'FA', 67: 'SOL', 69: 'LA', 71: 'SI', 72: 'DO_HIGH',
+};
+
+function harmonyTrack(song) {
+  return song.notes.filter(note => !note.isRest).map((note, index) => ({
+    id: `voce2-${index}`,
+    step: note.step,
+    duration: note.duration,
+    pitch: PITCH_BY_MIDI[THIRD_BELOW[note.midi]] || 'MI',
+    velocity: 52,
+  }));
+}
+
 function tracksOf(song) {
   return [
     { id: 'voce1', layerId: 'voce1', notes: melodyTrack(song) },
+    { id: 'voce2', layerId: 'voce2', notes: harmonyTrack(song) },
     { id: 'xilo', layerId: 'xilo', notes: melodyTrack(song).map(note => ({ ...note, instrument: 'xylophone', velocity: 72 })) },
     { id: 'corpoParole', layerId: 'corpoParole', notes: wordsTrack(song) },
     { id: 'corpoOstinato', layerId: 'corpoOstinato', notes: ostinatoTrack(song) },
@@ -181,9 +218,9 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
     id: `${lesson.id}-${layerId}`,
     lessonId: lesson.id,
     layerId,
-    family: layerId === 'xilo' ? 'xilo' : layerId === 'voce1' ? 'voce' : layerId === 'orff' ? 'orff' : 'corpo',
+    family: layerId === 'xilo' ? 'xilo' : layerId === 'voce1' || layerId === 'voce2' ? 'voce' : layerId === 'orff' ? 'orff' : 'corpo',
     label: meta.title,
-    who: layerId === 'voce1' ? 'Coro' : layerId === 'xilo' ? 'Xilofono' : layerId === 'orff' ? '4–5 allievi' : '8–10 allievi',
+    who: layerId === 'voce1' ? 'Coro' : layerId === 'voce2' ? 'Coro B' : layerId === 'xilo' ? 'Xilofono' : layerId === 'orff' ? '4–5 allievi' : '8–10 allievi',
     section: meta.section,
     title: `${lesson.number}. ${meta.title}`,
     description: meta.description,
@@ -290,15 +327,69 @@ function lessonText(songId, stage, song) {
       ],
     },
     L5: {
-      goal: `Mettere insieme tutto: voce, xilofono, corpo e strumentario per eseguire ${title} dall’inizio alla fine.`,
+      goal: 'Cantare la seconda voce: una terza sotto la melodia, con lo stesso ritmo.',
+      steps: [
+        { title: 'La terza sotto', minutes: 10, detail: 'Ascolta una nota e canta la nota che sta una terza sotto, su «la».' },
+        { title: 'Le due voci', minutes: 12, detail: 'Il maestro canta la melodia, la classe canta l’armonia. Poi si cambia.' },
+        { title: 'Voce 2 sotto la voce 1', minutes: 12, detail: 'Metà classe canta la melodia, l’altra metà l’armonia. Poi si scambiano.' },
+        { title: 'Equilibrio', minutes: 11, detail: 'La voce 2 resta sotto: si sente, ma non copre la melodia.' },
+      ],
+      groups: [
+        { name: 'Coro A', who: 'metà classe', task: 'Canta la melodia.' },
+        { name: 'Coro B', who: 'l’altra metà', task: 'Canta l’armonia, una terza sotto la melodia.' },
+      ],
+    },
+    L6: {
+      goal: `Cantare la prima strofa di ${title} con testo e corpo, e ripeterla senza perdere il tempo.`,
+      steps: [
+        { title: 'La strofa', minutes: 10, detail: 'Una strofa per volta. Il testo si dice, poi si canta.' },
+        { title: 'Testo e piedi', minutes: 12, detail: 'Le parole vanno con il clap; i piedi tengono la pulsazione.' },
+        { title: 'La seconda strofa', minutes: 12, detail: 'Se il brano ha più strofe, cambia il testo e resta la melodia. Altrimenti ripeti la stessa strofa con un’altra combinazione.' },
+        { title: 'Prova di strofa', minutes: 11, detail: 'Due strofe di fila, senza fermarsi. Chi sbaglia rientra al battito dei piedi.' },
+      ],
+      groups: [
+        { name: 'Coro', who: 'classe intera', task: 'Canta la strofa con testo.' },
+        { name: 'Body percussion', who: '8–10 allievi', task: 'Tiene il ritmo delle parole e la pulsazione.' },
+      ],
+    },
+    L7: {
+      goal: 'Ripetere la melodia con un’altra combinazione di strumenti: è la variazione della seconda strofa.',
+      steps: [
+        { title: 'Xilofono e strumentario', minutes: 12, detail: 'Xilofono sulla melodia, strumentario sul ritmo. La voce ascolta.' },
+        { title: 'Entra la voce', minutes: 12, detail: 'La voce canta la strofa sopra la base strumentale.' },
+        { title: 'La variazione', minutes: 12, detail: 'Cambia il colore: xilofono più leggero, strumentario più presente, voce sempre chiara.' },
+        { title: 'Confronto', minutes: 9, detail: 'Ascolta prima e dopo: che cosa cambia? Che cosa resta uguale?' },
+      ],
+      groups: [
+        { name: 'Xilofono', who: '1–2 allievi', task: 'Melodia della strofa.' },
+        { name: 'Strumentario', who: '4–5 allievi', task: 'Ritmo della strofa.' },
+        { name: 'Coro', who: 'classe intera', task: 'Canta la strofa.' },
+      ],
+    },
+    L8: {
+      goal: 'Unire armonia, ostinato del corpo e strumentario: il ritmo tiene, l’armonia sostiene.',
+      steps: [
+        { title: 'La griglia', minutes: 12, detail: 'Ostinato e strumentario senza voci: deve restare fermo.' },
+        { title: 'Entra l’armonia', minutes: 12, detail: 'Voce 2 sopra la griglia. Segue la melodia una terza sotto, con lo stesso ritmo.' },
+        { title: 'Melodia e armonia', minutes: 12, detail: 'Le due voci insieme; il corpo resta leggero.' },
+        { title: 'Prova di insieme', minutes: 9, detail: 'Tutto di fila. Il maestro segnala solo gli ingressi.' },
+      ],
+      groups: [
+        { name: 'Coro A', who: 'metà classe', task: 'Melodia.' },
+        { name: 'Coro B', who: 'l’altra metà', task: 'Armonia.' },
+        { name: 'Body percussion', who: '8–10 allievi', task: 'Ostinato e strumentario.' },
+      ],
+    },
+    L9: {
+      goal: `Mettere insieme tutto: voce, armonia, xilofono, corpo e strumentario per eseguire ${title} dall’inizio alla fine.`,
       steps: [
         { title: 'La base', minutes: 12, detail: 'Xilofono, corpo e strumentario senza voce. Deve già essere musicale.' },
-        { title: 'Entra la voce', minutes: 12, detail: 'La melodia sopra la base. Poi si aggiungono le parole.' },
-        { title: 'Equilibrio', minutes: 12, detail: 'La voce in primo piano, il corpo leggero, lo strumentario discreto.' },
+        { title: 'Entrano le voci', minutes: 12, detail: 'Melodia e armonia sopra la base. Poi si aggiungono le parole.' },
+        { title: 'Equilibrio', minutes: 12, detail: 'La voce in primo piano, l’armonia sotto, il corpo leggero, lo strumentario discreto.' },
         { title: 'Prova completa', minutes: 14, detail: 'Tutto di fila, senza fermarsi. Registra e riascolta una volta.' },
       ],
       groups: [
-        { name: 'Tutti', who: 'classe intera', task: 'Coro, xilofono, corpo e strumentario insieme.' },
+        { name: 'Tutti', who: 'classe intera', task: 'Coro, armonia, xilofono, corpo e strumentario insieme.' },
         { name: 'Maestro', who: 'conduce', task: 'Ingressi, respiri e chiusa con la bacchetta.' },
       ],
     },
@@ -315,7 +406,11 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
     { id: 'L2', phase: 'Fondamenta', title: 'Le parole in ritmo', focus: 'Testo e pulsazione', minutes: 45, layers: ['voce1', 'corpoParole'] },
     { id: 'L3', phase: 'Strumenti', title: 'Il corpo in ostinato', focus: 'Ostinato 1-2-3-4', minutes: 45, layers: ['voce1', 'corpoOstinato'] },
     { id: 'L4', phase: 'Strumenti', title: 'La melodia allo xilofono', focus: 'Melodia alle bacchette', minutes: 45, layers: ['xilo'] },
-    { id: 'L5', phase: 'Concerto', title: 'Tutti insieme', focus: 'Il brano completo', minutes: info.minutes, layers: null },
+    { id: 'L5', phase: 'Voci', title: 'La seconda voce', focus: 'Armonia sotto la melodia', minutes: 45, layers: ['voce1', 'voce2'] },
+    { id: 'L6', phase: 'Voci', title: 'Prima strofa', focus: 'Testo, corpo e pulsazione', minutes: 45, layers: ['voce1', 'corpoParole', 'corpoOstinato'] },
+    { id: 'L7', phase: 'Montaggio', title: 'Seconda strofa · variazione', focus: 'Altra combinazione', minutes: 45, layers: ['voce1', 'xilo', 'orff'] },
+    { id: 'L8', phase: 'Montaggio', title: 'Ritmo e armonia', focus: 'Armonia e ostinato', minutes: 45, layers: ['voce2', 'corpoOstinato', 'orff'] },
+    { id: 'L9', phase: 'Concerto', title: 'Tutti insieme', focus: 'Il brano completo', minutes: info.minutes, layers: null },
   ];
   const lessons = stages.map((stage, index) => {
     const text = lessonText(songId, stage, song);
@@ -347,6 +442,7 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
     bars,
     totalSteps: song.totalSteps,
     timeSignature: song.timeSignature,
+    verses: info.verses || null,
     lessons,
   }];
 }));

@@ -100,6 +100,12 @@ export const REPERTOIRE = {
     / 1:4:Hei:B3 1:3:ta-:B3 1:1:ma:B3 1:4:tū:B3 1:3:ta-:B3 1:1:ma:B3 |
     1:4:Hei 1:3:ta- 1:1:ma 1:4:tū 1:2:ta- 1:2:ma | 1:4:~
   `, [[0, 'C']]),
+  wish: song('We Wish You a Merry Christmas', 'Canto natalizio inglese · Traditional', ['hNkvV4PR-q0', 'Canta gli auguri con le azioni · Super Simple Songs'], '4/4', `
+    1:2:We 4:2:wish 4:2:you 5:2:a | 4:2:mer- 3:2:ry 2:2:Christ- 2:2:mas |
+    2:2:We 5:2:wish 5:2:you 6:2:a | 5:2:mer- 4:2:ry 3:2:Christ- 1:2:mas |
+    1:2:We 6:2:wish 6:2:you 7:2:a | 6:2:mer- 5:2:ry 4:2:Christ- 2:2:mas |
+    1:2:and 1:2:a 2:2:hap- 5:2:py | 3:4:New 4:4:Year!
+  `, [[0, 'C'], [16, 'G7'], [32, 'C'], [48, 'G7'], [56, 'C']]),
   peixe: song('Peixe Vivo', 'Cantiga popolare brasiliana · Portoghese', ['a6rT0x4ZSj4', 'Segui il ritorno della melodia · Palavra Cantada'], '2/4', `
     0:4 3:2:Co- 5:2:mo | 5:2:po- 4:2:de 4:2:o 6:2:pei- | 6:2:xe 5:2:vi- 3:2:vo 5:2:vi- |
     5:2:ver 4:2:fo- 2:2:ra 4:2:da | 4:2:á- 3:2:gua 3:2:fri- 5:2:a |

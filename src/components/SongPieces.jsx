@@ -109,6 +109,11 @@ export default function SongPieces() {
   const lesson = lessonId && piece ? piece.lessons.find(item => item.id === lessonId) || null : null;
   const fullScore = useMemo(() => (songId ? buildSongFullScore(songId) : null), [songId]);
   const melodyScore = useMemo(() => (songId ? buildSongMelodyScore(songId) : null), [songId]);
+  const harmonyScore = useMemo(() => {
+    const track = fullScore?.tracks.find(item => item.id === 'voce2');
+    if (!track || !melodyScore) return null;
+    return { ...melodyScore, title: `Armonia · ${melodyScore.title}`, notes: track.notes };
+  }, [fullScore, melodyScore]);
   const lessonScore = useMemo(
     () => (lesson ? buildSongScore(songId, lesson.play.layers) : null),
     [songId, lesson],
@@ -229,16 +234,16 @@ export default function SongPieces() {
         <header className="pieces-header">
           <div className="pieces-heading">
             <p className="pieces-eyebrow"><ListMusic size={15} aria-hidden="true" /> Brani completi · gli altri canti</p>
-            <h1 id="songs-title">Nove brani, cinque lezioni per ognuno</h1>
+            <h1 id="songs-title">Dieci brani, nove lezioni per ognuno</h1>
             <p className="pieces-summary">
               La partitura completa e il percorso di classe per ogni canto del repertorio.
-              Ogni brano ha ascolto, parole, ostinato, xilofono e tutti insieme.
+              Ogni brano ha ascolto, parole, ostinato, xilofono, armonia, strofe e concerto finale.
             </p>
           </div>
           <dl className="pieces-facts">
             <div><dt>Brani</dt><dd>{SONG_ORDER.length}</dd></div>
-            <div><dt>Lezioni</dt><dd>{SONG_ORDER.length * 5}</dd></div>
-            <div><dt>Parti</dt><dd>5</dd></div>
+            <div><dt>Lezioni</dt><dd>{SONG_ORDER.length * 9}</dd></div>
+            <div><dt>Parti</dt><dd>6</dd></div>
           </dl>
         </header>
         <div className="pieces-path">
@@ -290,7 +295,7 @@ export default function SongPieces() {
 
         <article className="pieces-lesson">
           <header className="pieces-lesson-header">
-            <p className="pieces-lesson-kicker">Lezione {lesson.number} di 5 · {lesson.phase}</p>
+            <p className="pieces-lesson-kicker">Lezione {lesson.number} di {piece.lessons.length} · {lesson.phase}</p>
             <h2 id="song-lesson-title">{lesson.title}</h2>
             <p className="pieces-lesson-focus">{lesson.focus} · {piece.song.title}</p>
             <div className="pieces-lesson-meta">
@@ -513,14 +518,14 @@ export default function SongPieces() {
           <h1 id="song-title">{piece.song.title}</h1>
           <p className="pieces-summary">
             La partitura completa del canto, con la melodia, gli accordi, il corpo e lo strumentario.
-            Cinque lezioni portano la classe dall’ascolto all’esecuzione integrale.
+            Nove lezioni portano la classe dall’ascolto all’esecuzione integrale, con l’armonia e le strofe.
           </p>
         </div>
         <dl className="pieces-facts">
           <div><dt>Lezioni</dt><dd>{piece.lessons.length}</dd></div>
           <div><dt>Battute</dt><dd>{piece.bars}</dd></div>
           <div><dt>Tempo</dt><dd>{piece.bpm}</dd></div>
-                      <div><dt>Parti</dt><dd>5</dd></div>
+                      <div><dt>Parti</dt><dd>6</dd></div>
         </dl>
       </header>
 
@@ -528,7 +533,7 @@ export default function SongPieces() {
         <button type="button" aria-pressed={tab === 'percorso'}
           className={tab === 'percorso' ? 'is-active' : ''}
           onClick={() => setTab('percorso')}>
-          <ListMusic size={15} aria-hidden="true" /> Percorso in 5 lezioni
+          <ListMusic size={15} aria-hidden="true" /> Percorso in {piece.lessons.length} lezioni
         </button>
         <button type="button" aria-pressed={tab === 'partitura'}
           className={tab === 'partitura' ? 'is-active' : ''}
@@ -620,7 +625,7 @@ export default function SongPieces() {
               max={playing ? total : fullScore?.totalSteps || 1}
             />
             <div className="pieces-player-layers">
-              {['voce', 'xilo', 'orff', 'corpo'].map(id => FAMILIES[id]).filter(Boolean).map(family => (
+              {['voce', 'voce2', 'xilo', 'orff', 'corpo'].map(id => FAMILIES[id]).filter(Boolean).map(family => (
                 <span key={family.label} className={`pieces-chip is-${family.tone}`} title={family.detail}>
                   <span aria-hidden="true">{family.icon}</span> {family.label}
                 </span>
@@ -641,13 +646,41 @@ export default function SongPieces() {
                 treble
               />
             </div>
+            {harmonyScore && (
+              <div className="pieces-part-score">
+                <p className="pieces-part-score-head">
+                  <strong>Voce 2 · armonia</strong>
+                  <span>una terza sotto la melodia</span>
+                </p>
+                <ScorePreview
+                  title={`Armonia · ${piece.song.title}`}
+                  score={harmonyScore}
+                  rows={PENTAGRAM_ROWS}
+                  treble
+                />
+              </div>
+            )}
             {piece.lessons[0] && (
               <p className="pieces-practice-note">
                 La partitura mostra la melodia con gli accordi; l’ascolto fa suonare tutte le voci:
-                voce, xilofono, corpo e strumentario.
+                voce, voce 2, xilofono, corpo e strumentario.
               </p>
             )}
           </div>
+
+          {piece.verses?.length > 0 && (
+            <section className="pieces-verses" aria-labelledby="song-verses">
+              <h2 id="song-verses">Le strofe</h2>
+              <ol>
+                {piece.verses.map((verse, index) => (
+                  <li key={index}>
+                    <strong>Strofa {index + 1}</strong>
+                    <p>{verse}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
         </div>
       )}
     </section>
