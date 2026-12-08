@@ -15,13 +15,15 @@ import {
   CheckCircle2,
   Play,
   Settings as SettingsIcon,
-  ArrowRight
+  ArrowRight,
+  ListMusic
 } from 'lucide-react';
 import GridEditor from './components/GridEditor';
 import RhythmTapGame from './components/RhythmTapGame';
 import DictationGame from './components/DictationGame';
 import LevelSelector from './components/LevelSelector';
 import KaraokePerformance from './components/KaraokePerformance';
+import CompletePieces from './components/CompletePieces';
 import InstrumentariumModal from './components/InstrumentariumModal';
 import SettingsModal from './components/SettingsModal';
 import UpdateModal from './components/UpdateModal';
@@ -192,6 +194,22 @@ export default function App() {
           >
             <BookOpen className="w-4 h-4" />
             <span>Apprendimento</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setAppMode('pieces');
+              setShowLevelSelector(false);
+            }}
+            aria-pressed={appMode === 'pieces'}
+            className={`px-4 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
+              appMode === 'pieces'
+                ? 'bg-amber-400 text-amber-950 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <ListMusic className="w-4 h-4" />
+            <span className="nav-long">Brani completi</span><span className="nav-short">Brani</span>
           </button>
 
           <button
@@ -397,6 +415,8 @@ export default function App() {
             }}
             onClose={() => setShowLevelSelector(false)}
           />
+        ) : appMode === 'pieces' ? (
+          <CompletePieces />
         ) : appMode === 'performance' ? (
           <KaraokePerformance key={performanceId} songId={performanceId} onSongChange={setPerformanceId} />
         ) : appMode === 'sandbox' ? (

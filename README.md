@@ -46,6 +46,10 @@ Nel **Laboratorio libero**, imposta tempo e numero di battute da **Strumenti**, 
 
 Nel **Percorso didattico → Strumenti docente** puoi sbloccare i livelli per una dimostrazione, importare o esportare i progressi in JSON e azzerare il profilo.
 
+## Brani completi
+
+La sezione **Brani completi** segue un brano intero, *Twinkle, Twinkle, Little Star*, in 14 lezioni: prima corpo e voce, poi xilofono e strumentario Orff, quindi gli accoppiamenti e il montaggio fino al concerto. L'organico comprende Voce, Voce 2, Xilofono, Strumentario Orff (triangolo, legnetti, nocche, tamburelli) e Body percussion (cosce, petto, clap, piedi). La scheda **Forma del brano e organico** mostra le 65 battute, gli ingressi di ogni gruppo e la checklist della performance; il player regola tempo e conteggio.
+
 ## Suoni e licenze
 
 L'app riproduce **39 campioni locali** ricavati dalla banca FluidR3 GM: xilofono, glockenspiel, flauto dolce, pianoforte, basso, percussioni e metronomo. Non usa oscillatori o rumore generato per i timbri. Mani usa un campione di battito di mani; Petto, Cosce, Piedi e Dita sono rappresentati da campioni percussivi analoghi, non da registrazioni di quei gesti. Il font musicale Bravura è incluso.

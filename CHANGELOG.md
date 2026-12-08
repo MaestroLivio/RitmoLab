@@ -2,6 +2,13 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.7.0
+
+- Nuova sezione **Brani completi**: un percorso in 14 lezioni su *Twinkle, Twinkle, Little Star*, dal primo battito alla performance del concerto, diviso in fondamenti, strumenti, accoppiamenti, montaggio e concerto.
+- Organico in cinque gruppi: Voce, Voce 2, Xilofono, Strumentario Orff (triangolo, legnetti, nocche, tamburelli) e Body percussion (cosce, petto, clap, piedi).
+- Forma del brano in 65 battute: introduzione, prima strofa essenziale, seconda strofa, strofa strumentale, strofa completa e coda che riprende la versione essenziale, con matrice delle entrate per gruppo e sezione.
+- Ogni lezione indica i gruppi coinvolti, i passi da eseguire, il criterio per considerarla riuscita e un consiglio; il player regola tempo e conteggio e la scheda “Forma del brano e organico” riassume parti, ingressi e checklist del concerto.
+
 ## RitmoLab 1.6.0
 
 - Lo xilofono didattico mostra sempre l’ottava completa Do4–Do5; le note richieste dall’esercizio sono distinguibili anche senza affidarsi solo al colore.
