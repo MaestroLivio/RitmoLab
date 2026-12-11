@@ -46,6 +46,14 @@ Nel **Laboratorio libero**, imposta tempo e numero di battute da **Strumenti**, 
 
 Nel **Percorso didattico → Strumenti docente** puoi sbloccare i livelli per una dimostrazione, importare o esportare i progressi in JSON e azzerare il profilo.
 
+### Area strumentario
+
+Dal pulsante **Strumentario** in alto a destra si apre un'area per suonare liberamente, anche offline. Contiene:
+
+- **Nove pad** per le percussioni del corpo (Mani, Dita, Petto, Cosce, Piedi) e dello strumentario Orff (Legnetti, Tamburello, Triangolo, Piatti), attivabili anche da tastiera con Z X C V B e N M , .
+- Uno **strumento melodico** libero, scegliendo tra **Xilofono** e **Tastiera** (tasti bianchi A S D F G H J K, tasti neri con la tastiera a schermo). La scelta resta salvata nel browser.
+- Un **metronomo** da 40 a 208 BPM, con pulsanti per avviare e fermare, regolare il tempo di 4 BPM e scegliere la **frazione del tempo** tra 2/4, 3/4, 4/4 e 6/8. I pallini del battito seguono la frazione scelta e il primo battito resta accentato; la frazione e il BPM restano salvati nel browser.
+
 ## Brani completi
 
 La sezione **Brani completi** è una biblioteca di undici canti. Il percorso di *Twinkle, Twinkle, Little Star* resta in 14 lezioni: prima corpo e voce, poi xilofono e strumentario Orff, quindi gli accoppiamenti e il montaggio fino al concerto. L'organico comprende Voce, Voce 2, Xilofono, Strumentario Orff (triangolo, legnetti, nacchere, tamburelli) e Body percussion (cosce, petto, clap, piedi). La scheda **Forma del brano e organico** mostra le 65 battute, gli ingressi di ogni gruppo e la checklist della performance; il player regola tempo e conteggio.

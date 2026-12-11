@@ -128,7 +128,8 @@ function orffTrack(song) {
       notes.push({ id: `claves-${bar}-4`, step: base + 3 * pulseSteps, duration: 2, sound: 'claves', rowId: 'claves', velocity: 46 });
     }
     if (bar % 2 === 0) {
-      notes.push({ id: `triangolo-${bar}`, step: base, duration: 2, sound: 'triangle', rowId: 'triangle', velocity: 40 });
+      // Il triangolo va in levare, non sullo stesso colpo del tamburello.
+      notes.push({ id: `triangolo-${bar}`, step: base + 2, duration: 2, sound: 'triangle', rowId: 'triangle', velocity: 40 });
     }
   }
   return notes;
@@ -429,10 +430,10 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
     { id: 'L3', phase: 'Strumenti', title: 'Il corpo in ostinato', focus: 'Ostinato 1-2-3-4', minutes: 45, layers: ['voce1', 'corpoOstinato'] },
     { id: 'L4', phase: 'Strumenti', title: 'La melodia allo xilofono', focus: 'Melodia alle bacchette', minutes: 45, layers: ['xilo'] },
     { id: 'L5', phase: 'Voci', title: 'La seconda voce', focus: 'Armonia sotto la melodia', minutes: 45, layers: ['voce1', 'voce2'] },
-    { id: 'L6', phase: 'Voci', title: repeatsChorus ? 'Il coro' : 'Prima strofa', focus: 'Testo, corpo e pulsazione', minutes: 45, layers: ['voce1', 'corpoParole', 'corpoOstinato'], verseIndexes: [0, 1] },
+    { id: 'L6', phase: 'Voci', title: repeatsChorus ? 'Il coro' : 'Prima strofa', focus: 'Testo, corpo e pulsazione', minutes: 45, layers: ['voce1', 'corpoParole'], verseIndexes: [0, 1] },
     { id: 'L7', phase: 'Montaggio', title: repeatsChorus ? 'Ripresa del coro' : 'Seconda strofa', focus: repeatsChorus ? 'Il coro una seconda volta' : 'Nuovo testo e variazione', minutes: 45, layers: ['voce1', 'xilo', 'orff'], verseIndexes: [1] },
     { id: 'L8', phase: 'Montaggio', title: 'Ritmo e armonia', focus: 'Armonia e ostinato', minutes: 45, layers: ['voce2', 'corpoOstinato', 'orff'] },
-    { id: 'L9', phase: 'Concerto', title: 'Tutti insieme', focus: 'Il brano completo', minutes: info.minutes, layers: null },
+    { id: 'L9', phase: 'Concerto', title: 'Tutti insieme', focus: 'Il brano completo', minutes: info.minutes, layers: ['voce1', 'voce2', 'xilo', 'corpoOstinato', 'orff'] },
   ];
   const lessons = stages.map((stage, index) => {
     const text = lessonText(songId, stage, song);

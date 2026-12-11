@@ -138,7 +138,8 @@ function orffPart() {
     notes.push({ id: `legnetti-${bar}-2`, step: bar * BAR + 4, duration: 2, sound: 'claves', velocity: 46 });
     notes.push({ id: `legnetti-${bar}-4`, step: bar * BAR + 12, duration: 2, sound: 'claves', velocity: 46 });
     if (bar % 2 === 0) {
-      notes.push({ id: `triangolo-${bar}`, step: bar * BAR, duration: 2, sound: 'triangle', velocity: 40 });
+      // Il triangolo va in levare, non sullo stesso colpo del tamburello.
+      notes.push({ id: `triangolo-${bar}`, step: bar * BAR + 2, duration: 2, sound: 'triangle', velocity: 40 });
     }
   }
   return notes;

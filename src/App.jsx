@@ -256,8 +256,8 @@ export default function App() {
 
           <button
             onClick={() => setShowInstrumentarium(true)}
-            aria-label="Area strumentario: pad, xilofono e metronomo"
-            title="Area strumentario: pad, xilofono e metronomo"
+            aria-label="Area strumentario: pad, xilofono o tastiera e metronomo"
+            title="Area strumentario: pad, xilofono o tastiera e metronomo (2/4, 3/4, 4/4, 6/8)"
             className="btn-playful px-3 py-1.5 bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-black flex items-center gap-1.5 border border-sky-300"
           >
             <Volume2 className="w-4 h-4 text-sky-700" />

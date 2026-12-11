@@ -2,6 +2,13 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.9.5
+
+- Migliorate le sezioni ritmiche dei brani: il triangolo dello strumentario Orff va in levare, non sullo stesso colpo del tamburello, evitando contemporaneità superflue tra percussioni.
+- Nella lezione 6 dei canti il corpo in ostinato non suona più insieme al corpo delle parole, per non sovrapporre due parti di body percussion.
+- Nella lezione 9 (concerto) rimangono solo l'ostinato del corpo insieme alle altre parti, senza duplicazioni.
+- Aggiornate le etichette del pulsante e del dialogo dell'area strumentario e la documentazione del README.
+
 ## RitmoLab 1.9.4
 
 - Lo **strumentario** diventa un’area ampia con nove pad per le percussioni del corpo e dello strumentario Orff, uno **strumento melodico** libero (xilofono o tastiera) e il **metronomo**.

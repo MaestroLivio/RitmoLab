@@ -174,7 +174,7 @@ export default function InstrumentariumModal({ isOpen, onClose }) {
         <div className="instrumentarium-head">
           <div>
             <h3 id="instrumentarium-title">Area strumentario</h3>
-            <p>Pad per le percussioni, xilofono o tastiera e metronomo. Suona liberamente, anche offline.</p>
+            <p>Pad per le percussioni, xilofono o tastiera e metronomo con frazione del tempo. Suona liberamente, anche offline.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Chiudi area strumentario"
             className="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700">
