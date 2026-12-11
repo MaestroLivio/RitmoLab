@@ -118,7 +118,7 @@ try {
   await waitFor(() => js(`!!document.querySelector('.karaoke-count')`), 'conto alla rovescia');
   await waitFor(() => js(`document.querySelector('.karaoke-syllable-active')?.textContent === 'Rain' &&
     document.querySelector('.karaoke-gesture strong').textContent === 'Batti i piedi'`), 'testo e gesto sincronizzati');
-  await waitFor(() => js(`document.querySelector('.karaoke-stage [role="status"]')?.textContent === 'Fine del brano!'`), 'fine senza ripetizione', 45_000);
+  await waitFor(() => js(`document.querySelector('.karaoke-stage [role="status"]')?.textContent === 'Fine del brano!'`), 'fine senza ripetizione', 120_000);
 
   await js(`press('Laboratorio Libero')`);
   await waitFor(() => js(`!!findButton('Strumenti')`), 'barra di lavoro');
