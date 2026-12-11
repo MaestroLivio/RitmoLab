@@ -142,4 +142,23 @@ export const REPERTOIRE = {
     [104, 'F'], [112, 'C'], [120, 'G7'], [128, 'F'], [132, 'C'], [136, 'F'], [144, 'C'],
     [152, 'G7'], [160, 'C'], [168, 'F'], [178, 'C'], [184, 'F'], [194, 'C'], [200, 'F'],
     [208, 'C'], [216, 'G7'], [224, 'F'], [228, 'C'], [232, 'F'], [240, 'C'], [248, 'G7'], [256, 'C']]),
+  jingle: song('Jingle Bells', 'Canto natalizio statunitense · James Lord Pierpont, 1857 · Versione in Do4–Sol4', ['eQ34DSTjsLQ', 'Canta il coro con le campanelle · Super Simple Songs'], '4/4', `
+    3:4:Jin- 3:4:gle 3:8:bells |
+    3:4:jin- 3:4:gle 3:8:bells |
+    3:4:jin- 5:4:gle 1:6:all 2:2:the |
+    3:16:way!
+    / 4:4:Oh, 4:4:what 4:4:fun 4:4:it |
+    4:2:is 3:2:to 3:4:ride 3:4:in 3:4:a |
+    3:4:one 2:4:horse 2:4:o- 3:4:pen |
+    2:8:sleigh, 5:8:hey! |
+    / 3:4:Jin- 3:4:gle 3:8:bells |
+    3:4:jin- 3:4:gle 3:8:bells |
+    3:4:jin- 5:4:gle 1:6:all 2:2:the |
+    3:16:way!
+    / 4:4:Oh, 4:4:what 4:4:fun 4:4:it |
+    4:2:is 3:2:to 3:4:ride 3:4:in 3:4:a |
+    5:4:one 5:4:horse 4:4:o- 2:4:pen |
+    1:16:sleigh.
+  `, [[0, 'C'], [64, 'F'], [80, 'C'], [96, 'G7'], [128, 'C'],
+    [192, 'F'], [208, 'C'], [224, 'G7'], [240, 'C']]),
 };

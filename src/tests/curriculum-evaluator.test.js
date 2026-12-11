@@ -6,6 +6,7 @@ import { REPERTOIRE } from '../data/repertoire.js';
 import { PERFORMANCES, PERFORMANCE_BREAKS } from '../data/performances.js';
 import { SONG_PIECES, buildSongFullScore, buildSongParts } from '../data/songPieces.js';
 import { levelArrangement } from '../data/repertoireLessons.js';
+import { LESSONS as COMPLETE_LESSONS, buildLessonParts as buildCompleteLessonParts } from '../data/completePieces.js';
 import { getMeter, toMidi } from '../engine/Transport.js';
 
 console.log('--- STARTING RITMOLAB SYSTEM INTEGRITY TESTS ---');
@@ -74,6 +75,45 @@ const wishVoiceFlat = wishFull.tracks.find(track => track.id === 'voce1').notes.
 assert.equal(wishVoiceFlat.accidental, -1, 'We Wish voce: il Si bemolle resta');
 const wishXiloFlatFull = wishFull.tracks.find(track => track.id === 'xilo').notes.find(note => note.step === 66);
 assert.equal(wishXiloFlatFull.pitch, 'LA', 'We Wish partitura xilofono: La al posto del Si bemolle');
+const wishVoicePart = buildSongParts('wish', SONG_PIECES.wish.lessons.find(lesson => lesson.id === 'wish-L1'))
+  .find(part => part.layerId === 'voce1');
+assert(wishVoicePart.targetNotes.every(note => note.lyric), 'We Wish voce: ogni nota porta la sua sillaba');
+const wishBodyPart = buildSongParts('wish', SONG_PIECES.wish.lessons.find(lesson => lesson.id === 'wish-L2'))
+  .find(part => part.layerId === 'corpoParole');
+assert(wishBodyPart.targetNotes.filter(note => note.sound === 'clap').every(note => note.lyric),
+  'We Wish corpo parole: ogni clap porta la sua sillaba');
+assert.deepEqual(
+  wishBodyPart.targetNotes.filter(note => note.sound === 'clap' && note.lyric !== '_').map(note => note.step),
+  wishVoicePart.targetNotes.filter(note => note.lyric && note.lyric !== '_').map(note => note.step),
+  'We Wish parole e voce: stesse posizioni sulla griglia',
+);
+assert.equal(REPERTOIRE.jingle.totalSteps, 16 * getMeter('4/4').barSteps, 'Jingle Bells: 16 battute');
+assert.equal(PERFORMANCES.jingle.verseCount, 2, 'Jingle Bells karaoke: due riprese del coro');
+assert.equal(PERFORMANCES.jingle.totalSteps, 2 * 16 * getMeter('4/4').barSteps, 'Jingle Bells karaoke: 32 battute');
+assert.equal(SONG_PIECES.jingle.lessons.length, 9, 'Jingle Bells: nove lezioni');
+assert.equal(REPERTOIRE.jingle.notes.filter(note => !note.isRest).every(note => note.lyric), true,
+  'Jingle Bells: ogni nota porta la sua sillaba');
+const twinkleVoicePart = buildCompleteLessonParts(COMPLETE_LESSONS.find(lesson => lesson.id === 'BC1'))
+  .find(part => part.layerId === 'voce1');
+assert(twinkleVoicePart.targetNotes.every(note => note.lyric), 'Twinkle voce: ogni nota porta la sua sillaba');
+const twinkleBodyPart = buildCompleteLessonParts(COMPLETE_LESSONS.find(lesson => lesson.id === 'BC2'))
+  .find(part => part.layerId === 'corpoParole');
+assert(twinkleBodyPart.targetNotes.filter(note => note.sound === 'clap').every(note => note.lyric),
+  'Twinkle corpo parole: ogni clap porta la sua sillaba');
+for (const [songId, piece] of Object.entries(SONG_PIECES)) {
+  const voiceLesson = piece.lessons.find(lesson => lesson.id === `${songId}-L1`);
+  const bodyLesson = piece.lessons.find(lesson => lesson.id === `${songId}-L2`);
+  const voicePart = buildSongParts(songId, voiceLesson).find(part => part.layerId === 'voce1');
+  const bodyPart = buildSongParts(songId, bodyLesson).find(part => part.layerId === 'corpoParole');
+  assert(voicePart.targetNotes.every(note => note.lyric), `${piece.song.title}: ogni nota della voce ha la sillaba`);
+  assert(bodyPart.targetNotes.filter(note => note.sound === 'clap').every(note => note.lyric),
+    `${piece.song.title}: ogni clap delle parole ha la sillaba`);
+  assert.deepEqual(
+    bodyPart.targetNotes.filter(note => note.sound === 'clap' && note.lyric !== '_').map(note => note.step),
+    voicePart.targetNotes.filter(note => note.lyric && note.lyric !== '_').map(note => note.step),
+    `${piece.song.title}: sillabe del corpo e della voce sulla stessa griglia`,
+  );
+}
 for (const level of ALL_LEVELS) {
   assert(level.song.youtubeUrl && level.dynamics.length >= 2, level.id);
   assert(level.dynamics.every((event, index) => event.step < level.totalSteps &&

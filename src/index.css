@@ -384,7 +384,7 @@
 .lesson-annotation-row { position: relative; inline-size: 100%; block-size: 1.25rem; overflow: hidden; }
 .lesson-annotation-spacer { block-size: 2.5rem; }
 .lesson-annotation-row > * {
-  position: absolute; top: 0; transform: translateX(-25%); white-space: nowrap; font-size: .75rem;
+  position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-size: .75rem;
 }
 .lesson-dynamic-row b { font-style: italic; color: #483184; }
 .lesson-lyric-row { color: #263356; }

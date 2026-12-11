@@ -105,6 +105,7 @@ export default function SongPieces() {
   const failed = useRef(false);
 
   const piece = songId ? SONG_PIECES[songId] : null;
+  const repeatsChorus = piece?.verses?.length > 1 && piece.verses[0] === piece.verses[1];
   const barSteps = piece ? getMeter(piece.song.timeSignature).barSteps : 16;
   const lesson = lessonId && piece ? piece.lessons.find(item => item.id === lessonId) || null : null;
   const fullScore = useMemo(() => (songId ? buildSongFullScore(songId) : null), [songId]);
@@ -347,8 +348,10 @@ export default function SongPieces() {
                     <section className="pieces-lesson-verse" key={verse.number} aria-labelledby={`lesson-verse-title-${verse.number}`}>
                       <h3 id={`lesson-verse-title-${verse.number}`}>
                         <Music2 size={15} aria-hidden="true" />
-                        {verse.number === 1 ? 'Prima strofa' : 'Seconda strofa'}
-                        {verse.number === 2 && lesson.verses.length > 1 ? ' · da leggere' : ''}
+                        {repeatsChorus
+                          ? (verse.number === 1 ? 'Coro' : 'Ripresa del coro')
+                          : (verse.number === 1 ? 'Prima strofa' : 'Seconda strofa')}
+                        {!repeatsChorus && verse.number === 2 && lesson.verses.length > 1 ? ' · da leggere' : ''}
                       </h3>
                       <p>{verse.text}</p>
                       {verse.source && <small>Fonte: {verse.source}</small>}
@@ -533,7 +536,9 @@ export default function SongPieces() {
           <h1 id="song-title">{piece.song.title}</h1>
           <p className="pieces-summary">
             La partitura completa del canto, con la melodia, gli accordi, il corpo e lo strumentario.
-            Nove lezioni portano la classe dall’ascolto all’esecuzione integrale, con l’armonia e le strofe.
+            {repeatsChorus
+              ? 'Nove lezioni portano la classe dall’ascolto all’esecuzione integrale, con l’armonia e il coro.'
+              : 'Nove lezioni portano la classe dall’ascolto all’esecuzione integrale, con l’armonia e le strofe.'}
           </p>
         </div>
         <dl className="pieces-facts">
@@ -685,11 +690,11 @@ export default function SongPieces() {
 
           {piece.verses?.length > 0 && (
             <section className="pieces-verses" aria-labelledby="song-verses">
-              <h2 id="song-verses">Le strofe</h2>
+              <h2 id="song-verses">{repeatsChorus ? 'Il coro' : 'Le strofe'}</h2>
               <ol>
                 {piece.verses.map((verse, index) => (
                   <li key={index}>
-                    <strong>Strofa {index + 1}</strong>
+                    <strong>{repeatsChorus ? (index === 0 ? 'Coro' : 'Ripresa del coro') : `Strofa ${index + 1}`}</strong>
                     <p>{verse}</p>
                     {piece.verseSources?.[index] && <small>Fonte: {piece.verseSources[index]}</small>}
                   </li>

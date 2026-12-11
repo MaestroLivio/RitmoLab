@@ -10,7 +10,7 @@ import { practicePitch } from './completePieces.js';
 // e nove lezioni: ascolto, parole, ostinato, xilofono, armonia, strofe,
 // ritmo e concerto finale.
 
-export const SONG_ORDER = ['rain', 'hot', 'fra', 'row', 'cai', 'bahia', 'epo', 'hei', 'peixe', 'wish'];
+export const SONG_ORDER = ['rain', 'hot', 'fra', 'row', 'cai', 'bahia', 'epo', 'hei', 'peixe', 'wish', 'jingle'];
 
 const SONG_INFO = {
   rain: { italian: 'Pioggia, pioggia, vattene', bpm: 84, minutes: 40, ...SONG_VERSES.rain },
@@ -23,6 +23,7 @@ const SONG_INFO = {
   hei: { italian: 'Hei tama tū tama', bpm: 84, minutes: 45, ...SONG_VERSES.hei },
   peixe: { italian: 'Pesce vivo', bpm: 92, minutes: 50, ...SONG_VERSES.peixe },
   wish: { italian: 'Ti auguriamo un buon Natale', bpm: 88, minutes: 45, ...SONG_VERSES.wish },
+  jingle: { italian: 'Jingle Bells', bpm: 108, minutes: 45, ...SONG_VERSES.jingle },
 };
 
 const PART_META = {
@@ -88,6 +89,7 @@ function melodyTrack(song) {
 function wordsTrack(song) {
   const notes = song.notes.filter(note => !note.isRest).map((note, index) => ({
     id: `parole-${index}`, step: note.step, duration: 2, sound: 'clap', rowId: 'clap', velocity: 60,
+    lyric: note.lyric,
   }));
   const { barSteps } = meter(song);
   for (let step = 0; step < song.totalSteps; step += barSteps) {
@@ -210,9 +212,11 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
     };
     if (meta.section === 'melody') {
       const pitch = practicePitch(note.pitch);
-      return { ...base, pitch, rowId: pitch, accidental: note.accidental || 0 };
+      return { ...base, pitch, rowId: pitch, accidental: note.accidental || 0,
+        ...(layerId === 'voce1' && note.lyric ? { lyric: note.lyric } : {}) };
     }
-    return { ...base, sound: note.sound, rowId: note.sound };
+    return { ...base, sound: note.sound, rowId: note.sound,
+      ...(layerId === 'corpoParole' && note.lyric ? { lyric: note.lyric } : {}) };
   });
   const chords = meta.section === 'melody'
     ? (score.chords || []).filter(chord => chord.step >= offset && chord.step < offset + totalSteps)
@@ -280,6 +284,7 @@ function lessonText(songId, stage, song) {
   const firstNotes = song.notes.filter(note => !note.isRest).slice(0, 8)
     .map(note => note.pitch.replace('_HIGH', '²').toLowerCase().replace(/^./, c => c.toUpperCase()))
     .join(' ');
+  const repeatsChorus = info.verses?.length > 1 && info.verses[0] === info.verses[1];
   const templates = {
     L1: {
       goal: `Ascoltare ${title} per intero e riconoscere la forma: ${bars} battute e le frasi che tornano.`,
@@ -344,11 +349,15 @@ function lessonText(songId, stage, song) {
       ],
     },
     L6: {
-      goal: `Cantare la prima strofa di ${title} con testo e corpo. La seconda strofa ha lo stesso ritmo e un testo nuovo.`,
+      goal: repeatsChorus
+        ? `Cantare il coro di ${title} con testo e corpo. La seconda strofa ripete il coro: serve a consolidare il testo e il finale.`
+        : `Cantare la prima strofa di ${title} con testo e corpo. La seconda strofa ha lo stesso ritmo e un testo nuovo.`,
       steps: [
         { title: 'La prima strofa', minutes: 10, detail: 'Leggi la strofa qui sotto, una frase per volta. Poi canta il testo sulla melodia.' },
         { title: 'Testo e piedi', minutes: 12, detail: 'Le parole vanno con il clap; i piedi tengono la pulsazione.' },
-        { title: 'Le due strofe', minutes: 12, detail: 'Leggi anche la seconda strofa e confrontala con la prima: cambia il testo, resta la melodia. La seconda strofa si canta nella lezione 7.' },
+        { title: 'Le due strofe', minutes: 12, detail: repeatsChorus
+          ? 'Leggi anche la seconda strofa: ripete lo stesso testo. Il testo resta uguale, la melodia resta uguale.'
+          : 'Leggi anche la seconda strofa e confrontala con la prima: cambia il testo, resta la melodia. La seconda strofa si canta nella lezione 7.' },
         { title: 'Prova di strofa', minutes: 11, detail: 'Canta la prima strofa due volte, senza fermarti. Chi sbaglia rientra al battito dei piedi.' },
       ],
       groups: [
@@ -357,12 +366,20 @@ function lessonText(songId, stage, song) {
       ],
     },
     L7: {
-      goal: `Cantare la seconda strofa di ${title}: il testo cambia, la melodia resta. La variazione strumentale accompagna il canto.`,
+      goal: repeatsChorus
+        ? `Cantare il coro di ${title} una seconda volta: la ripresa consolida il testo e il finale. La variazione strumentale accompagna il canto.`
+        : `Cantare la seconda strofa di ${title}: il testo cambia, la melodia resta. La variazione strumentale accompagna il canto.`,
       steps: [
-        { title: 'La seconda strofa', minutes: 10, detail: 'Leggi la strofa qui sotto. Dilla, poi cantala sulla stessa melodia della prima.' },
+        { title: 'La seconda strofa', minutes: 10, detail: repeatsChorus
+          ? 'Rileggi il coro qui sotto. Poi cantalo una seconda volta sulla stessa melodia.'
+          : 'Leggi la strofa qui sotto. Dilla, poi cantala sulla stessa melodia della prima.' },
         { title: 'Xilofono e strumentario', minutes: 12, detail: 'Xilofono sulla melodia, strumentario sul ritmo. La voce ascolta.' },
-        { title: 'Entra la voce', minutes: 12, detail: 'La voce canta il nuovo testo sopra la base strumentale.' },
-        { title: 'Le due strofe di fila', minutes: 11, detail: 'Canta la prima e la seconda strofa senza fermarti. Il testo cambia, il tempo resta.' },
+        { title: 'Entra la voce', minutes: 12, detail: repeatsChorus
+          ? 'La voce canta di nuovo il coro sopra la base strumentale.'
+          : 'La voce canta il nuovo testo sopra la base strumentale.' },
+        { title: 'Le due strofe di fila', minutes: 11, detail: repeatsChorus
+          ? 'Canta il coro due volte senza fermarti. Il testo resta uguale, il tempo resta.'
+          : 'Canta la prima e la seconda strofa senza fermarti. Il testo cambia, il tempo resta.' },
       ],
       groups: [
         { name: 'Xilofono', who: '1–2 allievi', task: 'Melodia della seconda strofa.' },
@@ -405,14 +422,15 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
   const song = REPERTOIRE[songId];
   const info = SONG_INFO[songId];
   const bars = Math.ceil(song.totalSteps / meter(song).barSteps);
+  const repeatsChorus = info.verses?.length > 1 && info.verses[0] === info.verses[1];
   const stages = [
     { id: 'L1', phase: 'Fondamenta', title: 'Ascolto e forma', focus: 'Riconoscere il brano', minutes: 40, layers: ['voce1'] },
     { id: 'L2', phase: 'Fondamenta', title: 'Le parole in ritmo', focus: 'Testo e pulsazione', minutes: 45, layers: ['voce1', 'corpoParole'] },
     { id: 'L3', phase: 'Strumenti', title: 'Il corpo in ostinato', focus: 'Ostinato 1-2-3-4', minutes: 45, layers: ['voce1', 'corpoOstinato'] },
     { id: 'L4', phase: 'Strumenti', title: 'La melodia allo xilofono', focus: 'Melodia alle bacchette', minutes: 45, layers: ['xilo'] },
     { id: 'L5', phase: 'Voci', title: 'La seconda voce', focus: 'Armonia sotto la melodia', minutes: 45, layers: ['voce1', 'voce2'] },
-    { id: 'L6', phase: 'Voci', title: 'Prima strofa', focus: 'Testo, corpo e pulsazione', minutes: 45, layers: ['voce1', 'corpoParole', 'corpoOstinato'], verseIndexes: [0, 1] },
-    { id: 'L7', phase: 'Montaggio', title: 'Seconda strofa', focus: 'Nuovo testo e variazione', minutes: 45, layers: ['voce1', 'xilo', 'orff'], verseIndexes: [1] },
+    { id: 'L6', phase: 'Voci', title: repeatsChorus ? 'Il coro' : 'Prima strofa', focus: 'Testo, corpo e pulsazione', minutes: 45, layers: ['voce1', 'corpoParole', 'corpoOstinato'], verseIndexes: [0, 1] },
+    { id: 'L7', phase: 'Montaggio', title: repeatsChorus ? 'Ripresa del coro' : 'Seconda strofa', focus: repeatsChorus ? 'Il coro una seconda volta' : 'Nuovo testo e variazione', minutes: 45, layers: ['voce1', 'xilo', 'orff'], verseIndexes: [1] },
     { id: 'L8', phase: 'Montaggio', title: 'Ritmo e armonia', focus: 'Armonia e ostinato', minutes: 45, layers: ['voce2', 'corpoOstinato', 'orff'] },
     { id: 'L9', phase: 'Concerto', title: 'Tutti insieme', focus: 'Il brano completo', minutes: info.minutes, layers: null },
   ];

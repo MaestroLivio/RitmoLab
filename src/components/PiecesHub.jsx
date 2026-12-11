@@ -3,7 +3,7 @@ import { ListMusic } from 'lucide-react';
 import CompletePieces from './CompletePieces';
 import SongPieces from './SongPieces';
 
-// La sezione "Brani completi" riunisce il percorso di Twinkle e i nove canti
+// La sezione "Brani completi" riunisce il percorso di Twinkle e gli altri canti
 // con partitura e nove lezioni.
 export default function PiecesHub() {
   const [view, setView] = useState('twinkle');
@@ -30,7 +30,7 @@ export default function PiecesHub() {
             className={view === 'others' ? 'is-active' : ''}
             onClick={() => setView('others')}
           >
-            Gli altri 10 canti · 9 lezioni
+            Gli altri 11 canti · 9 lezioni
           </button>
         </div>
       </div>

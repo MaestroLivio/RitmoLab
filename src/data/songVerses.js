@@ -83,4 +83,12 @@ export const SONG_VERSES = {
     ],
     verseNote: 'Le quattro strofe sono quelle tradizionali del canto natalizio inglese; la partitura usa la prima strofa.',
   },
+  jingle: {
+    verses: [
+      'Jingle bells, jingle bells, jingle all the way!\nOh, what fun it is to ride in a one-horse open sleigh, hey!\nJingle bells, jingle bells, jingle all the way!\nOh, what fun it is to ride in a one-horse open sleigh.',
+      'Jingle bells, jingle bells, jingle all the way!\nOh, what fun it is to ride in a one-horse open sleigh, hey!\nJingle bells, jingle bells, jingle all the way!\nOh, what fun it is to ride in a one-horse open sleigh.',
+    ],
+    verseSources: ['Coro tradizionale (James Lord Pierpont, 1857)', 'Ripresa del coro'],
+    verseNote: 'Il brano è il coro di Jingle Bells. La seconda strofa ripete lo stesso testo: si canta il coro due volte, con il finale che chiude su Do.',
+  },
 };

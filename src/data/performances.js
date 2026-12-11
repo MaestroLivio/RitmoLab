@@ -7,7 +7,7 @@ import { getMeter, toMidi } from '../engine/Transport.js';
 // distribuiscono le parole della strofa sulla stessa melodia.
 const tempos = {
   twinkle: 88, rain: 80, hot: 88, fra: 92, row: 108,
-  cai: 92, bahia: 96, epo: 100, hei: 88, peixe: 94, wish: 88,
+  cai: 92, bahia: 96, epo: 100, hei: 88, peixe: 94, wish: 88, jingle: 108,
 };
 
 export const PERFORMANCE_BREAKS = {
@@ -115,5 +115,6 @@ export const PERFORMANCES = Object.fromEntries(Object.entries(REPERTOIRE).map(([
     id, song, bpm: tempos[id], timeSignature: song.timeSignature, barSteps, pulseSteps,
     totalSteps, notes, chords, lines, karaokeWords, verseMarks, body,
     verseCount: verses.length,
+    repeatChorus: verses.length > 1 && verses[0] === verses[1],
   }];
 }));

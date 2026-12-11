@@ -2,6 +2,13 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.9.3
+
+- Nuovo canto **Jingle Bells** nella biblioteca dei **Brani completi**: coro di sedici battute in 4/4 a 108 BPM, nella versione didattica Do4–Sol4, con accordi, seconda voce, corpo e strumentario Orff. La biblioteca arriva a undici canti.
+- *Jingle Bells* ha le nove lezioni del percorso comune. Il brano è il coro ripetuto due volte, quindi le lezioni 6 e 7 si chiamano «Il coro» e «Ripresa del coro».
+- Il **karaoke** canta *Jingle Bells* con due riprese del coro e mostra le etichette «Coro» e «Ripresa del coro».
+- Il testo delle strofe resta allineato alle note anche nelle battute che cambiano pagina.
+
 ## RitmoLab 1.9.2
 
 - *We Wish You a Merry Christmas* è ora in **3/4**, con la nota iniziale in levare, nove battute per strofa e i valori ritmici corretti: quarti, ottavi, una minima e pausa finale. Il Si bemolle resta nella melodia cantata.

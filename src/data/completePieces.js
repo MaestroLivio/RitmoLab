@@ -46,6 +46,7 @@ function melodicNotes(material, instrument, velocity) {
     step: note.step,
     duration: note.duration,
     pitch: note.pitch,
+    lyric: note.lyric,
     instrument,
     velocity,
   }));
@@ -56,6 +57,7 @@ function melodicNotes(material, instrument, velocity) {
 function bodyWordRhythm() {
   const notes = MELODY.filter(note => !note.isRest).map((note, index) => ({
     id: `parole-clap-${index}`, step: note.step, duration: 2, sound: 'clap', velocity: 60,
+    lyric: note.lyric,
   }));
   for (let bar = 0; bar < SONG_BARS; bar++) {
     notes.push({ id: `parole-piedi-${bar}`, step: bar * BAR, duration: 2, sound: 'feet', velocity: 70 });
@@ -799,8 +801,10 @@ function buildPart(layerId, rawNotes, lesson, score) {
       duration: Math.max(1, Math.min(note.duration, totalSteps - step)),
       velocity: note.velocity,
       ...(meta.section === 'melody'
-        ? { pitch: practicePitch(note.pitch), rowId: practicePitch(note.pitch) }
-        : { sound: note.sound, rowId: note.sound }),
+        ? { pitch: practicePitch(note.pitch), rowId: practicePitch(note.pitch),
+          ...(layerId === 'voce1' && note.lyric ? { lyric: note.lyric } : {}) }
+        : { sound: note.sound, rowId: note.sound,
+          ...(layerId === 'corpoParole' && note.lyric ? { lyric: note.lyric } : {}) }),
     };
   });
   const allowedPitches = meta.section === 'melody'

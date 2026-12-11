@@ -14,7 +14,7 @@ const PX_PER_STEP = 32;
 export default function KaraokePerformance({ songId, onSongChange }) {
   const performance = PERFORMANCES[songId];
   const { song, bpm, timeSignature, barSteps, pulseSteps, totalSteps, notes, chords,
-    karaokeWords, verseMarks, body } = performance;
+    karaokeWords, verseMarks, body, repeatChorus } = performance;
   const [guide, setGuide] = useState(true);
   const [bodyAudio, setBodyAudio] = useState(true);
   const [phase, setPhase] = useState('ready');
@@ -115,7 +115,7 @@ export default function KaraokePerformance({ songId, onSongChange }) {
           <div className="karaoke-track" style={trackStyle}>
             {verseMarks.map(mark => (
               <span className="karaoke-verse-mark" style={{ left: mark.step * PX_PER_STEP }} key={mark.number}>
-                Strofa {mark.number}
+                {repeatChorus ? (mark.number === 1 ? 'Coro' : 'Ripresa del coro') : `Strofa ${mark.number}`}
               </span>
             ))}
             {karaokeWords.map(word => (

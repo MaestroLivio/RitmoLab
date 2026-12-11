@@ -51,7 +51,7 @@ export function ScorePreview({ title, score, position, playing, rows = PENTAGRAM
   const steps = continuous ? score.totalSteps : Math.min(barSteps, score.totalSteps - start);
   const indent = treble ? 62 : 12;
   const rowHeight = treble ? 13 : 24;
-  const stepWidth = continuous ? 19 : Math.max(10, Math.min(22, (width - indent - 4) / barSteps));
+  const stepWidth = continuous ? 24 : Math.max(10, Math.min(24, (width - indent - 4) / barSteps));
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
