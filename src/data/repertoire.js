@@ -3,6 +3,7 @@ const midi = [60, 62, 64, 65, 67, 69, 71, 72];
 const harmony = { C: [60, 64, 67], F: [60, 65, 69], G7: [62, 65, 67, 71], G: [62, 67, 71], Dm: [62, 65, 69] };
 
 // Degree (0 = rest), sixteenths, syllable, optional reference pitch.
+// A suffix on the degree adds an accidental: 7b = Si bemolle, 4# = Fa diesis.
 // | marks a bar, / a new karaoke line, ~ continues the previous note.
 function song(title, origin, [video, videoGuide], timeSignature, score, chordChanges) {
   let step = 0;
@@ -14,13 +15,16 @@ function song(title, origin, [video, videoGuide], timeSignature, score, chordCha
       phraseStarts.push(step);
       continue;
     }
-    const [degree, length, lyric, referencePitch] = token.split(':');
+    const [degreeToken, length, lyric, referencePitch] = token.split(':');
     const duration = Number(length);
-    const pitch = pitches[Number(degree) - 1];
+    const accidental = degreeToken.endsWith('b') ? -1 : degreeToken.endsWith('#') ? 1 : 0;
+    const degree = Number(degreeToken.replace(/[b#]$/, ''));
+    const pitch = pitches[degree - 1];
     if (lyric === '~') notes.at(-1).duration += duration;
     else notes.push({
       id: `melody-${notes.length}`, step, duration, pitch, rowId: pitch || 'SI',
-      midi: midi[Number(degree) - 1], isRest: !pitch, lyric, referencePitch,
+      midi: pitch ? midi[degree - 1] + accidental : undefined,
+      accidental, isRest: !pitch, lyric, referencePitch,
       velocity: step % 4 === 0 ? 82 : 73,
     });
     step += duration;
@@ -102,12 +106,20 @@ export const REPERTOIRE = {
     / 1:4:Hei:B3 1:3:ta-:B3 1:1:ma:B3 1:4:tū:B3 1:3:ta-:B3 1:1:ma:B3 |
     1:4:Hei 1:3:ta- 1:1:ma 1:4:tū 1:2:ta- 1:2:ma | 1:4:~
   `, [[0, 'C']]),
-  wish: song('We Wish You a Merry Christmas', 'Canto natalizio inglese · Traditional', ['hNkvV4PR-q0', 'Canta gli auguri con le azioni · Super Simple Songs'], '4/4', `
-    1:2:We 4:2:wish 4:2:you 5:2:a | 4:2:mer- 3:2:ry 2:2:Christ- 2:2:mas |
-    2:2:We 5:2:wish 5:2:you 6:2:a | 5:2:mer- 4:2:ry 3:2:Christ- 1:2:mas |
-    1:2:We 6:2:wish 6:2:you 7:2:a | 6:2:mer- 5:2:ry 4:2:Christ- 2:2:mas |
-    1:2:and 1:2:a 2:2:hap- 5:2:py | 3:4:New 4:4:Year!
-  `, [[0, 'C'], [16, 'G7'], [32, 'C'], [48, 'G7'], [56, 'C']]),
+  wish: song('We Wish You a Merry Christmas', 'Canto natalizio inglese · Traditional', ['hNkvV4PR-q0', 'Canta gli auguri con le azioni · Super Simple Songs'], '3/4', `
+    0:4 0:4 1:4:We |
+    4:4:wish 4:2:you 5:2:a 4:2:mer- 3:2:ry |
+    2:4:Christ- 2:4:mas |
+    / 2:4:We |
+    5:4:wish 5:2:you 6:2:a 5:2:mer- 4:2:ry |
+    3:4:Christ- 1:4:mas |
+    / 1:4:We |
+    6:4:wish 6:2:you 7b:2:a 6:2:mer- 5:2:ry |
+    4:4:Christ- 2:4:mas |
+    / 1:2:and 1:2:a |
+    2:4:hap- 5:4:py 3:4:New |
+    4:8:Year! 0:4
+  `, [[0, 'C'], [24, 'G7'], [36, 'C'], [48, 'G7'], [60, 'C'], [72, 'G7'], [84, 'C'], [96, 'C']]),
   peixe: song('Peixe Vivo', 'Cantiga popolare brasiliana · Portoghese', ['a6rT0x4ZSj4', 'Segui il ritorno della melodia · Palavra Cantada'], '2/4', `
     0:4 3:2:Co- 5:2:mo | 5:2:po- 4:2:de 4:2:o 6:2:pei- | 6:2:xe 5:2:vi- 3:2:vo 5:2:vi- |
     5:2:ver 4:2:fo- 2:2:ra 4:2:da | 4:2:á- 3:2:gua 3:2:fri- 5:2:a |

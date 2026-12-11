@@ -102,7 +102,9 @@ export function ScorePreview({ title, score, position, playing, rows = PENTAGRAM
              const color = !note.isRest && colorNoteheads ? noteColor(note.pitch, palette) : undefined;
              return <span key={note.id} style={{ left: indent + (visibleStart - start) * stepWidth,
                borderInlineStart: color ? `4px solid ${color}` : undefined,
-              width: Math.max(10, (visibleEnd - visibleStart) * stepWidth - 2) }}>{note.isRest ? 'Pausa' : note.pitch.replace('_HIGH', '↑')}</span>;
+              width: Math.max(10, (visibleEnd - visibleStart) * stepWidth - 2) }}>
+              {note.isRest ? 'Pausa' : `${note.pitch.replace('_HIGH', '↑')}${note.accidental === 1 ? '♯' : note.accidental === -1 ? '♭' : ''}`}
+            </span>;
           })}
         </div>}
         <LessonAnnotations text lyrics={score.notes} start={start} steps={steps} stepWidth={stepWidth} indent={indent} />

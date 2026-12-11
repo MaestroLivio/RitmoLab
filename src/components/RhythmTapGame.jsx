@@ -459,7 +459,7 @@ export default function RhythmTapGame({
   const melodyInstrument = <MelodyInstrument surface={surface} activeNotes={activePitchKeys}
     palette={palette} pressed={activePressedPitch} onPlay={handlePitchTap} />;
   const rhythmPads = <RhythmPads sounds={visibleSounds} pressed={activePressedPitch} onPlay={handlePitchTap} />;
-  const accidentals = surface === 'xylophone' && level.targetNotes?.some(note => note.accidental) &&
+  const accidentals = isMelodic && level.targetNotes?.some(note => note.accidental) &&
     <div className="lesson-accidentals" role="group" aria-label="Alterazioni dello strumento">
       {[[0, '♮ Naturale'], [1, '♯ Diesis'], [-1, '♭ Bemolle']].map(([value, label]) =>
         <button type="button" key={value} className="editor-icon" aria-pressed={accidental === value}

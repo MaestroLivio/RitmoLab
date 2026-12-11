@@ -7,7 +7,7 @@ import { getMeter, toMidi } from '../engine/Transport.js';
 // distribuiscono le parole della strofa sulla stessa melodia.
 const tempos = {
   twinkle: 88, rain: 80, hot: 88, fra: 92, row: 108,
-  cai: 92, bahia: 96, epo: 100, hei: 88, peixe: 94,
+  cai: 92, bahia: 96, epo: 100, hei: 88, peixe: 94, wish: 88,
 };
 
 export const PERFORMANCE_BREAKS = {
@@ -62,7 +62,9 @@ function textLines(text, offset, length, verseNumber) {
 export const PERFORMANCES = Object.fromEntries(Object.entries(REPERTOIRE).map(([id, song]) => {
   const verses = SONG_VERSES[id]?.verses || [null];
   const { barSteps, pulseSteps, pulses } = getMeter(song.timeSignature);
-  const gestures = pulses === 4 ? ['feet', 'thighs', 'clap', 'thighs'] : ['feet', 'clap'];
+  const gestures = pulses === 4
+    ? ['feet', 'thighs', 'clap', 'thighs']
+    : pulses === 3 ? ['feet', 'clap', 'feet'] : ['feet', 'clap'];
   const totalSteps = song.totalSteps * verses.length;
   const notes = [];
   const chords = [];
@@ -81,7 +83,9 @@ export const PERFORMANCES = Object.fromEntries(Object.entries(REPERTOIRE).map(([
       step: note.step + offset,
       verse: verseNumber,
       pitch: note.referencePitch || note.pitch,
-      midi: note.referencePitch ? toMidi(note.referencePitch) : note.midi,
+      midi: note.isRest ? undefined : note.referencePitch
+        ? toMidi(note.referencePitch)
+        : toMidi(note.pitch, note.accidental || 0),
     }));
     notes.push(...melody);
     const verseLines = verseIndex === 0

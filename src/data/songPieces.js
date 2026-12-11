@@ -135,7 +135,7 @@ function orffTrack(song) {
 // Armonia: una terza sotto ogni nota della melodia. Per le note basse la
 // terza sale di un'ottava, così la seconda voce resta in Do4–Do5.
 const THIRD_BELOW = {
-  60: 64, 62: 65, 64: 60, 65: 62, 67: 64, 69: 65, 71: 67, 72: 69, 74: 71, 76: 72,
+  60: 64, 62: 65, 64: 60, 65: 62, 67: 64, 69: 65, 70: 67, 71: 67, 72: 69, 74: 71, 76: 72,
 };
 const PITCH_BY_MIDI = {
   60: 'DO', 62: 'RE', 64: 'MI', 65: 'FA', 67: 'SOL', 69: 'LA', 71: 'SI', 72: 'DO_HIGH',
@@ -151,11 +151,20 @@ function harmonyTrack(song) {
   }));
 }
 
-function tracksOf(song) {
+function xiloTrack(song, songId) {
+  return melodyTrack(song).map(note => {
+    const adapted = songId === 'wish' && note.accidental === -1
+      ? { ...note, pitch: 'LA', rowId: 'LA', midi: 69, accidental: 0 }
+      : note;
+    return { ...adapted, instrument: 'xylophone', velocity: 72 };
+  });
+}
+
+function tracksOf(song, songId) {
   return [
     { id: 'voce1', layerId: 'voce1', notes: melodyTrack(song) },
     { id: 'voce2', layerId: 'voce2', notes: harmonyTrack(song) },
-    { id: 'xilo', layerId: 'xilo', notes: melodyTrack(song).map(note => ({ ...note, instrument: 'xylophone', velocity: 72 })) },
+    { id: 'xilo', layerId: 'xilo', notes: xiloTrack(song, songId) },
     { id: 'corpoParole', layerId: 'corpoParole', notes: wordsTrack(song) },
     { id: 'corpoOstinato', layerId: 'corpoOstinato', notes: ostinatoTrack(song) },
     { id: 'orff', layerId: 'orff', notes: orffTrack(song) },
@@ -172,7 +181,7 @@ export function buildSongScore(songId, layers = null) {
     timeSignature: song.timeSignature,
     bpm: SONG_INFO[songId].bpm,
     totalSteps: song.totalSteps,
-    tracks: tracksOf(song).filter(track => !wanted || wanted.has(track.layerId)),
+    tracks: tracksOf(song, songId).filter(track => !wanted || wanted.has(track.layerId)),
     chords: song.chords,
     spans: [{ id: songId, title: song.title, first: 0, last: song.totalSteps }],
   };
@@ -199,9 +208,11 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
       duration: Math.max(1, Math.min(note.duration, totalSteps - step)),
       velocity: note.velocity,
     };
-    return meta.section === 'melody'
-      ? { ...base, pitch: practicePitch(note.pitch), rowId: practicePitch(note.pitch) }
-      : { ...base, sound: note.sound, rowId: note.sound };
+    if (meta.section === 'melody') {
+      const pitch = practicePitch(note.pitch);
+      return { ...base, pitch, rowId: pitch, accidental: note.accidental || 0 };
+    }
+    return { ...base, sound: note.sound, rowId: note.sound };
   });
   const chords = meta.section === 'melody'
     ? (score.chords || []).filter(chord => chord.step >= offset && chord.step < offset + totalSteps)

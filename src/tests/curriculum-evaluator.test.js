@@ -4,6 +4,7 @@ import { RhythmEvaluator } from '../engine/RhythmEvaluator.js';
 import { LevelManager } from '../engine/LevelManager.js';
 import { REPERTOIRE } from '../data/repertoire.js';
 import { PERFORMANCES, PERFORMANCE_BREAKS } from '../data/performances.js';
+import { SONG_PIECES, buildSongFullScore, buildSongParts } from '../data/songPieces.js';
 import { levelArrangement } from '../data/repertoireLessons.js';
 import { getMeter, toMidi } from '../engine/Transport.js';
 
@@ -31,8 +32,48 @@ const range = [60, 62, 64, 65, 67, 69, 71, 72];
 for (const [id, score] of Object.entries(REPERTOIRE)) {
   assert.equal(score.totalSteps % getMeter(score.timeSignature).barSteps, id === 'hei' ? 4 : 0, score.title);
   assert(score.chords[0].step === 0 && score.chords.at(-1).step < score.totalSteps, score.title);
-  assert(score.notes.every(note => note.isRest || range.includes(note.midi) && note.lyric), score.title);
+  assert(score.notes.every(note => note.isRest || (
+    toMidi(note.pitch, note.accidental || 0) >= 60 &&
+    toMidi(note.pitch, note.accidental || 0) <= 72 &&
+    note.lyric
+  )), score.title);
 }
+const wishBarSteps = getMeter('3/4').barSteps;
+assert.equal(REPERTOIRE.wish.timeSignature, '3/4', 'We Wish: tempo 3/4');
+assert.equal(wishBarSteps, 12, 'We Wish: 12 sedicesimi per battuta');
+assert.equal(REPERTOIRE.wish.totalSteps, 9 * wishBarSteps, 'We Wish: 9 battute');
+assert.equal(REPERTOIRE.wish.notes.find(note => !note.isRest).step, 8, 'We Wish: la prima nota è in levare');
+assert.equal(PERFORMANCES.wish.timeSignature, '3/4', 'We Wish karaoke: tempo 3/4');
+assert.equal(PERFORMANCES.wish.barSteps, 12, 'We Wish karaoke: 12 sedicesimi per battuta');
+assert.equal(PERFORMANCES.wish.verseCount, 4, 'We Wish: quattro strofe');
+assert.equal(PERFORMANCES.wish.totalSteps, 4 * 9 * wishBarSteps, 'We Wish karaoke: 36 battute');
+assert.equal(PERFORMANCES.wish.notes.find(note => note.verse === 1 && !note.isRest).step, 8,
+  'We Wish karaoke: la prima nota è in levare');
+const wishSiFlat = REPERTOIRE.wish.notes.find(note => note.step === 66);
+assert.equal(wishSiFlat.accidental, -1, 'We Wish: il Si della terza frase è bemolle');
+assert.equal(toMidi(wishSiFlat.pitch, wishSiFlat.accidental), 70, 'We Wish: il Si bemolle resta in Do4–Do5');
+const wishNote = step => REPERTOIRE.wish.notes.find(note => note.step === step && !note.isRest);
+assert.equal(wishNote(8).duration, 4, 'We Wish: We in levare è un quarto');
+assert.equal(wishNote(12).duration, 4, 'We Wish: wish è un quarto');
+assert.equal(wishNote(16).duration, 2, 'We Wish: you è un ottavo');
+assert.equal(wishNote(24).duration, 4, 'We Wish: Christ è un quarto');
+assert.equal(wishNote(28).duration, 4, 'We Wish: mas è un quarto');
+assert.equal(wishNote(32).duration, 4, 'We Wish: il We della frase 2 è un quarto in levare');
+assert.equal(wishNote(80).duration, 2, 'We Wish: and è un ottavo');
+assert.equal(wishNote(84).duration, 4, 'We Wish: hap- è un quarto');
+assert.equal(wishNote(96).duration, 8, 'We Wish: Year è una minima');
+assert.equal(REPERTOIRE.wish.notes.at(-1).isRest, true, 'We Wish: la battuta finale chiude con una pausa di un quarto');
+const wishXiloPart = buildSongParts('wish', SONG_PIECES.wish.lessons.find(lesson => lesson.id === 'wish-L4'))
+  .find(part => part.layerId === 'xilo');
+assert.equal(wishXiloPart.bars, 9, 'We Wish xilofono: 9 battute');
+const wishXiloFlat = wishXiloPart.targetNotes.find(note => note.step === 66);
+assert.equal(wishXiloFlat.pitch, 'LA', 'We Wish xilofono: il Si bemolle diventa La');
+assert.equal(wishXiloFlat.accidental, 0, 'We Wish xilofono: nessuna alterazione');
+const wishFull = buildSongFullScore('wish');
+const wishVoiceFlat = wishFull.tracks.find(track => track.id === 'voce1').notes.find(note => note.step === 66);
+assert.equal(wishVoiceFlat.accidental, -1, 'We Wish voce: il Si bemolle resta');
+const wishXiloFlatFull = wishFull.tracks.find(track => track.id === 'xilo').notes.find(note => note.step === 66);
+assert.equal(wishXiloFlatFull.pitch, 'LA', 'We Wish partitura xilofono: La al posto del Si bemolle');
 for (const level of ALL_LEVELS) {
   assert(level.song.youtubeUrl && level.dynamics.length >= 2, level.id);
   assert(level.dynamics.every((event, index) => event.step < level.totalSteps &&
@@ -65,6 +106,7 @@ for (const performance of Object.values(PERFORMANCES)) {
     song.title,
   );
   assert(body.length && body.every(note => note.step % pulseSteps === 0 && note.step < totalSteps), song.title);
+  assert(body.every(note => ['feet', 'thighs', 'clap'].includes(note.sound)), `${song.title}: gesti del corpo validi`);
 }
 assert.equal(PERFORMANCES.bahia.totalSteps, 2 * REPERTOIRE.bahia.totalSteps);
 assert.equal(PERFORMANCES.cai.lines[0].words[0][0].step, 6, 'Levare');
