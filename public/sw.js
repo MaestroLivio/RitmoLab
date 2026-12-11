@@ -1,7 +1,7 @@
 // Bump this string on every release. A new worker installs and deletes the
 // previous cache; network-first navigation below prevents a cached, old index
 // from pointing to asset files that the new deploy has already removed.
-const CACHE_NAME = 'ritmolab-shell-v1.9.3';
+const CACHE_NAME = 'ritmolab-shell-v1.9.4';
 const APP_SHELL = ['./', './manifest.webmanifest', './icons/ritmolab.svg'];
 
 self.addEventListener('install', event => {

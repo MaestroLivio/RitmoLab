@@ -2,6 +2,12 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.9.4
+
+- Lo **strumentario** diventa un’area ampia con nove pad per le percussioni del corpo e dello strumentario Orff, uno **strumento melodico** libero (xilofono o tastiera) e il **metronomo**.
+- Il metronomo ha la scelta della **frazione del tempo**: 2/4, 3/4, 4/4 e 6/8. I pallini del battito seguono la frazione e il primo battito resta accentato.
+- La frazione scelta e lo strumento melodico restano salvati nel browser.
+
 ## RitmoLab 1.9.3
 
 - Nuovo canto **Jingle Bells** nella biblioteca dei **Brani completi**: coro di sedici battute in 4/4 a 108 BPM, nella versione didattica Do4–Sol4, con accordi, seconda voce, corpo e strumentario Orff. La biblioteca arriva a undici canti.

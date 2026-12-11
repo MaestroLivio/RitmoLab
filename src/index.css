@@ -550,6 +550,86 @@
 .lesson-rhythm-pad:nth-child(even) { --pad-fill: #ffd385; background: #fff7e7; border-color: #deb775; }
 .lesson-rhythm-pad svg { width: clamp(42px, 9vh, 79px); aspect-ratio: 1; }
 .lesson-pad-emoji { font-size: 2rem; }
+.instrumentarium-dialog { width: min(100%, 70rem); display: flex; flex-direction: column; gap: .6rem; }
+.instrumentarium-head { display: flex; align-items: start; justify-content: space-between; gap: .5rem; }
+.instrumentarium-head h3 { font-size: 1.2rem; font-weight: 900; color: #1e293b; }
+.instrumentarium-head p { font-size: .75rem; color: #64748b; }
+.instrumentarium-metronome {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem;
+  padding: .45rem .6rem; border: 1px solid #d8cff3; border-radius: .9rem; background: #f4eeff;
+}
+.instrumentarium-toggle {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 44px;
+  padding: .35rem .8rem; border-radius: .7rem; border: 1px solid #bba7e2;
+  background: #fff; color: #302358; font-size: .8rem; font-weight: 900; cursor: pointer;
+}
+.instrumentarium-toggle[aria-pressed="true"] { background: #5436a2; border-color: #3f2780; color: #fff; }
+.instrumentarium-tempo { display: inline-flex; align-items: center; gap: .25rem; color: #302358; font-weight: 800; }
+.instrumentarium-tempo button {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: .65rem; border: 1px solid #bba7e2; background: #fff; color: #302358; cursor: pointer;
+}
+.instrumentarium-tempo output {
+  min-width: 5rem; text-align: center; font-size: .95rem; font-variant-numeric: tabular-nums;
+}
+.instrumentarium-fraction { display: inline-flex; align-items: center; gap: .25rem; }
+.instrumentarium-fraction-label { font-size: .7rem; font-weight: 800; color: #6b6480; }
+.instrumentarium-fraction button {
+  min-width: 44px; min-height: 44px; padding: .2rem .5rem; border-radius: .65rem;
+  border: 1px solid #bba7e2; background: #fff; color: #302358;
+  font-size: .8rem; font-weight: 900; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.instrumentarium-fraction button[aria-pressed="true"] { background: #5436a2; border-color: #3f2780; color: #fff; }
+.instrumentarium-beats { display: flex; gap: .3rem; margin-inline-start: auto; }
+.instrumentarium-beats span {
+  width: .9rem; height: .9rem; border-radius: 50%; background: #ded3f7; border: 1px solid #bba7e2;
+  transition: transform .08s ease-out;
+}
+.instrumentarium-beats span[data-active="true"] { background: #5436a2; transform: scale(1.2); }
+.instrumentarium-grid { display: grid; gap: .6rem; }
+@media (min-width: 64em) {
+  .instrumentarium-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+.instrumentarium-section {
+  min-width: 0; padding: .6rem .7rem; border: 1px solid #d8cff3; border-radius: 1rem; background: #fbf9ff;
+}
+.instrumentarium-section h4 {
+  margin-bottom: .45rem; font-size: .72rem; font-weight: 900; letter-spacing: .06em;
+  text-transform: uppercase; color: #5b3fa5;
+}
+.instrumentarium-pad-group + .instrumentarium-pad-group { margin-top: .4rem; }
+.instrumentarium-pads-label {
+  margin-bottom: .25rem; font-size: .68rem; font-weight: 800; color: #6b6480;
+}
+.instrumentarium-pads { display: grid; gap: .45rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); }
+.instrumentarium-pad {
+  --pad-color: #d8c3ff;
+  display: grid; place-items: center; align-content: center; gap: .15rem;
+  aspect-ratio: 1; min-height: 82px; padding: .2rem; border-radius: 1rem;
+  border: 2px solid color-mix(in srgb, var(--pad-color) 55%, #4b3f2a);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pad-color) 20%, white),
+    color-mix(in srgb, var(--pad-color) 52%, white));
+  color: #312a1c; font-size: .78rem; font-weight: 800; cursor: pointer; touch-action: manipulation;
+}
+.instrumentarium-pad > span { font-size: clamp(1.6rem, 4vh, 2.3rem); line-height: 1; }
+.instrumentarium-pad kbd { padding-inline: .25em; border-radius: 4px; background: #fff; color: #4b3f2a; font-size: .62rem; }
+.instrumentarium-pad[data-sounding="true"] { transform: scale(.96); filter: brightness(.9); }
+.instrumentarium-pad:focus-visible, .instrumentarium-toggle:focus-visible,
+.instrumentarium-tempo button:focus-visible, .instrumentarium-surface button:focus-visible {
+  outline: 3px solid #5332a7; outline-offset: 2px;
+}
+.instrumentarium-pads-note { margin-top: .45rem; font-size: .7rem; color: #6b6480; }
+.instrumentarium-surface { display: inline-flex; gap: .3rem; margin-bottom: .4rem; }
+.instrumentarium-surface button {
+  min-height: 44px; padding: .25rem .75rem; border-radius: .6rem; border: 1px solid #8d7bae;
+  background: #fff; color: #302358; font-size: .8rem; font-weight: 800; cursor: pointer;
+}
+.instrumentarium-surface button[aria-pressed="true"] { background: #5436a2; border-color: #3f2780; color: #fff; }
+.instrumentarium-keys .lesson-key-slot { height: clamp(118px, 20vh, 178px); }
+.instrumentarium-keys {
+  grid-template-columns: repeat(var(--instrument-notes), minmax(40px, 1fr));
+  min-width: calc(var(--instrument-notes) * 42px + 8px);
+}
 .exercise-duration-block:not(.is-rest) {
   box-shadow: inset 5px 0 var(--note-color, transparent);
   padding-inline-start: 7px;
