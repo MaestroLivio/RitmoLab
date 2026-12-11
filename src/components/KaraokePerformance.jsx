@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Play, Square, Mic, MicOff } from 'lucide-react';
 import { audioEngine } from '../engine/AudioEngine';
 import { pitchDetector } from '../engine/PitchDetector';
