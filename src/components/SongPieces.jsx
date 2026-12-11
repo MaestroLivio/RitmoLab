@@ -20,6 +20,7 @@ import {
 import { audioEngine } from '../engine/AudioEngine';
 import { getMeter } from '../engine/Transport';
 import { piecesProgress } from '../engine/PiecesProgress';
+import { badgesManager } from '../engine/Badges';
 import { FAMILIES } from '../data/completePieces';
 import {
   SONG_ORDER,
@@ -218,6 +219,19 @@ export default function SongPieces() {
   const handlePartComplete = ({ stars, accuracy }) => {
     if (!lesson || !activePart) return;
     piecesProgress.recordPart(lesson.id, activePart.id, { stars, accuracy });
+    try {
+      const songsWithProgress = SONG_ORDER.filter(id => {
+        const p = SONG_PIECES[id];
+        return p?.lessons?.some(l => piecesProgress.summarize(l.id, l.layers ? [] : []).done > 0);
+      }).length;
+      badgesManager.evaluate({
+        completedLevels: 0,
+        maxStarsInLevel: stars,
+        perfect: accuracy >= 1,
+        pieceCompleted: true,
+        songsWithProgress,
+      });
+    } catch (e) { console.warn('badge eval failed', e); }
     setVersion(value => value + 1);
   };
 

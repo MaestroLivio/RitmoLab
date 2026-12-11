@@ -8,6 +8,8 @@ import {
   Clock,
   Flag,
   ListMusic,
+  Mic,
+  MicOff,
   Music2,
   PartyPopper,
   Play,
@@ -19,7 +21,10 @@ import {
   Users,
 } from 'lucide-react';
 import { audioEngine } from '../engine/AudioEngine';
+import { pitchDetector } from '../engine/PitchDetector';
+import { useMicrophone } from '../hooks/useMicrophone';
 import { piecesProgress } from '../engine/PiecesProgress';
+import { badgesManager } from '../engine/Badges';
 import {
   COMPLETE_PIECE,
   CONCERT_CHECKLIST,
@@ -99,8 +104,10 @@ export default function CompletePieces() {
   const [position, setPosition] = useState(0);
   const [total, setTotal] = useState(1);
   const [status, setStatus] = useState('ready');
+  const { micActive, livePitch, toggleMic } = useMicrophone();
   const failed = useRef(false);
   const owner = useRef(false);
+  const currentScoreRef = useRef(null);
 
   const lesson = openLessonId ? LESSONS.find(item => item.id === openLessonId) || null : null;
   const lessonScore = useMemo(() => (lesson ? buildLessonScore(lesson) : null), [lesson]);
@@ -146,6 +153,7 @@ export default function CompletePieces() {
     audioEngine.stopPlayback();
     owner.current = true;
     failed.current = false;
+    currentScoreRef.current = sourceScore;
     setPlaying(source);
     setStatus('playing');
     setTotal(sourceScore.totalSteps);
@@ -196,6 +204,15 @@ export default function CompletePieces() {
   const handlePartComplete = ({ stars, accuracy }) => {
     if (!lesson || !activePart) return;
     piecesProgress.recordPart(lesson.id, activePart.id, { stars, accuracy });
+    try {
+      badgesManager.evaluate({
+        completedLevels: 0,
+        maxStarsInLevel: stars,
+        perfect: accuracy >= 1,
+        pieceCompleted: true,
+        songsWithProgress: 1,
+      });
+    } catch (e) { console.warn('badge eval failed', e); }
     setProgressVersion(version => version + 1);
   };
 
@@ -217,6 +234,12 @@ export default function CompletePieces() {
     ended: 'Fine dell’esecuzione',
     error: 'Audio non disponibile: riprova a far partire la base',
   }[status];
+  const expectedNote = (playing && currentScoreRef.current)
+    ? (currentScoreRef.current.tracks || []).flatMap(track => track.notes || []).find(note => note.pitch && note.step <= position && position < note.step + (note.duration || 1))
+    : null;
+  const pitchMatch = (micActive && livePitch && livePitch.isConfident && expectedNote)
+    ? pitchDetector.evaluatePitchMatch(expectedNote.pitch, livePitch)
+    : null;
 
   if (lesson) {
     const lessonBars = Math.ceil((lessonScore?.totalSteps || 0) / 16);
@@ -347,8 +370,20 @@ export default function CompletePieces() {
                       {stateLabel}
                       {playing === 'lesson' && <> · battuta {Math.min(Math.ceil(total / 16), bar)} di {Math.ceil(total / 16)}</>}
                     </p>
+                    {micActive && (
+                      <p className="pieces-player-sub" role="status">
+                        {expectedNote ? `Nota attesa: ${expectedNote.pitch}` : 'Nota attesa: —'}
+                        {livePitch?.isConfident
+                          ? ` · Stai cantando: ${livePitch.solfegeLabel} (${livePitch.scientific}) ${livePitch.cents > 0 ? '+' : ''}${livePitch.cents} cent · ${pitchMatch?.isMatch ? 'Intonato!' : (pitchMatch?.feedback ?? '')}`
+                          : ' · In ascolto…'}
+                      </p>
+                    )}
                   </div>
                   <TempoControl tempo={tempo} onChange={setTempo} disabled={Boolean(playing)} />
+                  <button type="button" className="pieces-play" onClick={toggleMic} aria-pressed={micActive}>
+                    {micActive ? <MicOff size={17} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
+                    {micActive ? 'Microfono acceso' : 'Canta'}
+                  </button>
                   <button type="button" className="pieces-play" onClick={playLesson}>
                     {playing === 'lesson'
                       ? <Square size={17} aria-hidden="true" />

@@ -1,0 +1,105 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { recordingStore } from '../engine/RecordingStore';
+
+export default function RecordingPanel({ isOpen, onClose }) {
+  const [recordings, setRecordings] = useState([]);
+  const [recording, setRecording] = useState(false);
+  const [playingId, setPlayingId] = useState(null);
+  const [error, setError] = useState('');
+  const [label, setLabel] = useState('');
+  const mediaRecorderRef = useRef(null);
+  const chunksRef = useRef([]);
+  const audioRef = useRef(null);
+
+  const refresh = async () => {
+    try { setRecordings(await recordingStore.list()); }
+    catch (e) { setError(String(e)); }
+  };
+
+  useEffect(() => { if (isOpen) refresh(); }, [isOpen]);
+
+  const start = async () => {
+    setError('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      chunksRef.current = [];
+      mr.ondataavailable = e => { if (e.data.size > 0) chunksRef.current.push(e.data); };
+      mr.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunksRef.current, { type: mr.mimeType || 'audio/webm' });
+        try {
+          await recordingStore.save({ blob, label: label || 'Registrazione' });
+          setLabel('');
+          await refresh();
+        } catch (e) { setError(String(e)); }
+      };
+      mediaRecorderRef.current = mr;
+      mr.start();
+      setRecording(true);
+    } catch (e) { setError('Microfono non disponibile: ' + e.message); }
+  };
+
+  const stop = () => {
+    mediaRecorderRef.current?.stop();
+    setRecording(false);
+  };
+
+  const play = async (rec) => {
+    if (playingId === rec.id) {
+      audioRef.current?.pause();
+      setPlayingId(null);
+      return;
+    }
+    const full = await recordingStore.get(rec.id);
+    if (!full) return;
+    const url = URL.createObjectURL(full.blob);
+    if (!audioRef.current) audioRef.current = new Audio();
+    audioRef.current.src = url;
+    audioRef.current.onended = () => { setPlayingId(null); URL.revokeObjectURL(url); };
+    audioRef.current.play().catch(e => setError(String(e)));
+    setPlayingId(rec.id);
+  };
+
+  const remove = async (id) => {
+    await recordingStore.remove(id);
+    await refresh();
+  };
+
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
+      <div className="bg-white rounded-2xl p-5 max-w-md w-full mx-4 shadow-xl max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-lg font-black">Registrazioni</h3>
+          <button onClick={onClose} aria-label="Chiudi registrazioni" className="text-slate-400 hover:text-slate-700">✕</button>
+        </div>
+        {error && <p className="text-xs text-red-600 mb-2">{error}</p>}
+        <div className="flex gap-2 mb-3">
+          <input
+            value={label}
+            onChange={e => setLabel(e.target.value)}
+            placeholder="Nome registrazione"
+            className="flex-1 border rounded-lg px-2 py-1 text-sm"
+          />
+          {!recording
+            ? <button onClick={start} className="px-3 py-1 bg-rose-500 text-white rounded-lg text-sm font-bold">Registra</button>
+            : <button onClick={stop} className="px-3 py-1 bg-slate-700 text-white rounded-lg text-sm font-bold">Ferma</button>}
+        </div>
+        {recording && <p className="text-xs text-rose-600 mb-2 animate-pulse">● Registrazione in corso…</p>}
+        <ul className="space-y-2">
+          {recordings.length === 0 && <li className="text-xs text-slate-400">Nessuna registrazione salvata.</li>}
+          {recordings.map(r => (
+            <li key={r.id} className="flex items-center gap-2 border rounded-lg p-2">
+              <span className="flex-1 text-sm truncate">{r.label}</span>
+              <button onClick={() => play(r)} className="text-xs px-2 py-1 bg-emerald-500 text-white rounded">
+                {playingId === r.id ? 'Pausa' : 'Ascolta'}
+              </button>
+              <button onClick={() => remove(r.id)} className="text-xs px-2 py-1 bg-slate-200 rounded">Elimina</button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

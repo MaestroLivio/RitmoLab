@@ -1260,3 +1260,13 @@ button { touch-action: manipulation; }
 }
 .pieces-lesson-done svg { color: #128a52; flex: none; }
 .pieces-lesson-done p { flex: 1 1 16rem; font-size: .8rem; line-height: 1.4; }
+
+/* ----------------- PRINT / EXPORT ----------------- */
+@media print {
+  .studio-header, .studio-lesson-nav, .lesson-toolbar, .studio-actions,
+  button, .OfflineBadge { display: none !important; }
+  .studio-shell { background: #fff !important; block-size: auto !important; }
+  .studio-main { overflow: visible !important; }
+  body { background: #fff; }
+  @page { margin: 1.2cm; }
+}

@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { Play, Square } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Play, Square, Mic, MicOff } from 'lucide-react';
 import { audioEngine } from '../engine/AudioEngine';
+import { pitchDetector } from '../engine/PitchDetector';
 import { PERFORMANCES } from '../data/performances';
+import { useMicrophone } from '../hooks/useMicrophone';
 
 const GESTURES = {
   feet: { label: 'Batti i piedi', icon: '👣' },
@@ -19,6 +21,7 @@ export default function KaraokePerformance({ songId, onSongChange }) {
   const [bodyAudio, setBodyAudio] = useState(true);
   const [phase, setPhase] = useState('ready');
   const [position, setPosition] = useState({ step: -1, count: 0 });
+  const { micActive, livePitch, toggleMic } = useMicrophone();
   const playing = phase === 'playing';
   const ownedPlayback = useRef(false);
 
@@ -64,6 +67,12 @@ export default function KaraokePerformance({ songId, onSongChange }) {
     : null;
   const pulse = Math.floor(step / pulseSteps) * pulseSteps;
   const currentGesture = playing && step >= 0 && body.find(event => event.step === pulse);
+  const expectedNote = playing && step >= 0
+    ? notes.findLast(note => !note.isRest && note.pitch && note.step <= step && step < note.step + (note.duration || 1))
+    : null;
+  const pitchMatch = (micActive && livePitch && livePitch.isConfident && expectedNote)
+    ? pitchDetector.evaluatePitchMatch(expectedNote.pitch, livePitch)
+    : null;
   const nextGesture = playing ? body.find(event => event.step > step) : null;
   const status = {
     ready: 'Pronti a cantare?',
@@ -100,6 +109,10 @@ export default function KaraokePerformance({ songId, onSongChange }) {
             {playing ? <Square size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
             {playing ? 'Ferma' : phase === 'ended' ? 'Canta di nuovo' : 'Avvia la base'}
           </button>
+          <button type="button" className="btn-playful" onClick={toggleMic} aria-pressed={micActive}>
+            {micActive ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
+            {micActive ? 'Spegni microfono' : 'Canta con microfono'}
+          </button>
         </div>
       </div>
 
@@ -135,6 +148,14 @@ export default function KaraokePerformance({ songId, onSongChange }) {
             ))}
           </div>
         </div>
+        {micActive && (
+          <p className="karaoke-pitch" role="status">
+            {expectedNote ? `Nota attesa: ${expectedNote.pitch}` : 'Nota attesa: —'}
+            {livePitch?.isConfident
+              ? ` · Stai cantando: ${livePitch.solfegeLabel} (${livePitch.scientific}) ${livePitch.cents > 0 ? '+' : ''}${livePitch.cents} cent · ${pitchMatch?.isMatch ? 'Intonato!' : (pitchMatch?.feedback ?? '')}`
+              : ' · In ascolto…'}
+          </p>
+        )}
         <div className="karaoke-gesture" aria-label="Gesti di body percussion">
           <span key={currentGesture?.step ?? 'wait'} aria-hidden="true">{currentGesture ? GESTURES[currentGesture.sound].icon : '♪'}</span>
           <div>

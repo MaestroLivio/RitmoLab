@@ -8,6 +8,7 @@ import {
   ChevronRight,
   BookOpen,
   Mic2,
+  Mic,
   Volume2,
   Sparkles,
   HelpCircle,
@@ -16,7 +17,9 @@ import {
   Play,
   Settings as SettingsIcon,
   ArrowRight,
-  ListMusic
+  ListMusic,
+  Printer,
+  Trophy
 } from 'lucide-react';
 import GridEditor from './components/GridEditor';
 import RhythmTapGame from './components/RhythmTapGame';
@@ -25,7 +28,11 @@ import LevelSelector from './components/LevelSelector';
 import KaraokePerformance from './components/KaraokePerformance';
 import PiecesHub from './components/PiecesHub';
 import InstrumentariumModal from './components/InstrumentariumModal';
+import OfflineBadge from './components/OfflineBadge';
 import SettingsModal from './components/SettingsModal';
+import BadgesModal from './components/BadgesModal';
+import RecordingPanel from './components/RecordingPanel';
+import { badgesManager } from './engine/Badges';
 import UpdateModal from './components/UpdateModal';
 import { levelManager } from './engine/LevelManager';
 import { settingsManager } from './engine/SettingsManager';
@@ -45,6 +52,8 @@ export default function App() {
   const [showLevelSelector, setShowLevelSelector] = useState(false);
   const [showInstrumentarium, setShowInstrumentarium] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showBadgesModal, setShowBadgesModal] = useState(false);
+  const [showRecordingPanel, setShowRecordingPanel] = useState(false);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [userScoreNotes, setUserScoreNotes] = useState([]);
   const [sandboxNotes, setSandboxNotes] = useState([]);
@@ -53,8 +62,10 @@ export default function App() {
   const [rhythmMode, setRhythmMode] = useState('body');
   const [teacherMessage, setTeacherMessage] = useState('');
   const [stats, setStats] = useState(levelManager.getOverallStatistics());
+  const [midiDevices, setMidiDevices] = useState(midiManager.getConnectedDevices());
 
   useEffect(() => {
+    const unsubMidiStatus = midiManager.onStatusChange((devices) => setMidiDevices(devices));
     const unsubscribe = midiManager.onEvent(event => audioEngine.playMidiKey(event));
     const unlockAudio = () => {
       window.removeEventListener('click', unlockAudio);
@@ -66,6 +77,7 @@ export default function App() {
     window.addEventListener('blur', releaseKeys);
     function releaseKeys() { audioEngine.releaseMidiKeys(); }
     return () => {
+      unsubMidiStatus();
       unsubscribe();
       releaseKeys();
       window.removeEventListener('click', unlockAudio);
@@ -133,6 +145,13 @@ export default function App() {
     if (classMode) return;
     levelManager.recordLevelCompletion(levelId, { stars, accuracy, savedNotes: userScoreNotes });
     setStats(levelManager.getOverallStatistics());
+    try {
+      badgesManager.evaluate({
+        completedLevels: levelManager.getOverallStatistics().completedLevels,
+        maxStarsInLevel: stars,
+        perfect: accuracy >= 1,
+      });
+    } catch (e) { console.warn('badge eval failed', e); }
     if (autoAdvance) {
       handleNextLevel();
     }
@@ -265,6 +284,24 @@ export default function App() {
           </button>
 
           <button
+            onClick={() => window.print()}
+            aria-label="Stampa la partitura"
+            title="Stampa la partitura corrente"
+            className="btn-playful px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-black flex items-center gap-1.5 border border-slate-300"
+          >
+            <Printer className="w-4 h-4 text-slate-700" />
+            <span className="studio-action-label">Stampa</span>
+          </button>
+
+          {midiDevices.length > 0 && (
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300"
+              title={`Tastiera MIDI collegata: ${midiDevices[0].name}`}>
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              MIDI: {midiDevices[0].name}
+            </span>
+          )}
+
+          <button
             onClick={() => setShowLevelSelector(true)}
             aria-label={`Elenco livelli, ${stats.completedLevels} di 88 completati`}
             title="Elenco livelli"
@@ -272,6 +309,26 @@ export default function App() {
           >
             <Award className="w-4 h-4 text-amber-600" />
             <span className="studio-action-label">{stats.completedLevels}/88</span>
+          </button>
+
+          <button
+            onClick={() => setShowBadgesModal(true)}
+            aria-label="Distintivi"
+            title="Distintivi guadagnati"
+            className="btn-playful px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black flex items-center gap-1.5 border border-amber-300"
+          >
+            <Trophy className="w-4 h-4 text-amber-600" />
+            <span className="studio-action-label">Distintivi</span>
+          </button>
+
+          <button
+            onClick={() => setShowRecordingPanel(true)}
+            aria-label="Registrazioni"
+            title="Registra e ascolta le tue esecuzioni"
+            className="btn-playful px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-900 text-xs font-black flex items-center gap-1.5 border border-rose-300"
+          >
+            <Mic className="w-4 h-4 text-rose-700" />
+            <span className="studio-action-label">Registra</span>
           </button>
         </div>
       </header>
@@ -482,6 +539,10 @@ export default function App() {
       {showUpdateModal && (
         <UpdateModal onClose={() => setShowUpdateModal(false)} />
       )}
+
+      <BadgesModal isOpen={showBadgesModal} onClose={() => setShowBadgesModal(false)} earned={badgesManager.state.earned} />
+      <RecordingPanel isOpen={showRecordingPanel} onClose={() => setShowRecordingPanel(false)} />
+      <OfflineBadge />
     </div>
   );
 }
