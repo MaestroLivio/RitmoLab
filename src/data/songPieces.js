@@ -1,4 +1,5 @@
 import { REPERTOIRE } from './repertoire.js';
+import { SONG_VERSES } from './songVerses.js';
 import { getMeter } from '../engine/Transport.js';
 import { practicePitch } from './completePieces.js';
 
@@ -12,24 +13,16 @@ import { practicePitch } from './completePieces.js';
 export const SONG_ORDER = ['rain', 'hot', 'fra', 'row', 'cai', 'bahia', 'epo', 'hei', 'peixe', 'wish'];
 
 const SONG_INFO = {
-  rain: { italian: 'Pioggia, pioggia, vattene', bpm: 84, minutes: 40 },
-  hot: { italian: 'Panini caldi', bpm: 88, minutes: 40 },
-  fra: { italian: 'Fra Martino', bpm: 84, minutes: 45 },
-  row: { italian: 'Rema, rema, rema la barca', bpm: 72, minutes: 45 },
-  cai: { italian: 'Cadi, cadi palloncino', bpm: 88, minutes: 45 },
-  bahia: { italian: 'A Bahia c’è', bpm: 88, minutes: 45 },
-  epo: { italian: 'Epo i tai tai e', bpm: 84, minutes: 45 },
-  hei: { italian: 'Hei tama tū tama', bpm: 84, minutes: 45 },
-  peixe: { italian: 'Pesce vivo', bpm: 92, minutes: 50 },
-  wish: {
-    italian: 'Ti auguriamo un buon Natale', bpm: 88, minutes: 45,
-    verses: [
-      'We wish you a merry Christmas,\nWe wish you a merry Christmas,\nWe wish you a merry Christmas\nAnd a happy New Year!',
-      'Good tidings we bring to you and your kin;\nWe wish you a merry Christmas\nAnd a happy New Year!',
-      'Now bring us some figgy pudding,\nNow bring us some figgy pudding,\nNow bring us some figgy pudding\nAnd bring it out here!',
-      'We won’t go until we get some,\nWe won’t go until we get some,\nWe won’t go until we get some,\nSo bring some out here!',
-    ],
-  },
+  rain: { italian: 'Pioggia, pioggia, vattene', bpm: 84, minutes: 40, ...SONG_VERSES.rain },
+  hot: { italian: 'Panini caldi', bpm: 88, minutes: 40, ...SONG_VERSES.hot },
+  fra: { italian: 'Fra Martino', bpm: 84, minutes: 45, ...SONG_VERSES.fra },
+  row: { italian: 'Rema, rema, rema la barca', bpm: 72, minutes: 45, ...SONG_VERSES.row },
+  cai: { italian: 'Cadi, cadi palloncino', bpm: 88, minutes: 45, ...SONG_VERSES.cai },
+  bahia: { italian: 'A Bahia c’è', bpm: 88, minutes: 45, ...SONG_VERSES.bahia },
+  epo: { italian: 'Epo i tai tai e', bpm: 84, minutes: 45, ...SONG_VERSES.epo },
+  hei: { italian: 'Hei tama tū tama', bpm: 84, minutes: 45, ...SONG_VERSES.hei },
+  peixe: { italian: 'Pesce vivo', bpm: 92, minutes: 50, ...SONG_VERSES.peixe },
+  wish: { italian: 'Ti auguriamo un buon Natale', bpm: 88, minutes: 45, ...SONG_VERSES.wish },
 };
 
 const PART_META = {
@@ -340,30 +333,30 @@ function lessonText(songId, stage, song) {
       ],
     },
     L6: {
-      goal: `Cantare la prima strofa di ${title} con testo e corpo, e ripeterla senza perdere il tempo.`,
+      goal: `Cantare la prima strofa di ${title} con testo e corpo. La seconda strofa ha lo stesso ritmo e un testo nuovo.`,
       steps: [
-        { title: 'La strofa', minutes: 10, detail: 'Una strofa per volta. Il testo si dice, poi si canta.' },
+        { title: 'La prima strofa', minutes: 10, detail: 'Leggi la strofa qui sotto, una frase per volta. Poi canta il testo sulla melodia.' },
         { title: 'Testo e piedi', minutes: 12, detail: 'Le parole vanno con il clap; i piedi tengono la pulsazione.' },
-        { title: 'La seconda strofa', minutes: 12, detail: 'Se il brano ha più strofe, cambia il testo e resta la melodia. Altrimenti ripeti la stessa strofa con un’altra combinazione.' },
-        { title: 'Prova di strofa', minutes: 11, detail: 'Due strofe di fila, senza fermarsi. Chi sbaglia rientra al battito dei piedi.' },
+        { title: 'Le due strofe', minutes: 12, detail: 'Leggi anche la seconda strofa e confrontala con la prima: cambia il testo, resta la melodia. La seconda strofa si canta nella lezione 7.' },
+        { title: 'Prova di strofa', minutes: 11, detail: 'Canta la prima strofa due volte, senza fermarti. Chi sbaglia rientra al battito dei piedi.' },
       ],
       groups: [
-        { name: 'Coro', who: 'classe intera', task: 'Canta la strofa con testo.' },
+        { name: 'Coro', who: 'classe intera', task: 'Canta la prima strofa con testo.' },
         { name: 'Body percussion', who: '8–10 allievi', task: 'Tiene il ritmo delle parole e la pulsazione.' },
       ],
     },
     L7: {
-      goal: 'Ripetere la melodia con un’altra combinazione di strumenti: è la variazione della seconda strofa.',
+      goal: `Cantare la seconda strofa di ${title}: il testo cambia, la melodia resta. La variazione strumentale accompagna il canto.`,
       steps: [
+        { title: 'La seconda strofa', minutes: 10, detail: 'Leggi la strofa qui sotto. Dilla, poi cantala sulla stessa melodia della prima.' },
         { title: 'Xilofono e strumentario', minutes: 12, detail: 'Xilofono sulla melodia, strumentario sul ritmo. La voce ascolta.' },
-        { title: 'Entra la voce', minutes: 12, detail: 'La voce canta la strofa sopra la base strumentale.' },
-        { title: 'La variazione', minutes: 12, detail: 'Cambia il colore: xilofono più leggero, strumentario più presente, voce sempre chiara.' },
-        { title: 'Confronto', minutes: 9, detail: 'Ascolta prima e dopo: che cosa cambia? Che cosa resta uguale?' },
+        { title: 'Entra la voce', minutes: 12, detail: 'La voce canta il nuovo testo sopra la base strumentale.' },
+        { title: 'Le due strofe di fila', minutes: 11, detail: 'Canta la prima e la seconda strofa senza fermarti. Il testo cambia, il tempo resta.' },
       ],
       groups: [
-        { name: 'Xilofono', who: '1–2 allievi', task: 'Melodia della strofa.' },
-        { name: 'Strumentario', who: '4–5 allievi', task: 'Ritmo della strofa.' },
-        { name: 'Coro', who: 'classe intera', task: 'Canta la strofa.' },
+        { name: 'Xilofono', who: '1–2 allievi', task: 'Melodia della seconda strofa.' },
+        { name: 'Strumentario', who: '4–5 allievi', task: 'Ritmo della seconda strofa.' },
+        { name: 'Coro', who: 'classe intera', task: 'Canta la seconda strofa.' },
       ],
     },
     L8: {
@@ -407,8 +400,8 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
     { id: 'L3', phase: 'Strumenti', title: 'Il corpo in ostinato', focus: 'Ostinato 1-2-3-4', minutes: 45, layers: ['voce1', 'corpoOstinato'] },
     { id: 'L4', phase: 'Strumenti', title: 'La melodia allo xilofono', focus: 'Melodia alle bacchette', minutes: 45, layers: ['xilo'] },
     { id: 'L5', phase: 'Voci', title: 'La seconda voce', focus: 'Armonia sotto la melodia', minutes: 45, layers: ['voce1', 'voce2'] },
-    { id: 'L6', phase: 'Voci', title: 'Prima strofa', focus: 'Testo, corpo e pulsazione', minutes: 45, layers: ['voce1', 'corpoParole', 'corpoOstinato'] },
-    { id: 'L7', phase: 'Montaggio', title: 'Seconda strofa · variazione', focus: 'Altra combinazione', minutes: 45, layers: ['voce1', 'xilo', 'orff'] },
+    { id: 'L6', phase: 'Voci', title: 'Prima strofa', focus: 'Testo, corpo e pulsazione', minutes: 45, layers: ['voce1', 'corpoParole', 'corpoOstinato'], verseIndexes: [0, 1] },
+    { id: 'L7', phase: 'Montaggio', title: 'Seconda strofa', focus: 'Nuovo testo e variazione', minutes: 45, layers: ['voce1', 'xilo', 'orff'], verseIndexes: [1] },
     { id: 'L8', phase: 'Montaggio', title: 'Ritmo e armonia', focus: 'Armonia e ostinato', minutes: 45, layers: ['voce2', 'corpoOstinato', 'orff'] },
     { id: 'L9', phase: 'Concerto', title: 'Tutti insieme', focus: 'Il brano completo', minutes: info.minutes, layers: null },
   ];
@@ -427,6 +420,11 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
       goal: text.goal,
       steps: text.steps,
       groups: text.groups,
+      verses: (stage.verseIndexes || []).map(index => ({
+        number: index + 1,
+        text: info.verses[index],
+        source: info.verseSources?.[index] || null,
+      })),
       success: 'La classe esegue la parte senza fermarsi e con un suono pulito.',
       tip: 'Meglio lento e fermo che veloce e incerto: il tempo si costruisce insieme.',
       adds: index === stages.length - 1
@@ -443,6 +441,8 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
     totalSteps: song.totalSteps,
     timeSignature: song.timeSignature,
     verses: info.verses || null,
+    verseSources: info.verseSources || null,
+    verseNote: info.verseNote || '',
     lessons,
   }];
 }));

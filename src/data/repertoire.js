@@ -51,9 +51,11 @@ export const REPERTOIRE = {
   `, [[0, 'C'], [16, 'F'], [24, 'C'], [32, 'F'], [40, 'C'], [48, 'G7'], [56, 'C'],
     [72, 'F'], [80, 'C'], [88, 'G7'], [96, 'C'], [104, 'F'], [112, 'C'], [120, 'G7'],
     [128, 'C'], [144, 'F'], [152, 'C'], [160, 'F'], [168, 'C'], [176, 'G7'], [184, 'C']]),
-  rain: song('Rain, Rain, Go Away', 'Filastrocca inglese · Variante Sol–Mi', ['O1cLd7EGAR0', 'Imita i segni di Sol e Mi · GiebelMusic'], '4/4', `
+  rain: song('Rain, Rain, Go Away', 'Filastrocca inglese · Melodia tradizionale', ['O1cLd7EGAR0', 'Canta e imita i gesti · GiebelMusic'], '4/4', `
     5:4:Rain 3:4:rain 5:2:go 5:2:a- 3:4:way |
-    / 5:4:Come 5:2:a- 3:2:gain 5:2:an- 5:2:o- 3:2:ther 3:2:day
+    / 5:2:Come 5:2:a- 3:2:gain 6:2:a- 5:2:no- 5:2:ther 3:4:day |
+    / 4:2:Lit- 4:2:tle 2:2:John- 2:2:ny 4:2:wants 4:2:to 2:4:play |
+    / 5:2:Rain 4:2:rain 3:2:go 2:2:a- 3:2:way 1:2:_ 1:4:_
   `, [[0, 'C']]),
   hot: song('Hot Cross Buns', 'Filastrocca inglese · Variante a tre note', ['re3gXNTtwig', 'Ascolta la frase discendente · Super Simple Songs'], '4/4', `
     3:4:Hot 2:4:cross 1:8:buns | 3:4:Hot 2:4:cross 1:8:buns |

@@ -9,21 +9,12 @@ const GESTURES = {
   clap: { label: 'Batti le mani', icon: '👏' },
 };
 
-function LyricLine({ line, step = -1 }) {
-  if (!line?.words.length) return <span>Parte strumentale</span>;
-  return line.words.map(word => (
-    <span className="karaoke-word" key={word[0].step}>
-      {word.map(syllable => (
-        <span className={step >= syllable.step && step < syllable.end ? 'karaoke-syllable-active' : undefined}
-          key={syllable.step}>{syllable.text}</span>
-      ))}{' '}
-    </span>
-  ));
-}
+const PX_PER_STEP = 32;
 
 export default function KaraokePerformance({ songId, onSongChange }) {
   const performance = PERFORMANCES[songId];
-  const { song, bpm, timeSignature, barSteps, pulseSteps, totalSteps, notes, chords, lines, body } = performance;
+  const { song, bpm, timeSignature, barSteps, pulseSteps, totalSteps, notes, chords,
+    karaokeWords, verseMarks, body } = performance;
   const [guide, setGuide] = useState(true);
   const [bodyAudio, setBodyAudio] = useState(true);
   const [phase, setPhase] = useState('ready');
@@ -67,17 +58,23 @@ export default function KaraokePerformance({ songId, onSongChange }) {
 
   const { step, count } = position;
   const bars = Math.ceil(totalSteps / barSteps);
-  const lyricStep = playing ? step : -1;
-  const lineIndex = Math.max(0, lines.findLastIndex(line => line.step <= Math.max(0, step)));
+  const currentStep = playing ? Math.max(0, step) : phase === 'ended' ? totalSteps : 0;
+  const activeWord = playing && step >= 0
+    ? karaokeWords.findLast(word => word.step <= step && word.end > step)
+    : null;
   const pulse = Math.floor(step / pulseSteps) * pulseSteps;
   const currentGesture = playing && step >= 0 && body.find(event => event.step === pulse);
-  const nextGesture = playing && body.find(event => event.step > step);
+  const nextGesture = playing ? body.find(event => event.step > step) : null;
   const status = {
     ready: 'Pronti a cantare?',
     playing: step < 0 ? 'Preparati a entrare' : 'Canta e segui i gesti',
     ended: 'Fine del brano!',
     error: 'Audio non disponibile. Riprova a far partire la base.',
   }[phase];
+  const trackStyle = {
+    width: `${totalSteps * PX_PER_STEP}px`,
+    transform: `translate3d(${-currentStep * PX_PER_STEP}px, 0, 0)`,
+  };
 
   return (
     <section className="studio-panel karaoke-panel" aria-labelledby="karaoke-title">
@@ -85,7 +82,7 @@ export default function KaraokePerformance({ songId, onSongChange }) {
         <div>
           <p className="karaoke-eyebrow">Performance · Brano intero</p>
           <h1 id="karaoke-title">Karaoke e body percussion</h1>
-          <p>Canta seguendo il testo e fai i gesti a tempo. Puoi farlo anche con tutta la classe.</p>
+          <p>Canta seguendo il testo e fai i gesti a tempo. Il testo e le percussioni scorrono con la musica.</p>
         </div>
         <label>Brano
           <select value={songId} disabled={playing} onChange={event => onSongChange(event.target.value)}>
@@ -111,11 +108,32 @@ export default function KaraokePerformance({ songId, onSongChange }) {
           <h2>{song.title}</h2>
           <p><span role="status">{status}</span>{count > 0 && <strong className="karaoke-count"> · {count}</strong>}</p>
         </div>
-        <div className="karaoke-lyrics" aria-label="Testo del canto">
-          <p className="karaoke-line"><LyricLine line={lines[lineIndex]} step={lyricStep} /></p>
-          <p className="karaoke-next-line">
-            {lines[lineIndex + 1] && <><small>Segue</small><LyricLine line={lines[lineIndex + 1]} /></>}
-          </p>
+        <div className="karaoke-scroll" aria-label="Testo e gesti sincronizzati">
+          <span className="karaoke-lane-label is-words">Testo</span>
+          <span className="karaoke-lane-label is-body">Percussioni</span>
+          <span className="karaoke-playhead" aria-hidden="true" />
+          <div className="karaoke-track" style={trackStyle}>
+            {verseMarks.map(mark => (
+              <span className="karaoke-verse-mark" style={{ left: mark.step * PX_PER_STEP }} key={mark.number}>
+                Strofa {mark.number}
+              </span>
+            ))}
+            {karaokeWords.map(word => (
+              <span
+                className={`karaoke-word${word === activeWord ? ' karaoke-syllable-active' : ''}`}
+                style={{ left: word.step * PX_PER_STEP }}
+                key={`${word.verse}-${word.step}-${word.text}`}
+              >{word.text}</span>
+            ))}
+            {body.map(event => (
+              <span
+                className={`karaoke-body-mark${event === currentGesture ? ' is-active' : ''}`}
+                style={{ left: event.step * PX_PER_STEP }}
+                key={`${event.step}-${event.sound}`}
+                aria-hidden="true"
+              >{GESTURES[event.sound]?.icon || '♪'}</span>
+            ))}
+          </div>
         </div>
         <div className="karaoke-gesture" aria-label="Gesti di body percussion">
           <span key={currentGesture?.step ?? 'wait'} aria-hidden="true">{currentGesture ? GESTURES[currentGesture.sound].icon : '♪'}</span>

@@ -279,14 +279,45 @@
 }
 .karaoke-stage-header h2 { font-size: 1.25rem; font-weight: 800; }
 .karaoke-count { color: #fde68a; font-size: 1.35rem; }
-.karaoke-lyrics { text-align: center; }
-.karaoke-line { font-size: clamp(1.65rem, 4vw, 3.1rem); font-weight: 850; line-height: 1.3; }
-.karaoke-next-line { min-block-size: 3.2rem; color: #e3dcef; font-size: clamp(1rem, 2.2vw, 1.5rem); }
-.karaoke-next-line small { display: block; font-weight: 700; }
-.karaoke-word { display: inline-block; max-inline-size: 100%; white-space: pre-wrap; }
-.karaoke-syllable-active {
+.karaoke-scroll {
+  position: relative; overflow: hidden; block-size: clamp(9.5rem, 24vw, 12rem);
+  background: #1a1233; border: 1px solid #3a2b61; border-radius: .8rem;
+}
+.karaoke-lane-label {
+  position: absolute; left: .65rem; z-index: 4; font-size: .62rem; font-weight: 800;
+  letter-spacing: .08em; text-transform: uppercase; color: #9a89be;
+}
+.karaoke-lane-label.is-words { top: 2.55rem; }
+.karaoke-lane-label.is-body { top: 7.25rem; }
+.karaoke-playhead {
+  position: absolute; left: 28%; inset-block: 0; inline-size: 2px; background: #fde68a;
+  opacity: .9; z-index: 1;
+}
+.karaoke-track {
+  position: absolute; left: 28%; top: 0; block-size: 100%; z-index: 2;
+  transition: transform 120ms linear; will-change: transform;
+}
+.karaoke-verse-mark {
+  position: absolute; top: .45rem; transform: translateX(-50%); white-space: nowrap;
+  font-size: .65rem; font-weight: 800; color: #b9a9d8; text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.karaoke-word {
+  position: absolute; top: 2.35rem; transform: translateX(-50%); white-space: nowrap;
+  font-size: clamp(1.05rem, 2.6vw, 1.55rem); font-weight: 850; line-height: 1.2; color: #fff;
+}
+.karaoke-word.karaoke-syllable-active {
   color: #231940; background: #fde68a; border-radius: .15em;
-  text-decoration: underline; text-underline-offset: .12em;
+  padding: .02em .12em; text-decoration: underline; text-underline-offset: .12em;
+}
+.karaoke-body-mark {
+  position: absolute; top: 7.05rem; transform: translateX(-50%);
+  font-size: clamp(1.1rem, 2.4vw, 1.55rem); opacity: .5; filter: grayscale(.35);
+  transition: transform 100ms ease, opacity 100ms linear;
+}
+.karaoke-body-mark.is-active { opacity: 1; filter: none; transform: translateX(-50%) scale(1.3); }
+@media (prefers-reduced-motion: reduce) {
+  .karaoke-track, .karaoke-body-mark { transition: none; }
 }
 .karaoke-gesture {
   display: flex; align-items: center; gap: .75rem; min-block-size: 4.75rem; padding: .65rem 1rem;
@@ -1015,6 +1046,13 @@ button { touch-action: manipulation; }
 .pieces-verses li { color: #4a4337; }
 .pieces-verses li strong { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: #8a7f6c; }
 .pieces-verses li p { margin: .2rem 0 0; white-space: pre-line; line-height: 1.45; }
+.pieces-verses li small { display: block; margin-top: .25rem; font-size: .72rem; color: #8a7f6c; }
+.pieces-verses-note { margin: .8rem 0 0; font-size: .76rem; line-height: 1.45; color: #5d5378; }
+.pieces-lesson-verses { display: grid; gap: .6rem; }
+.pieces-lesson-verse { background: #fffdf9; border: 1px solid #e4d9f3; border-radius: .9rem; padding: .7rem .8rem; }
+.pieces-lesson-verse h3 { display: flex; align-items: center; gap: .35rem; margin: 0; font-size: .9rem; color: #35265f; }
+.pieces-lesson-verse p { margin: .35rem 0 0; white-space: pre-line; line-height: 1.5; color: #4a4337; }
+.pieces-lesson-verse small { display: block; margin-top: .4rem; font-size: .72rem; color: #8a7f6c; }
 .pieces-progress {
   display: grid; gap: .35rem;
   background: #fffdf9; border: 1px solid #e6dcf5; border-radius: .9rem;

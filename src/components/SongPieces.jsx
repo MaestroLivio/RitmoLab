@@ -341,6 +341,21 @@ export default function SongPieces() {
                 <Target size={18} aria-hidden="true" />
                 <p><strong>Obiettivo</strong>{lesson.goal}</p>
               </div>
+              {lesson.verses?.length > 0 && (
+                <div className="pieces-lesson-verses">
+                  {lesson.verses.map(verse => (
+                    <section className="pieces-lesson-verse" key={verse.number} aria-labelledby={`lesson-verse-title-${verse.number}`}>
+                      <h3 id={`lesson-verse-title-${verse.number}`}>
+                        <Music2 size={15} aria-hidden="true" />
+                        {verse.number === 1 ? 'Prima strofa' : 'Seconda strofa'}
+                        {verse.number === 2 && lesson.verses.length > 1 ? ' · da leggere' : ''}
+                      </h3>
+                      <p>{verse.text}</p>
+                      {verse.source && <small>Fonte: {verse.source}</small>}
+                    </section>
+                  ))}
+                </div>
+              )}
               <section className="pieces-block" aria-labelledby="song-groups-title">
                 <h3 id="song-groups-title"><Users size={15} aria-hidden="true" /> Chi fa cosa</h3>
                 <div className="pieces-groups">
@@ -676,9 +691,11 @@ export default function SongPieces() {
                   <li key={index}>
                     <strong>Strofa {index + 1}</strong>
                     <p>{verse}</p>
+                    {piece.verseSources?.[index] && <small>Fonte: {piece.verseSources[index]}</small>}
                   </li>
                 ))}
               </ol>
+              {piece.verseNote && <p className="pieces-verses-note">{piece.verseNote}</p>}
             </section>
           )}
         </div>

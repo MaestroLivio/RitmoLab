@@ -54,10 +54,16 @@ for (const [levelId, songId] of Object.entries(PERFORMANCE_BREAKS)) {
   assert(levels[levelId] && PERFORMANCES[songId], levelId);
 }
 for (const performance of Object.values(PERFORMANCES)) {
-  const { song, notes, totalSteps, lines, body, pulseSteps } = performance;
+  const { song, notes, totalSteps, lines, body, pulseSteps, verseCount } = performance;
   assert.equal(notes.at(-1).step + notes.at(-1).duration, totalSteps, song.title);
-  assert.deepEqual(lines.flatMap(line => line.words.flat()).map(syllable => syllable.step),
-    notes.filter(note => note.lyric && note.lyric !== '_').map(note => note.step), song.title);
+  for (let verse = 1; verse <= verseCount; verse++) {
+    assert(lines.some(line => line.verse === verse), `${song.title}: strofa ${verse}`);
+  }
+  assert.deepEqual(
+    lines.filter(line => line.verse === 1).flatMap(line => line.words.flat()).map(syllable => syllable.step),
+    notes.filter(note => note.verse === 1 && note.lyric && note.lyric !== '_').map(note => note.step),
+    song.title,
+  );
   assert(body.length && body.every(note => note.step % pulseSteps === 0 && note.step < totalSteps), song.title);
 }
 assert.equal(PERFORMANCES.bahia.totalSteps, 2 * REPERTOIRE.bahia.totalSteps);

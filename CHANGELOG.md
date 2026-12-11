@@ -2,6 +2,13 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.9.1
+
+- *Rain, Rain, Go Away* ha la melodia tradizionale completa in quattro battute, con la cadenza finale **Sol–Fa–Mi–Re–Mi–Do**; la prima strofa è quella tradizionale completa. La correzione vale sia per il percorso iniziale sia per le lezioni del brano.
+- Il karaoke canta tutte le strofe dei brani e mostra parole e gesti di body percussion su una pista continua che scorre sotto un playhead fisso.
+- Corretto lo schermo bianco della versione web dopo un aggiornamento: il service worker non serve più l’indice vecchio dalla cache e cancella la cache delle versioni precedenti. La navigazione usa prima la rete e la cache solo offline.
+- Il service worker e il manifest usano il percorso relativo corretto anche quando l’app è pubblicata in una sottocartella, come GitHub Pages.
+
 ## RitmoLab 1.9.0
 
 - Ogni canto dei **Brani completi** ha una **seconda voce di armonia**: una terza sotto la melodia, nella partitura completa, nell’ascolto e nella lezione dedicata.
