@@ -206,6 +206,8 @@
 .exercise-goal { padding: .4rem .55rem; }
 .exercise-help { font-size: .85rem; padding: .4rem .55rem; }
 .exercise-start button { min-height: 2.4rem; }
+.karaoke-word-line { visibility: hidden; }
+.karaoke-lyric-line { margin: .5rem 0; font-size: 1.25rem; font-weight: 700; }
 .exercise-signal { min-height: 2.3rem; display: grid; align-items: center; margin-bottom: .25rem; }
 .exercise-count, .exercise-feedback { justify-content: center; text-align: center; }
 .exercise-transport {

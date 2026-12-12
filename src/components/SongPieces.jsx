@@ -249,7 +249,7 @@ export default function SongPieces() {
         <header className="pieces-header">
           <div className="pieces-heading">
             <p className="pieces-eyebrow"><ListMusic size={15} aria-hidden="true" /> Brani completi · gli altri canti</p>
-            <h1 id="songs-title">Dieci brani, nove lezioni per ognuno</h1>
+            <h1 id="songs-title">{SONG_ORDER.length} brani, nove lezioni per ognuno</h1>
             <p className="pieces-summary">
               La partitura completa e il percorso di classe per ogni canto del repertorio.
               Ogni brano ha ascolto, parole, ostinato, xilofono, armonia, strofe e concerto finale.

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { recordingStore } from '../engine/RecordingStore';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 export default function RecordingPanel({ isOpen, onClose }) {
   const [recordings, setRecordings] = useState([]);
@@ -10,6 +11,19 @@ export default function RecordingPanel({ isOpen, onClose }) {
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
   const audioRef = useRef(null);
+  const dialogRef = useRef(null);
+  const requestRef = useRef(0);
+  const [requesting, setRequesting] = useState(false);
+
+  const close = () => {
+    requestRef.current++;
+    stop();
+    audioRef.current?.pause();
+    setPlayingId(null);
+    setRequesting(false);
+    onClose();
+  };
+  useModalFocus(isOpen, dialogRef, close);
 
   const refresh = async () => {
     try { setRecordings(await recordingStore.list()); }
@@ -19,9 +33,16 @@ export default function RecordingPanel({ isOpen, onClose }) {
   useEffect(() => { if (isOpen) refresh(); }, [isOpen]);
 
   const start = async () => {
+    setRequesting(true);
+    const request = ++requestRef.current;
     setError('');
+    let stream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (request !== requestRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       const mr = new MediaRecorder(stream);
       chunksRef.current = [];
       mr.ondataavailable = e => { if (e.data.size > 0) chunksRef.current.push(e.data); };
@@ -37,11 +58,16 @@ export default function RecordingPanel({ isOpen, onClose }) {
       mediaRecorderRef.current = mr;
       mr.start();
       setRecording(true);
-    } catch (e) { setError('Microfono non disponibile: ' + e.message); }
+    } catch (e) {
+      stream?.getTracks().forEach(track => track.stop());
+      if (request === requestRef.current) setError('Microfono non disponibile: ' + e.message);
+    } finally {
+      if (request === requestRef.current) setRequesting(false);
+    }
   };
 
   const stop = () => {
-    mediaRecorderRef.current?.stop();
+    if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop();
     setRecording(false);
   };
 
@@ -68,22 +94,25 @@ export default function RecordingPanel({ isOpen, onClose }) {
 
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
-      <div className="bg-white rounded-2xl p-5 max-w-md w-full mx-4 shadow-xl max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={close}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="recordings-title" tabIndex={-1}
+        className="bg-white rounded-2xl p-5 max-w-md w-full mx-4 shadow-xl max-h-[80vh] overflow-y-auto"
+        onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-lg font-black">Registrazioni</h3>
-          <button onClick={onClose} aria-label="Chiudi registrazioni" className="text-slate-400 hover:text-slate-700">✕</button>
+          <h3 id="recordings-title" className="text-lg font-black">Registrazioni</h3>
+          <button onClick={close} aria-label="Chiudi registrazioni" className="text-slate-400 hover:text-slate-700">✕</button>
         </div>
-        {error && <p className="text-xs text-red-600 mb-2">{error}</p>}
+        {error && <p role="alert" className="text-xs text-red-600 mb-2">{error}</p>}
         <div className="flex gap-2 mb-3">
           <input
             value={label}
             onChange={e => setLabel(e.target.value)}
             placeholder="Nome registrazione"
+            aria-label="Nome registrazione"
             className="flex-1 border rounded-lg px-2 py-1 text-sm"
           />
           {!recording
-            ? <button onClick={start} className="px-3 py-1 bg-rose-500 text-white rounded-lg text-sm font-bold">Registra</button>
+            ? <button onClick={start} disabled={requesting} className="px-3 py-1 bg-rose-500 text-white rounded-lg text-sm font-bold">Registra</button>
             : <button onClick={stop} className="px-3 py-1 bg-slate-700 text-white rounded-lg text-sm font-bold">Ferma</button>}
         </div>
         {recording && <p className="text-xs text-rose-600 mb-2 animate-pulse">● Registrazione in corso…</p>}

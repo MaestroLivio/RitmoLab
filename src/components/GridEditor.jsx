@@ -41,6 +41,7 @@ import { ScoreStaff, ScoreNotes } from './ScoreEngraving';
 import { getMeter, toMidi } from '../engine/Transport';
 import { scorePage } from '../engine/ScoreLayout';
 import RepertoireCard, { LessonAnnotations } from './RepertoireCard';
+import { checkWrittenExercise } from '../engine/WrittenExercise';
 
 const SECOND_VOICE = PENTAGRAM_ROWS.map(row => ({ ...row, id: `v2:${row.id}`, voice: 2 }));
 const DUAL_ROWS = [...PENTAGRAM_ROWS, ...SECOND_VOICE];
@@ -52,10 +53,14 @@ export default function GridEditor({
   isReadOnly = false,
   onEvaluateMath = null,
   onNextLevel = null,
+  onWrittenComplete = null,
   sandboxConfig = null,
   onSandboxConfigChange,
 }) {
   const isSandbox = levelConfig?.id === 'SANDBOX' || levelConfig?.isSandbox;
+  const written = levelConfig?.type === 'build' || levelConfig?.type === 'compose';
+  const composing = levelConfig?.type === 'compose';
+  const [writtenFeedback, setWrittenFeedback] = useState('');
   useEffect(() => () => audioEngine.stopPlayback(), []);
 
   // View mode: 'blocks' (Proportional) or 'conventional' (Standard notation)
@@ -278,6 +283,7 @@ export default function GridEditor({
 
   // Notify parent on notes change
   const updateNotes = (newNotes, remember = true) => {
+    setWrittenFeedback('');
     if (remember) {
       setUndo(history => [...history.slice(-49), notes]);
       setRedo([]);
@@ -430,12 +436,12 @@ export default function GridEditor({
       playMetronome: true,
       loop: isLooping,
       chords: levelConfig.chords,
-      backing: levelConfig.song ? levelConfig.section : null,
+      backing: levelConfig.song && !written ? levelConfig.section : null,
       tracks: [
         {
           notes: levelConfig.targetNotes || [],
         },
-        ...(levelConfig.guide?.length ? [{ notes: levelConfig.guide.map(note => ({
+        ...(!written && levelConfig.guide?.length ? [{ notes: levelConfig.guide.map(note => ({
           ...note, instrument: 'flute', velocity: 34 })) }] : []),
         ...(levelConfig.targetNotesTrack2
           ? [{ notes: levelConfig.targetNotesTrack2 }]
@@ -794,8 +800,9 @@ export default function GridEditor({
       onPointerUp={handleMouseUp}
       onPointerCancel={() => { setDraggedNote(null); setGhostSnap(null); }}
     >
-      <span className="score-font-probe" ref={fontProbeRef} aria-hidden="true" />
-       {levelConfig?.song && <>
+       <span className="score-font-probe" ref={fontProbeRef} aria-hidden="true" />
+       {written && <p className="score-section-title">{levelConfig.description}</p>}
+       {levelConfig?.song && levelConfig.id !== 'R45' && <>
          <RepertoireCard level={levelConfig} modelPlaying={playing} onListeningChange={setListeningToSong} />
          <h2 className="score-section-title">Partitura dell’esercizio</h2>
        </>}
@@ -807,7 +814,7 @@ export default function GridEditor({
             onPlayTarget={handlePlayTarget}
             onStopTarget={handleStop}
             isPlayingTarget={isPlayingTarget}
-            onShowSolutionOnGrid={handleShowSolutionOnGrid}
+            onShowSolutionOnGrid={written ? null : handleShowSolutionOnGrid}
             isSolutionVisibleOnGrid={isSolutionVisibleOnGrid}
             onNextLevel={onNextLevel}
           />
@@ -828,7 +835,7 @@ export default function GridEditor({
             }`}
           >
             {isPlaying ? <Square className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
-            <span>{isPlaying ? 'Ferma' : 'Ascolta'}</span>
+            <span>{isPlaying ? 'Ferma' : written ? 'Ascolta ciò che ho scritto' : 'Ascolta'}</span>
           </button>
           <button type="button" className="editor-icon" onClick={goBack} disabled={!undo.length || isReadOnly || recording} title="Annulla (Ctrl/⌘+Z)" aria-label="Annulla">↶</button>
           <button type="button" className="editor-icon" onClick={goForward} disabled={!redo.length || isReadOnly || recording} title="Ripristina (Ctrl/⌘+Maiusc+Z)" aria-label="Ripristina">↷</button>
@@ -836,8 +843,21 @@ export default function GridEditor({
             onClick={() => setToolsOpen(open => !open)}>Strumenti</button>
           <button type="button" className="editor-icon" aria-expanded={showRightPanel}
             onClick={() => setShowRightPanel(open => !open)}>Verifica</button>
-          {!isSandbox && <button type="button" className="editor-icon" aria-expanded={showDidacticCard}
-            onClick={() => setShowDidacticCard(open => !open)}>Guida</button>}
+           {!isSandbox && <button type="button" className="editor-icon" aria-expanded={showDidacticCard}
+             onClick={() => setShowDidacticCard(open => !open)}>Guida</button>}
+           {written && !composing && <button type="button" className="editor-icon"
+             onClick={isPlayingTarget ? handleStop : handlePlayTarget}>
+             {isPlayingTarget ? 'Ferma il modello' : 'Ascolta il modello'}
+           </button>}
+           {written && <button type="button" className="editor-icon" disabled={playing || listeningToSong}
+             onClick={() => {
+               const issue = checkWrittenExercise(levelConfig, notes);
+               setWrittenFeedback(issue || (composing
+                 ? 'Partitura pronta. Riascoltala e spiega una delle tue scelte.'
+                 : 'La tua partitura corrisponde al modello.'));
+               if (!issue) onWrittenComplete?.(notes);
+             }}>{composing ? 'Concludi il lavoro' : 'Confronta col modello'}</button>}
+           {writtenFeedback && <span role="status">{writtenFeedback}</span>}
         </div>
 
         {isSandbox && <div className="score-midi-tools">

@@ -2,6 +2,15 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.10.0
+
+- Missioni: ascolto della propria parte, prova libera e avvio più in alto; i comandi di valutazione docente sono nel contesto classe.
+- Pratica mirata: un solo tempo per esempio ed esecuzione, esercizio per battute e ciclo facoltativo. Un passaggio isolato non assegna il completamento del livello.
+- Valutazione: gli attacchi a tempo sono distinti da note e gesti corretti. La barra spaziatrice resta utile per la pulsazione e non certifica più sequenze con gesti diversi.
+- Scrittura: le ricostruzioni partono senza risposta completa; si può ascoltare il proprio lavoro e confrontarlo con il modello. Le composizioni accettano soluzioni diverse.
+- Repertorio: indicazioni e tempi delle lezioni più coerenti, finale Orff di *Hei tama tū tama* corretto e pausa dello xilofono al Si♭ di *We Wish You a Merry Christmas*. Il karaoke evidenzia per righe le strofe diverse senza scansione verificata.
+- Registrazioni: navigazione da tastiera e chiusura con Escape. Copie di progressi e partiture: anteprima del contenuto e rifiuto dei file non validi.
+
 ## RitmoLab 1.9.6
 
 - Pratica mirata: selezione delle battute A–B negli esercizi, riproduzione in ciclo del passaggio scelto e rampa automatica del tempo del 5% a ogni esecuzione riuscita (almeno 1 stella).

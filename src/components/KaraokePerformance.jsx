@@ -133,7 +133,7 @@ export default function KaraokePerformance({ songId, onSongChange }) {
             ))}
             {karaokeWords.map(word => (
               <span
-                className={`karaoke-word${word === activeWord ? ' karaoke-syllable-active' : ''}`}
+                className={`karaoke-word${word.isLine ? ' karaoke-word-line' : ''}${word === activeWord ? ' karaoke-syllable-active' : ''}`}
                 style={{ left: word.step * PX_PER_STEP }}
                 key={`${word.verse}-${word.step}-${word.text}`}
               >{word.text}</span>
@@ -148,6 +148,7 @@ export default function KaraokePerformance({ songId, onSongChange }) {
             ))}
           </div>
         </div>
+        {activeWord?.isLine && <p className="karaoke-lyric-line">{activeWord.text}</p>}
         {micActive && (
           <p className="karaoke-pitch" role="status">
             {expectedNote ? `Nota attesa: ${expectedNote.pitch}` : 'Nota attesa: —'}

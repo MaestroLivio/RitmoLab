@@ -130,7 +130,9 @@ export function repertoireLesson(level) {
   const fullSong = !rhythm && completeSongs.includes(number);
   const duration = fullSong || canonDelay ? phraseSteps + canonDelay
     : level.type !== 'tap' ? phraseSteps : Math.ceil(barSteps * 4 / phraseSteps) * phraseSteps;
-  const goal = !rhythm && number >= 33 ? [
+  const goal = rhythm && number === 1 ? 'Batti le mani sull’uno. Continua a contare fino a quattro.'
+    : !rhythm && number === 32 ? 'Ascolta le due parti. Scrivi gli attacchi della seconda voce sul rigo inferiore.'
+    : !rhythm && number >= 33 ? [
     'Ripeti l’inciso prima piano, poi forte, mantenendo il tempo.',
     'Intona Mi–Fa e Fa–Mi, ascoltando il semitono naturale.',
     'Intona Si–Do e Do–Si, senza cambiare armatura.',

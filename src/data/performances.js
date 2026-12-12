@@ -88,16 +88,26 @@ export const PERFORMANCES = Object.fromEntries(Object.entries(REPERTOIRE).map(([
         : toMidi(note.pitch, note.accidental || 0),
     }));
     notes.push(...melody);
-    const verseLines = verseIndex === 0
+    const recordedTiming = verseIndex === 0 || verses[verseIndex] === verses[0];
+    const verseLines = recordedTiming
       ? scoreLines(song, melody, offset, verseNumber)
       : textLines(verses[verseIndex], offset, song.totalSteps, verseNumber);
     lines.push(...verseLines);
-    karaokeWords.push(...verseLines.flatMap(line => line.words.map(word => ({
-      text: word.map(syllable => syllable.text).join(''),
-      step: word[0].step,
-      end: word.at(-1).end,
-      verse: verseNumber,
-    }))));
+    for (const line of verseLines) {
+      if (recordedTiming) {
+        karaokeWords.push(...line.words.map(word => ({
+          text: word.map(syllable => syllable.text).join(''),
+          step: word[0].step,
+          end: word.at(-1).end,
+          verse: verseNumber,
+        })));
+      } else {
+        karaokeWords.push({
+          text: line.words.map(word => word.map(syllable => syllable.text).join('')).join(' '),
+          step: line.step, end: line.end, verse: verseNumber, isLine: true,
+        });
+      }
+    }
   }
 
   const firstAttack = song.notes.find(note => !note.isRest).step;

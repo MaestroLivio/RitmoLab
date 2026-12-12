@@ -66,13 +66,19 @@ export default function LevelSelector({
 
   const handleImport = () => {
     if (!importJsonText.trim()) return;
+    const preview = levelManager.previewBackup(importJsonText);
+    if (!preview) {
+      alert('Copia non valida. I dati attuali sono ancora disponibili.');
+      return;
+    }
+    if (!confirm(`La copia contiene ${preview.levels} risultati e ${preview.projects} partiture. Vuoi sostituire i progressi e i progetti attuali?`)) return;
     const ok = levelManager.importDataFromJSON(importJsonText);
     if (ok) {
       alert('Progressi importati con successo!');
       setShowTeacherModal(false);
       setImportJsonText('');
     } else {
-      alert('Formato JSON non valido.');
+      alert('Impossibile salvare la copia. I dati attuali sono ancora disponibili.');
     }
   };
 
@@ -268,7 +274,7 @@ export default function LevelSelector({
           <div className="studio-dialog bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border-2 border-amber-200">
             <h3 className="text-lg font-black text-slate-800 mb-2">Strumenti Docente & Salvataggio</h3>
             <p className="text-xs text-slate-600 mb-4">
-              Esporta o importa i progressi della classe, oppure sblocca tutti i livelli per testarli liberamente.
+              La copia comprende i risultati del percorso e le partiture salvate nel laboratorio. Le parti di Brani, le registrazioni e le preferenze non sono incluse.
             </p>
 
             <div className="space-y-3 mb-6">

@@ -60,6 +60,7 @@ export class RhythmEvaluator {
 
     this.userTaps = [];
     this.isRunning = false;
+    this.requiresGesture = new Set(this.expectedBeats.filter(beat => !beat.pitch).map(beat => beat.sound)).size > 1;
   }
 
   /**
@@ -280,15 +281,17 @@ export class RhythmEvaluator {
     const total = this.expectedBeats.length;
     if (total === 0) {
       return {
-        accuracy: 100,
-        stars: 3,
+        accuracy: 0,
+        stars: 0,
         total: 0,
         perfectCount: 0,
         goodCount: 0,
         wrongPitchCount: 0,
         missedCount: 0,
         extraCount: this.userTaps.filter(t => t.rating === 'extra').length,
-        verdict: 'Ottimo lavoro!',
+        onTimeCount: 0,
+        unverifiedGestures: false,
+        verdict: 'Non ci sono attacchi da valutare in questo passaggio.',
       };
     }
 
@@ -297,9 +300,15 @@ export class RhythmEvaluator {
     const wrongPitchCount = this.expectedBeats.filter(b => b.rating === 'wrong_pitch').length;
     const missedCount = this.expectedBeats.filter(b => b.rating === 'missed').length;
     const extraCount = this.userTaps.filter(t => t.rating === 'extra').length;
+    const unverifiedGestures = this.requiresGesture && this.expectedBeats.some(
+      beat => beat.matched && beat.playedPitch == null,
+    );
+    const onTimeCount = this.expectedBeats.filter(
+      beat => beat.matched && Math.abs(beat.diffMs) <= this.toleranceGoodMs,
+    ).length;
 
     // Score calculation with generous curves for primary school
-    let rawScore = (perfectCount * 100 + goodCount * 70 + wrongPitchCount * 40) / total;
+    let rawScore = (perfectCount * 100 + goodCount * 70) / total;
     rawScore = Math.max(0, rawScore - (extraCount * 2));
     const accuracy = Math.round(Math.min(100, rawScore));
 
@@ -308,16 +317,21 @@ export class RhythmEvaluator {
 
     if (accuracy >= 80) {
       stars = 3;
-      verdict = 'Fantastico! Ritmo e note perfette da vero maestro!';
+      verdict = 'Hai seguito bene la parte.';
     } else if (accuracy >= 60) {
       stars = 2;
       verdict = 'Molto bene! Buon senso del tempo!';
     } else if (accuracy >= 35) {
       stars = 1;
-      verdict = 'Buon tentativo! Riprova per ottenere più stelle.';
+      verdict = 'Buon tentativo. Riprova il passaggio più difficile.';
     } else {
       stars = 0;
       verdict = 'Ascolta la versione corretta e riprova!';
+    }
+
+    if (unverifiedGestures) {
+      stars = 0;
+      verdict = 'Hai provato la pulsazione. Per verificare i gesti, usa i pad indicati.';
     }
 
     return {
@@ -329,6 +343,8 @@ export class RhythmEvaluator {
       wrongPitchCount,
       missedCount,
       extraCount,
+      onTimeCount,
+      unverifiedGestures,
       verdict,
       beats: this.expectedBeats,
     };

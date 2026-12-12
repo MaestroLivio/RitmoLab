@@ -5,6 +5,31 @@
 import { ALL_LEVELS, RHYTHMIC_LEVELS, MELODIC_LEVELS } from '../data/curriculum.js';
 
 const STORAGE_KEY = 'ritmolab_progress_v1';
+const LEVEL_IDS = new Set(ALL_LEVELS.map(level => level.id));
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const validNotes = notes => Array.isArray(notes) && notes.every(note =>
+  isRecord(note) && Number.isFinite(note.step) && note.step >= 0
+  && Number.isFinite(note.duration) && note.duration > 0);
+
+function parseBackup(jsonString) {
+  const parsed = JSON.parse(jsonString);
+  if (!isRecord(parsed)) return null;
+  const { unlockedLevels, scores, savedProjects = [] } = parsed;
+  if (!Array.isArray(unlockedLevels) || !unlockedLevels.every(id => LEVEL_IDS.has(id))
+    || !isRecord(scores) || !Array.isArray(savedProjects)) return null;
+
+  const validScores = Object.entries(scores).every(([id, score]) =>
+    LEVEL_IDS.has(id) && isRecord(score)
+    && (score.stars == null || (Number.isInteger(score.stars) && score.stars >= 0 && score.stars <= 3))
+    && (score.accuracy == null || (Number.isFinite(score.accuracy) && score.accuracy >= 0 && score.accuracy <= 100))
+    && (score.completed == null || typeof score.completed === 'boolean')
+    && (score.teacherPassed == null || typeof score.teacherPassed === 'boolean')
+    && (score.savedNotes == null || validNotes(score.savedNotes)));
+  if (!validScores || !savedProjects.every(project => isRecord(project) && typeof project.id === 'string'
+    && typeof project.title === 'string' && validNotes(project.notes))) return null;
+  if (new Set(savedProjects.map(project => project.id)).size !== savedProjects.length) return null;
+  return { unlockedLevels: [...new Set(['R1', 'M1', ...unlockedLevels])], scores, savedProjects };
+}
 
 export class LevelManager {
   constructor() {
@@ -150,23 +175,28 @@ export class LevelManager {
     return JSON.stringify(this.progress, null, 2);
   }
 
+  previewBackup(jsonString) {
+    try {
+      const backup = parseBackup(jsonString);
+      return backup && { levels: Object.keys(backup.scores).length, projects: backup.savedProjects.length };
+    } catch {
+      return null;
+    }
+  }
+
   importDataFromJSON(jsonString) {
     try {
-      const parsed = JSON.parse(jsonString);
-      if (parsed && typeof parsed === 'object') {
-        this.progress = {
-          unlockedLevels: Array.isArray(parsed.unlockedLevels) ? parsed.unlockedLevels : ['R1', 'M1'],
-          scores: parsed.scores || {},
-          savedProjects: parsed.savedProjects || [],
-        };
-        this.saveProgress();
-        return true;
-      }
+      const backup = parseBackup(jsonString);
+      if (!backup || typeof localStorage === 'undefined') return false;
+      const current = localStorage.getItem(STORAGE_KEY);
+      if (current !== null) localStorage.setItem(`${STORAGE_KEY}_before_import`, current);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(backup));
+      this.progress = backup;
+      return true;
     } catch (e) {
       console.error('Import failed:', e);
       return false;
     }
-    return false;
   }
 
   // --- FREE SANDBOX SAVED PROJECTS (PARTITURE LIBERE CREATE) ---

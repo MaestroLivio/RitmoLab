@@ -27,7 +27,7 @@ L'editor è pensato per lo studio: non sostituisce un programma di impaginazione
 
 ## Esercitati
 
-Le missioni seguono tre passi: **ascolta** l’esempio (anche al 75% del tempo), **prova** senza punteggio e **suona a tempo**. Nelle missioni melodiche puoi passare dalla tastiera cromatica allo xilofono prima o durante l’esecuzione. In **Impostazioni → Strumento a schermo e colori delle note** puoi personalizzare il colore da Do a Si e decidere se usarlo anche sul rigo. Nelle missioni ritmiche, tocca le immagini dei gesti o degli strumenti richiesti.
+Nelle missioni puoi **ascoltare la tua parte**, **provare** senza punteggio e **suonare a tempo**. Apri **Velocità e battute di prova** per rallentare esempio ed esecuzione o studiare un passaggio senza cambiare i progressi. Nelle missioni melodiche puoi passare dalla tastiera cromatica allo xilofono prima o durante l’esecuzione. In **Impostazioni → Strumento a schermo e colori delle note** puoi personalizzare il colore da Do a Si e decidere se usarlo anche sul rigo. Nelle missioni con più gesti, la barra spaziatrice permette di esercitare la pulsazione; per verificare anche i gesti usa i pad indicati.
 
 Nella presentazione della lezione trovi la partitura del brano sopra la parte da eseguire. La vista **Automatica** mostra una battuta alla volta su schermo stretto e tutto il brano a scorrimento quando c’è spazio; puoi anche scegliere la vista manualmente. I segni di dinamica sono accanto alla partitura.
 
@@ -56,7 +56,7 @@ Dal pulsante **Strumentario** in alto a destra si apre un'area per suonare liber
 
 ## Brani completi
 
-La sezione **Brani completi** è una biblioteca di undici canti. Il percorso di *Twinkle, Twinkle, Little Star* resta in 14 lezioni: prima corpo e voce, poi xilofono e strumentario Orff, quindi gli accoppiamenti e il montaggio fino al concerto. L'organico comprende Voce, Voce 2, Xilofono, Strumentario Orff (triangolo, legnetti, nacchere, tamburelli) e Body percussion (cosce, petto, clap, piedi). La scheda **Forma del brano e organico** mostra le 65 battute, gli ingressi di ogni gruppo e la checklist della performance; il player regola tempo e conteggio.
+La sezione **Brani completi** è una biblioteca di dodici canti. Il percorso di *Twinkle, Twinkle, Little Star* resta in 14 lezioni: prima corpo e voce, poi xilofono e strumentario Orff, quindi gli accoppiamenti e il montaggio fino al concerto. L'organico comprende Voce, Voce 2, Xilofono, Strumentario Orff (triangolo, legnetti, nacchere, tamburelli) e Body percussion (cosce, petto, clap, piedi). La scheda **Forma del brano e organico** mostra le 65 battute, gli ingressi di ogni gruppo e la checklist della performance; il player regola tempo e conteggio.
 
 La scheda **Gli altri 11 canti** raccoglie *Rain, Rain, Go Away*, *Hot Cross Buns*, *Fra Martino*, *Row, Row, Row Your Boat*, *Cai, cai, balão*, *Na Bahia tem*, *Epo i tai tai e*, *Hei tama tū tama*, *Peixe Vivo*, *We Wish You a Merry Christmas* e *Jingle Bells*. Ogni canto ha la partitura completa (melodia, accordi e una seconda voce di armonia) e nove lezioni: ascolto e forma, parole in ritmo, ostinato di body percussion, melodia allo xilofono, seconda voce, prima strofa, seconda strofa con variazione, ritmo e armonia, concerto finale. Le parti usano gli stessi strumenti dei livelli e le stelle restano salvate in `ritmolab_pieces_progress_v1`.
 

@@ -111,7 +111,11 @@ export default function App() {
   // Sync level initial state
   useEffect(() => {
     if (currentLevel) {
-      setUserScoreNotes(baseLevel.targetNotes || []);
+      const written = baseLevel.type === 'build' || baseLevel.type === 'compose';
+      const writtenStart = baseLevel.id === 'M32' ? baseLevel.targetNotes : [];
+      setUserScoreNotes(written
+        ? levelManager.progress.scores[baseLevel.id]?.savedNotes || writtenStart
+        : baseLevel.targetNotes || []);
       setTeacherMessage('');
       if (currentLevel.type === 'dictation') {
         setSubMode('dictation');
@@ -141,7 +145,7 @@ export default function App() {
     }
   };
 
-  const handleLevelComplete = ({ levelId, stars, accuracy, autoAdvance = true }) => {
+  const handleLevelComplete = ({ levelId, stars, accuracy, perfect = false, autoAdvance = true }) => {
     if (classMode) return;
     levelManager.recordLevelCompletion(levelId, { stars, accuracy, savedNotes: userScoreNotes });
     setStats(levelManager.getOverallStatistics());
@@ -149,7 +153,7 @@ export default function App() {
       badgesManager.evaluate({
         completedLevels: levelManager.getOverallStatistics().completedLevels,
         maxStarsInLevel: stars,
-        perfect: accuracy >= 1,
+        perfect,
       });
     } catch (e) { console.warn('badge eval failed', e); }
     if (autoAdvance) {
@@ -399,7 +403,7 @@ export default function App() {
               <span>Partitura</span>
             </button>
 
-            <button
+            {currentLevel.type === 'tap' && <button
               onClick={() => setSubMode('tap')}
               aria-pressed={subMode === 'tap'}
               className={`px-3 py-1 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
@@ -410,7 +414,7 @@ export default function App() {
             >
               <Activity className="w-3.5 h-3.5" />
               <span className="nav-long">Esegui il Ritmo</span><span className="nav-short">Esegui</span>
-            </button>
+            </button>}
 
             {currentLevel.type === 'dictation' && (
               <button
@@ -454,9 +458,9 @@ export default function App() {
               }} />
               Tutta la Classe
             </label>
-            <button type="button" className="lesson-teacher" onClick={handleTeacherPass}>
-              Superato / Avanti (Valutazione Maestro)
-            </button>
+            {classMode && <button type="button" className="lesson-teacher" onClick={handleTeacherPass}>
+              Segna come svolto con la classe
+            </button>}
             {teacherMessage && <span role="status">{teacherMessage}</span>}
           </div>
         )}
@@ -496,7 +500,6 @@ export default function App() {
               handleLevelComplete({ ...res, autoAdvance: false });
             }}
             onNextLevel={hasNext && !classMode ? handleNextLevel : null}
-            onBackToEditor={() => setSubMode('editor')}
           />
         ) : subMode === 'dictation' ? (
           // Ear training Dictation game mode
@@ -518,6 +521,11 @@ export default function App() {
             levelConfig={currentLevel}
             classMode={classMode}
             onNotesChange={(newNotes) => setUserScoreNotes(newNotes)}
+            onWrittenComplete={notes => {
+              if (classMode) return;
+              levelManager.recordLevelCompletion(currentLevel.id, { stars: 0, accuracy: 0, savedNotes: notes });
+              setStats(levelManager.getOverallStatistics());
+            }}
             onNextLevel={nextUnlocked && !classMode ? handleNextLevel : null}
           />
         )}

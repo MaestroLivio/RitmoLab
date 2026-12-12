@@ -8,6 +8,7 @@ import { SONG_PIECES, buildSongFullScore, buildSongParts } from '../data/songPie
 import { levelArrangement } from '../data/repertoireLessons.js';
 import { LESSONS as COMPLETE_LESSONS, buildLessonParts as buildCompleteLessonParts } from '../data/completePieces.js';
 import { getMeter, toMidi } from '../engine/Transport.js';
+import { checkWrittenExercise, writtenModel } from '../engine/WrittenExercise.js';
 
 console.log('--- STARTING RITMOLAB SYSTEM INTEGRITY TESTS ---');
 
@@ -67,14 +68,12 @@ assert.equal(REPERTOIRE.wish.notes.at(-1).isRest, true, 'We Wish: la battuta fin
 const wishXiloPart = buildSongParts('wish', SONG_PIECES.wish.lessons.find(lesson => lesson.id === 'wish-L4'))
   .find(part => part.layerId === 'xilo');
 assert.equal(wishXiloPart.bars, 9, 'We Wish xilofono: 9 battute');
-const wishXiloFlat = wishXiloPart.targetNotes.find(note => note.step === 66);
-assert.equal(wishXiloFlat.pitch, 'LA', 'We Wish xilofono: il Si bemolle diventa La');
-assert.equal(wishXiloFlat.accidental, 0, 'We Wish xilofono: nessuna alterazione');
+assert.equal(wishXiloPart.targetNotes.some(note => note.step === 66), false, 'Lo xilofono lascia il Si bemolle alla voce');
 const wishFull = buildSongFullScore('wish');
 const wishVoiceFlat = wishFull.tracks.find(track => track.id === 'voce1').notes.find(note => note.step === 66);
 assert.equal(wishVoiceFlat.accidental, -1, 'We Wish voce: il Si bemolle resta');
 const wishXiloFlatFull = wishFull.tracks.find(track => track.id === 'xilo').notes.find(note => note.step === 66);
-assert.equal(wishXiloFlatFull.pitch, 'LA', 'We Wish partitura xilofono: La al posto del Si bemolle');
+assert.equal(wishXiloFlatFull.isRest, true, 'La partitura diatonica mostra una pausa al Si bemolle');
 const wishVoicePart = buildSongParts('wish', SONG_PIECES.wish.lessons.find(lesson => lesson.id === 'wish-L1'))
   .find(part => part.layerId === 'voce1');
 assert(wishVoicePart.targetNotes.every(note => note.lyric), 'We Wish voce: ogni nota porta la sua sillaba');
@@ -201,6 +200,28 @@ assert.strictEqual(finalStats.missedCount, 2, 'Should have 2 missed');
 assert(finalStats.accuracy >= 0 && finalStats.accuracy <= 100, 'Accuracy must be percentage between 0 and 100');
 console.log(`✓ RhythmEvaluator test passed: ${finalStats.perfectCount} perfect, ${finalStats.goodCount} good, ${finalStats.missedCount} missed -> Accuracy: ${finalStats.accuracy}%.`);
 
+for (const [id, input] of [['M1', 'DO'], ['R32', null]]) {
+  const level = ALL_LEVELS.find(entry => entry.id === id);
+  evaluator.loadScore(level.targetNotes, level.bpm);
+  evaluator.start(0);
+  for (const beat of evaluator.expectedBeats) evaluator.registerTap(beat.timeMs, input);
+  const result = evaluator.finish();
+  assert.equal(result.onTimeCount, result.total, `${id}: gli attacchi sono a tempo`);
+  assert.equal(result.stars, 0, `${id}: il tempo da solo non certifica note o gesti`);
+}
+evaluator.loadScore([]);
+assert.equal(evaluator.finish().stars, 0, 'Un passaggio vuoto non può essere superato');
+
+for (const level of ALL_LEVELS.filter(entry => entry.type === 'build')) {
+  assert(checkWrittenExercise(level, []), `${level.id}: il foglio vuoto non è una risposta`);
+  assert.equal(checkWrittenExercise(level, writtenModel(level)), null, `${level.id}: il modello è una risposta valida`);
+}
+for (const [id, song] of Object.entries(SONG_PIECES)) {
+  const score = buildSongFullScore(id);
+  assert(score.tracks.flatMap(track => track.notes).every(note => note.step + note.duration <= score.totalSteps), id);
+  assert.equal(song.lessons.at(-1).steps.reduce((minutes, step) => minutes + step.minutes, 0), song.lessons.at(-1).minutes, id);
+}
+
 // 4. Test LevelManager progression
 console.log('Testing LevelManager progression and export/import...');
 // Mock localStorage in Node environment
@@ -226,6 +247,9 @@ const lm2 = new LevelManager();
 const imported = lm2.importDataFromJSON(exported);
 assert.strictEqual(imported, true, 'JSON import should succeed');
 assert.strictEqual(lm2.getLevelStatus('R1').completed, true, 'Imported progress should have R1 completed');
+assert.equal(lm2.importDataFromJSON('{}'), false);
+assert.equal(lm2.importDataFromJSON('{"unlockedLevels":["R99"],"scores":{}}'), false);
+assert.equal(lm2.exportDataAsJSON(), exported, 'Copie non valide preservano i progressi');
 lm2.recordTeacherPass('R2');
 assert.equal(lm2.getLevelStatus('R2').teacherPassed, true);
 assert.equal(lm2.getLevelStatus('R2').stars, 0);
