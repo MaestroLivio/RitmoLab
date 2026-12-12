@@ -226,7 +226,8 @@ try {
   await js(`press('Apprendimento')`);
   await waitFor(() => js(`!!findButton('Esegui il Ritmo')`), 'percorso');
   await js(`press('Esegui il Ritmo')`);
-  await waitFor(() => js(`!!findButton('Inizia Esercizio')`), 'esercizio');
+  await waitFor(() => js(`!!findButton('Suona a tempo') && !!findButton('Ascolta la mia parte')`), 'azioni della missione');
+  await js(`document.querySelector('.lesson-practice:has(.repertoire-card) > summary').click()`);
   await waitFor(() => js(`document.querySelectorAll('.lesson-sheet').length === 2 &&
     [...document.querySelectorAll('.lesson-sheet')].every(sheet => sheet.querySelector('.lesson-dynamic-row b'))`),
     'partitura del brano e parte da eseguire, entrambe con dinamica');
@@ -282,7 +283,7 @@ try {
         }
       });
       observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-      press('Inizia Esercizio');
+       press('Suona a tempo');
 
       // Tap 220 ms before the first note. The spacing of the count-in beats is
       // measured live from the dial, so render latency and a busy runner are part
@@ -324,7 +325,7 @@ try {
       progress: document.querySelector('.lesson-progress')?.value ?? null,
     })`), null, 1));
     await js(`window.tapCleanup?.(); press('Interrompi e torna')`);
-    await waitFor(() => js(`!!findButton('Inizia Esercizio') && !document.querySelector('.count-dial')`),
+    await waitFor(() => js(`!!findButton('Suona a tempo') && !document.querySelector('.count-dial')`),
       'riavvio dopo il tentativo');
     await delay(400);
   }
@@ -344,8 +345,9 @@ try {
     assert.deepEqual(await noHorizontalOverflow(), []);
   }
   await js(`press('Interrompi e torna')`);
-  await waitFor(() => js(`!!findButton('Inizia Esercizio') && !document.querySelector('.count-dial')`), 'annullamento');
+  await waitFor(() => js(`!!findButton('Suona a tempo') && !document.querySelector('.count-dial')`), 'annullamento');
   await js(`{
+    document.querySelector('.lesson-practice:has(.repertoire-card) > summary').click();
     const notationLabel = [...document.querySelectorAll('.lesson-sheet label')]
       .find(label => label.textContent.includes('Notazione'));
     const notation = notationLabel?.querySelector('select');
@@ -362,10 +364,10 @@ try {
   }`);
   await waitFor(() => js(`document.querySelector('.lesson-toolbar select').value === 'orff' &&
     document.querySelector('.lesson-toolbar input').checked`), 'Orff e modalità classe');
-  await js(`press('Inizia Esercizio')`);
+  await js(`press('Suona a tempo')`);
   await waitFor(() => js(`!!document.querySelector('.exercise-class') &&
     !!findButton('Legnetti')?.querySelector('svg')`), 'pad Orff illustrato nella modalità classe');
-  await js(`press('Superato / Avanti');`);
+  await js(`press('Segna come svolto con la classe');`);
   await waitFor(() => js(`document.querySelector('.studio-level-picker')?.textContent.includes('R2')`),
     'avanzamento del maestro durante una prova senza punteggio');
   await js(`document.querySelector('.lesson-toolbar input').click()`);
@@ -384,8 +386,9 @@ try {
   await js(`press('M1')`);
   await waitFor(() => js(`document.querySelector('.studio-level-picker')?.innerText.includes('M1')`), 'livello melodico attivo');
   await js(`press('Esegui il Ritmo')`);
-  await waitFor(() => js(`!!findButton('Inizia Esercizio') && !!findButton('Modalità Canto')`), 'preparazione melodica');
+  await waitFor(() => js(`!!findButton('Suona a tempo') && !!findButton('Modalità Canto')`), 'preparazione melodica');
   await js(`document.querySelector('.lesson-practice > summary').click()`);
+  await js(`document.querySelector('.lesson-practice:has(.repertoire-card) > summary').click()`);
   assert.ok(await js(`!!document.querySelector('.lesson-practice[open] .is-piano .lesson-sharp-key')`),
     'la tastiera di prova ha tasti cromatici');
   await js(`{
@@ -417,11 +420,11 @@ try {
     document.querySelector('.is-xylophone [data-pitch="SOL"]').click();
   }`);
   await waitFor(() => js('window.practiceSamplePlayed'), 'la barra dello xilofono riproduce un campione nella prova');
-  await js(`press('Inizia Esercizio')`);
+  await js(`press('Suona a tempo')`);
   await waitFor(() => js(`!!document.querySelector('.exercise-live .is-xylophone')`),
     'xilofono disponibile nella sfida');
   await js(`press('Interrompi e torna')`);
-  await waitFor(() => js(`!!findButton('Inizia Esercizio')`), 'ritorno dalla sfida melodica');
+  await waitFor(() => js(`!!findButton('Suona a tempo')`), 'ritorno dalla sfida melodica');
   if (process.env.RITMOLAB_RESPONSIVE === '1') {
     assert.deepEqual(await noHorizontalOverflow(), []);
     await js(`window.alert = () => {};
