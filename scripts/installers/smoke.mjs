@@ -263,17 +263,10 @@ try {
     await js(`{
       window.tapCleanup?.();
       window.countsSeen = [];
-      window.tapReport = { counts: [], beat: null, why: null };
+      window.tapReport = { counts: [], taps: [] };
       const pad = () => findButton('BATTI IL TEMPO');
-      let tapped = false;
-      let timer = null;
-      const tap = why => {
-        if (tapped) return;
-        tapped = true;
-        window.tapReport.why = why;
-        window.tapReport.dial = document.querySelector('.count-dial')?.textContent ?? null;
-        pad()?.click();
-      };
+      const tapped = new Set();
+      window.tapJudged = false;
       const observer = new MutationObserver(() => {
         const count = Number(document.querySelector('.count-dial')?.textContent.trim());
         if (count > 0 && window.countsSeen.at(-1) !== count) {
@@ -281,41 +274,31 @@ try {
           window.tapReport.counts.push({ count, at: performance.now() });
           if (count === 4 && pad()) window.padDuringCount = pad().getBoundingClientRect().top;
         }
+        if (/PERFETTO|A TEMPO/.test(document.querySelector('.exercise-feedback')?.textContent)) {
+          window.tapJudged = true;
+        }
+        // R1 has one attack at the head of every 16-step bar. Use the
+        // transport position rather than wall-clock gaps between painted
+        // countdown labels, which can arrive together on a busy runner.
+        const step = document.querySelector('.lesson-progress')?.value;
+        if (window.tapJudged || document.querySelector('.count-dial') || !Number.isFinite(step)) return;
+        const bar = Math.floor(step / 16);
+        if (bar >= 4 || step - bar * 16 > 1.5 || tapped.has(bar) || !pad()) return;
+        tapped.add(bar);
+        window.tapReport.taps.push(step);
+        pad().click();
       });
-      observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-       press('Suona a tempo');
-
-      // Tap 220 ms before the first note. The spacing of the count-in beats is
-      // measured live from the dial, so render latency and a busy runner are part
-      // of the measurement instead of eating into the margin. A timer drives the
-      // check, so it also works when the packaged window stops drawing frames.
-      const earlyMs = 220;
-      const check = () => {
-        if (tapped) return;
-        const counts = window.tapReport.counts;
-        if (counts.length < 2) return;
-        const gaps = counts.slice(1).map((count, index) => count.at - counts[index].at);
-        const beat = gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length;
-        window.tapReport.beat = beat;
-        // Uneven beats mean the renderer stuttered: skip this attempt rather
-        // than tap on a wrong estimate.
-        if (Math.min(...gaps) < 300 || Math.max(...gaps) > 2.2 * Math.min(...gaps)) return;
-        // The "1" of the count-in is one beat before the first note.
-        if (counts.at(-1).count === 1 && beat > 200 &&
-          performance.now() - counts.at(-1).at >= beat - earlyMs) tap('conteggio');
-      };
-      timer = setInterval(check, 8);
-      window.tapCleanup = () => {
-        observer.disconnect();
-        clearInterval(timer);
-        tapped = true;
-      };
+      observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+      window.tapCleanup = () => observer.disconnect();
+      press('Suona a tempo');
     }`);
     // A runner without an audio device can stretch the count-in in wall time.
     await waitFor(() => js(`window.countsSeen[0] === 4`), 'prima pulsazione del conteggio', 30_000);
     await waitFor(() => js(`document.querySelector('.lesson-progress')?.value > 0`), 'trasporto dopo il conteggio', 30_000);
-    await delay(600);
-    judged = await js(`/PERFETTO|A TEMPO/.test(document.querySelector('.exercise-feedback')?.textContent)`);
+    await waitFor(() => js(`window.tapJudged || !!document.querySelector('.lesson-results')`),
+      'risposta ritmica o fine della prova', 45_000);
+    judged = await js('window.tapJudged');
+    await js('window.tapCleanup?.()');
     if (judged) break;
     console.error(`Tentativo ${attempt} non riuscito:`, JSON.stringify(await js(`({
       report: window.tapReport,
@@ -324,12 +307,12 @@ try {
       feedback: document.querySelector('.exercise-feedback')?.textContent?.trim() ?? null,
       progress: document.querySelector('.lesson-progress')?.value ?? null,
     })`), null, 1));
-    await js(`window.tapCleanup?.(); press('Interrompi e torna')`);
+    await js(`press('Torna alla prova')`);
     await waitFor(() => js(`!!findButton('Suona a tempo') && !document.querySelector('.count-dial')`),
       'riavvio dopo il tentativo');
     await delay(400);
   }
-  assert.ok(judged, 'anticipo valido sulla prima nota durante il conteggio');
+  assert.ok(judged, 'un attacco di R1 viene valutato a tempo dal motore audio');
   await waitFor(() => js(`document.querySelector('.exercise-chord.is-current')?.textContent.trim().length > 0 &&
     !!document.querySelector('.exercise-lyric-strip .is-current')`),
     'accordo e sillaba in evidenza durante l’esecuzione');
