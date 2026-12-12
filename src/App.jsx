@@ -197,6 +197,9 @@ export default function App() {
               <span className="studio-edition bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-full">
                 Scuola Primaria
               </span>
+              <span className="studio-version" title="Versione installata">
+                v{typeof __APP_VERSION__ === 'undefined' ? '' : __APP_VERSION__}
+              </span>
             </div>
           </div>
         </div>

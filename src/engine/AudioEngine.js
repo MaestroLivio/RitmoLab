@@ -75,11 +75,16 @@ export class AudioEngine {
   // currently being rendered. Both count-in and judgement use this mapping.
   audibleTime(now = performance.now()) {
     if (!this.ctx) return 0;
+    const current = this.ctx.currentTime;
     const stamp = this.ctx.getOutputTimestamp?.();
     if (stamp?.performanceTime > 0 && this.ctx.state === 'running') {
-      return stamp.contextTime + (now - stamp.performanceTime) / 1000;
+      const output = stamp.contextTime + (now - stamp.performanceTime) / 1000;
+      // Some iOS builds report a stalled contextTime while the audio device
+      // keeps playing: that would freeze the whole practice clock. Trust the
+      // output timestamp only while it tracks the audio clock.
+      if (Math.abs(output - current) < 0.5) return output;
     }
-    return this.ctx.currentTime;
+    return current;
   }
 
   #sample(name, time, { rate = 1, volume = 0.6, duration = Infinity, live = false } = {}) {

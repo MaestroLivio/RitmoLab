@@ -46,6 +46,11 @@
 .nav-short { display: none; }
 .studio-logo { inline-size: 1.8em; block-size: 1.8em; flex: none; }
 .studio-edition { font-size: .75rem; }
+.studio-version {
+  font-size: .62rem; font-weight: 800; color: #4b3a78;
+  background: #efeaff; border: 1px solid #d9cff5;
+  padding: .05rem .35rem; border-radius: 999px; opacity: .85;
+}
 .studio-nav, .studio-actions, .studio-activities, .studio-lesson-nav, .studio-level-switch {
   display: flex;
   flex-wrap: wrap;
