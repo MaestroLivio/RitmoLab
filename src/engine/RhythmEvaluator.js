@@ -4,6 +4,9 @@
  * Increased generous tolerances for primary school children.
  */
 
+import { toMidi } from './Transport.js';
+import { familyForSound } from './PercussionSounds.js';
+
 export class RhythmEvaluator {
   constructor(options = {}) {
     this.bpm = options.bpm || 90;
@@ -72,6 +75,9 @@ export class RhythmEvaluator {
     this.sungPitch = null;
     this.sungOnset = null;
     this.sungMatched = false;
+    this.sungBeat = null;
+    this.sungPeak = 0;
+    this.sungDipped = false;
     this.userTaps = [];
     // Reset all beats
     this.expectedBeats.forEach(b => {
@@ -167,32 +173,91 @@ export class RhythmEvaluator {
   /**
    * Evaluates sung pitch from microphone detection in real time.
    * Specifically tailored for untrained children's choir (duration window, octave invariance, cent tolerance).
+   *
+   * Two situations used to lose notes completely:
+   * - the child starts singing during the count-in, so the pitch onset predates
+   *   the note window and was rejected as "too early";
+   * - two repeated notes share the same pitch class and are sung legato, so the
+   *   old onset was never refreshed.
+   * Both are handled below without requiring an artificial silence between notes.
    */
   registerSingingDetection(currentTimeMs = performance.now(), detectedPitch = null) {
     if (!this.isRunning) return null;
-    if (!detectedPitch || detectedPitch.isSilent) {
+    if (!detectedPitch || detectedPitch.isSilent || !detectedPitch.isConfident) {
       this.sungPitch = null;
+      this.sungOnset = null;
+      this.sungMatched = false;
+      this.sungBeat = null;
+      this.sungPeak = 0;
+      this.sungDipped = false;
       return null;
     }
-    if (!detectedPitch.isConfident) return null;
 
     const elapsedMs = currentTimeMs - this.startTime;
     const sung = detectedPitch.midi ?? toMidi(detectedPitch.scientific || detectedPitch.solfegeKey);
     if (sung == null) return null;
     const pitchClass = ((Math.round(sung) % 12) + 12) % 12;
+    const level = Number.isFinite(detectedPitch.volume) ? detectedPitch.volume : null;
+
     if (pitchClass !== this.sungPitch) {
       this.sungPitch = pitchClass;
       this.sungOnset = elapsedMs;
       this.sungMatched = false;
+      this.sungBeat = null;
+      this.sungPeak = level ?? 0;
+      this.sungDipped = false;
+    } else if (level != null) {
+      const peak = Math.max(this.sungPeak || 0, level);
+      // A clear dip followed by a new swell means the child re-articulated the
+      // same note (e.g. "Do Do" instead of one long "Doo").
+      if (this.sungDipped && level >= peak * 0.55) {
+        this.sungOnset = elapsedMs;
+        this.sungMatched = false;
+        this.sungBeat = null;
+        this.sungDipped = false;
+      }
+      if (this.sungPeak > 0 && level < this.sungPeak * 0.5) this.sungDipped = true;
+      this.sungPeak = peak;
     }
-    if (this.sungMatched || !this.isInputOpen(currentTimeMs)) return null;
+
+    if (!this.isInputOpen(currentTimeMs)) return null;
+    if (this.sungMatched) {
+      // Hold the same pitch into the next repeated note: once its own window
+      // opens, the sustained voice is credited as a good (not perfect) attack.
+      const previous = this.sungBeat;
+      if (previous && !this.sungDipped) {
+        const next = this.expectedBeats
+          .filter(beat => beat.pitch && !beat.matched && beat.rating !== 'missed'
+            && beat.step > previous.step
+            && toMidi(beat.pitch, beat.accidental) % 12 === pitchClass
+            && this.isBeatWindowOpen(beat, elapsedMs))
+          .sort((a, b) => a.timeMs - b.timeMs)[0];
+        if (next) {
+          this.sungOnset = next.timeMs - this.toleranceGoodMs;
+          this.sungMatched = false;
+        }
+      }
+      if (this.sungMatched) return null;
+    }
+
+    // If the pitch was already sounding when this note's window opened (for
+    // example the child held the first note through the count-in), move the
+    // onset to the window start instead of discarding the whole note.
+    const earlyMatch = this.expectedBeats
+      .filter(beat => beat.pitch && !beat.matched && beat.rating !== 'missed'
+        && toMidi(beat.pitch, beat.accidental) % 12 === pitchClass
+        && this.isBeatWindowOpen(beat, elapsedMs))
+      .sort((a, b) => a.timeMs - b.timeMs)[0];
+    if (earlyMatch) {
+      const windowStart = earlyMatch.timeMs - this.toleranceGoodMs;
+      if (this.sungOnset != null && this.sungOnset < windowStart) this.sungOnset = windowStart;
+    }
 
     // Find candidate beats active in their window (including sustained duration + tolerance)
     const candidateBeats = this.expectedBeats.filter(b => {
       if (!b.pitch || b.matched || b.rating === 'missed') return false;
-      const noteDur = b.durationMs || ((b.durationSteps || 4) * (this.msPer16th || 150));
       const windowStart = b.timeMs - this.toleranceGoodMs;
-      const windowEnd = b.timeMs + noteDur + this.toleranceGoodMs;
+      const windowEnd = b.timeMs + this.noteDurationMs(b) + this.toleranceGoodMs;
       return this.sungOnset >= windowStart && elapsedMs <= windowEnd;
     });
 
@@ -211,6 +276,7 @@ export class RhythmEvaluator {
     if (beat) {
       const diffMs = this.sungOnset - beat.timeMs;
       this.sungMatched = true;
+      this.sungBeat = beat;
       beat.matched = true;
       beat.userTapTime = elapsedMs;
       beat.diffMs = diffMs;
@@ -242,6 +308,84 @@ export class RhythmEvaluator {
     }
 
     return null;
+  }
+
+  noteDurationMs(beat) {
+    return beat.durationMs || ((beat.durationSteps || 4) * (this.msPer16th || 150));
+  }
+
+  isBeatWindowOpen(beat, elapsedMs) {
+    const windowStart = beat.timeMs - this.toleranceGoodMs;
+    const windowEnd = beat.timeMs + this.noteDurationMs(beat) + this.toleranceGoodMs;
+    return elapsedMs >= windowStart && elapsedMs <= windowEnd;
+  }
+
+  /**
+   * Evaluates a percussion attack detected by the microphone.
+   * The microphone cannot tell a clap from a snap or a stick from a triangle, but
+   * it can tell low (feet/drum), mid (thighs) and high (hands/sticks) families.
+   * A hit in the wrong family is reported as a wrong gesture instead of a
+   * meaningless extra; the beat remains verified so the star rule applies.
+   */
+  registerPercussionHit(hitTimeMs = performance.now(), family = null) {
+    if (!this.isInputOpen(hitTimeMs)) return null;
+
+    const elapsedMs = hitTimeMs - this.startTime;
+    let closestBeat = null;
+    let closestDiff = Infinity;
+    let closestMatchesFamily = false;
+
+    for (const beat of this.expectedBeats) {
+      if (beat.matched || beat.rating === 'missed' || beat.pitch) continue;
+      const diff = elapsedMs - beat.timeMs;
+      if (Math.abs(diff) > this.toleranceGoodMs) continue;
+      const matchesFamily = family != null && familyForSound(beat.sound) === family;
+      // Prefer a beat of the same family, then the closest in time.
+      const score = Math.abs(diff) + (matchesFamily ? 0 : this.toleranceGoodMs * 2);
+      if (score < closestDiff) {
+        closestDiff = score;
+        closestBeat = beat;
+        closestMatchesFamily = matchesFamily;
+      }
+    }
+
+    let rating = 'extra';
+    if (closestBeat) {
+      const diffMs = elapsedMs - closestBeat.timeMs;
+      closestBeat.matched = true;
+      closestBeat.userTapTime = elapsedMs;
+      closestBeat.diffMs = diffMs;
+      closestBeat.playedPitch = closestMatchesFamily
+        ? closestBeat.sound
+        : `microfono:${family || 'ignoto'}`;
+      if (closestMatchesFamily) {
+        rating = Math.abs(diffMs) <= this.tolerancePerfectMs ? 'perfect' : 'good';
+      } else {
+        rating = 'wrong_pitch';
+      }
+      closestBeat.rating = rating;
+    }
+
+    const record = {
+      timeMs: elapsedMs,
+      diffMs: closestBeat ? elapsedMs - closestBeat.timeMs : null,
+      rating,
+      isPitchCorrect: rating !== 'wrong_pitch',
+      matchedId: closestBeat?.id || null,
+      expectedPitch: closestBeat?.sound || null,
+      playedPitch: closestBeat?.playedPitch || `microfono:${family || 'ignoto'}`,
+      timingText: closestBeat
+        ? (elapsedMs - closestBeat.timeMs > 0
+          ? `+${Math.round(elapsedMs - closestBeat.timeMs)}ms`
+          : `${Math.round(elapsedMs - closestBeat.timeMs)}ms`)
+        : '',
+      isMicrophone: true,
+      family,
+    };
+
+    this.userTaps.push(record);
+    if (this.onTapFeedback) this.onTapFeedback(record);
+    return record;
   }
 
   /**
@@ -350,4 +494,3 @@ export class RhythmEvaluator {
     };
   }
 }
-import { toMidi } from './Transport.js';

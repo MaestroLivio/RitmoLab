@@ -227,6 +227,21 @@ try {
   await waitFor(() => js(`!!findButton('Esegui il Ritmo')`), 'percorso');
   await js(`press('Esegui il Ritmo')`);
   await waitFor(() => js(`!!findButton('Suona a tempo') && !!findButton('Ascolta la mia parte')`), 'azioni della missione');
+  // Rhythm missions can listen to real percussion. Open the calibration card
+  // (no permission prompt until the microphone is switched on) and go back.
+  await js(`press('Microfono (Percussione)')`);
+  await waitFor(() => js(`!!document.querySelector('.percussion-mic') &&
+    document.querySelector('.percussion-mic').innerText.includes('Soglia di attacco')`),
+    'scheda microfono per la percussione');
+  assert.ok(await js(`findButton('Attiva microfono') != null`), 'attivazione microfono per la percussione');
+  assert.ok(await js(`!!document.querySelector('.percussion-mic-meter')`), 'misuratore del livello del microfono');
+  if (process.env.RITMOLAB_RESPONSIVE === '1') {
+    await viewport([320, 640, 200]);
+    assert.deepEqual(await noHorizontalOverflow(), [], 'scheda microfono a 320×640');
+    await viewport([1024, 600, 130]);
+  }
+  await js(`press('Pad / Tastiera')`);
+  await waitFor(() => js(`!document.querySelector('.percussion-mic')`), 'ritorno ai pad');
   await js(`document.querySelector('.lesson-practice:has(.repertoire-card) > summary').click()`);
   await waitFor(() => js(`document.querySelectorAll('.lesson-sheet').length === 2 &&
     [...document.querySelectorAll('.lesson-sheet')].every(sheet => sheet.querySelector('.lesson-dynamic-row b'))`),

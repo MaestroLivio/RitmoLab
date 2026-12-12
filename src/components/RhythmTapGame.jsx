@@ -22,11 +22,13 @@ import { midiManager } from '../engine/MidiManager';
 import { settingsManager } from '../engine/SettingsManager';
 import { noteColor } from '../engine/NoteColors';
 import { pitchDetector } from '../engine/PitchDetector';
+import { FAMILY_SHORT } from '../engine/PercussionSounds';
 import { getMeter } from '../engine/Transport';
 import KodalyHandSign from './KodalyHandSign';
 import { StaffGlyph } from './StaffGlyph';
 import { ALL_RHYTHMIC_ROWS, BIGRAM_ROWS, TRIGRAM_ROWS } from './StaffRenderer';
 import RepertoireCard from './RepertoireCard';
+import PercussionMicPanel from './PercussionMicPanel';
 import { ExerciseChords, ExerciseLyrics, HIT_LINE_X } from './ExerciseScoreCues';
 import { InstrumentChoice, MelodyInstrument, RhythmPads } from './LessonInstruments';
 
@@ -86,9 +88,18 @@ export default function RhythmTapGame({
   nextLabel = 'Prossimo Livello',
 }) {
   const [gameState, setGameState] = useState('ready'); // 'ready' | 'counting' | 'playing' | 'finished'
-  const [inputMode, setInputMode] = useState('tap'); // 'tap' | 'singing'
+  const [inputMode, setInputMode] = useState('tap'); // 'tap' | 'singing' | 'percussion'
   const [micActive, setMicActive] = useState(false);
   const [livePitch, setLivePitch] = useState(null);
+  const [micThreshold, setMicThreshold] = useState(() => {
+    const saved = Number(settingsManager.get('microphoneThreshold'));
+    return Number.isFinite(saved) && saved > 0 ? saved : 0.025;
+  });
+  const [micLevel, setMicLevel] = useState(0);
+  const [lastMicHit, setLastMicHit] = useState(null);
+  const [calibrating, setCalibrating] = useState(false);
+  const [calibrationMessage, setCalibrationMessage] = useState('');
+  const [micError, setMicError] = useState('');
 
   const [countInBeat, setCountInBeat] = useState(0);
   const [backing, setBacking] = useState(() => settingsManager.get('exerciseBacking') !== false);
@@ -125,6 +136,8 @@ export default function RhythmTapGame({
   inputModeRef.current = inputMode;
   const micActiveRef = useRef(micActive);
   micActiveRef.current = micActive;
+  const percussionMicRef = useRef(false);
+  const micLevelRef = useRef({ value: 0, at: 0 });
 
   const evaluatorRef = useRef(null);
   const timelineRef = useRef(null);
@@ -149,6 +162,9 @@ export default function RhythmTapGame({
   const pixelsPerStep = Math.min(48, Math.max(22, (railWidth - 110) / 12));
 
   const isMelodic = level?.section === 'melody';
+  const isSinging = isMelodic && inputMode === 'singing';
+  const isPercussionMic = !isMelodic && inputMode === 'percussion';
+  percussionMicRef.current = isPercussionMic;
   const bpm = level?.bpm || 85;
   const meter = getMeter(level?.timeSignature);
   const totalBars = Math.max(1, Math.ceil((level?.totalSteps || 16) / (meter?.barSteps || 16)));
@@ -185,6 +201,9 @@ export default function RhythmTapGame({
   const visibleSounds = ALL_RHYTHMIC_ROWS.filter(row =>
     level.targetNotes?.some(note => !note.isRest && (note.sound || 'clap') === row.sound));
   const scoreStep = currentTimeMs / (msPerBeat / 4);
+  const micScaleMax = Math.max(0.06, micThreshold * 2.5);
+  const micLevelPercent = Math.min(100, (micLevel / micScaleMax) * 100);
+  const micThresholdPercent = Math.min(100, (micThreshold / micScaleMax) * 100);
   const dynamic = level.dynamics?.findLast(event => event.step <= regionStart + Math.max(0, scoreStep));
   const lyricNotes = sliceNotes(isMelodic ? level.targetNotes : level.guide);
   const railHeight = isMelodic ? (compactHeight ? 168 : 216)
@@ -217,7 +236,7 @@ export default function RhythmTapGame({
         setRecentTapFeedback(feedback);
         if (feedback.rating === 'perfect' || feedback.rating === 'good') {
           setCombo(c => c + 1);
-          if (!isMelodic) audioEngine.playFeedbackSound(feedback.rating);
+          if (!isMelodic && !percussionMicRef.current) audioEngine.playFeedbackSound(feedback.rating);
         } else {
           setCombo(0);
         }
@@ -241,6 +260,7 @@ export default function RhythmTapGame({
   // Handle User Tap on a specific pitch or rhythmic sound
   const handlePitchTap = useCallback((pitchOrSound, timestamp, alteration = accidental) => {
     const now = audioEngine.audibleTime(timestamp) * 1000;
+    if (inputModeRef.current === 'percussion') return;
     const midiInput = typeof pitchOrSound === 'object';
     const practice = gameState === 'ready' && !isPlayingTarget && !listeningToSong;
     const inTime = timelineRef.current && evaluatorRef.current?.isInputOpen(now);
@@ -256,7 +276,7 @@ export default function RhythmTapGame({
       clearTimeout(pressedTimer.current);
       pressedTimer.current = setTimeout(() => setActivePressedPitch(null), 160);
     }
-    if (!practice && !classMode && inputModeRef.current !== 'singing') evaluatorRef.current.registerTap(now, input);
+    if (!practice && !classMode && !['singing', 'percussion'].includes(inputModeRef.current)) evaluatorRef.current.registerTap(now, input);
     if (midiInput || !practice && inputModeRef.current === 'singing' && !classMode) return;
     if (isMelodic) {
       audioEngine.playNote(input, 0.4, null, 0, 0.66, surface);
@@ -272,6 +292,7 @@ export default function RhythmTapGame({
   const handleUniversalTap = useCallback(timestamp => {
     const now = audioEngine.audibleTime(timestamp) * 1000;
     if (isMelodic || !timelineRef.current || !evaluatorRef.current?.isInputOpen(now)) return;
+    if (inputModeRef.current === 'percussion') return;
     if (!classMode) evaluatorRef.current.registerTap(now, null);
     audioEngine.playSoundByName(level.rhythmMode === 'orff' ? 'claves' : 'clap', null, 0.3);
   }, [isMelodic, classMode, level.rhythmMode]);
@@ -326,22 +347,106 @@ export default function RhythmTapGame({
   }, [gameState, handlePitchTap, isMelodic]);
 
   // Microphone toggle & cleanup
+  const stopMicrophone = useCallback(() => {
+    pitchDetector.stop();
+    setMicActive(false);
+    setLivePitch(null);
+    setMicLevel(0);
+    setLastMicHit(null);
+    micLevelRef.current = { value: 0, at: 0 };
+  }, []);
+
   const toggleMicrophone = async () => {
     if (micActive) {
-      pitchDetector.stop();
-      setMicActive(false);
-      setLivePitch(null);
-    } else {
-      try {
-        const started = await pitchDetector.start((pitch) => {
-          setLivePitch(pitch);
-        });
-        if (started) setMicActive(true);
-      } catch (err) {
-        setSessionError('Microfono non disponibile. Controlla i permessi del sistema.');
+      stopMicrophone();
+      return;
+    }
+    try {
+      const started = await pitchDetector.start((pitch) => {
+        setLivePitch(pitch);
+        if (!isMelodic) {
+          const value = pitch?.volume ?? 0;
+          const last = micLevelRef.current;
+          const at = performance.now();
+          // The meter does not need 60 fps: throttling keeps the exercise
+          // timeline smooth while the attack detector runs on every frame.
+          if (at - last.at > 80 || Math.abs(value - last.value) > 0.004) {
+            micLevelRef.current = { value, at };
+            setMicLevel(value);
+          }
+        }
+      }, { mode: isMelodic ? 'pitch' : 'percussion', threshold: micThreshold });
+      if (started) {
+        setMicActive(true);
+        setMicError('');
+        setLastMicHit(null);
       }
+    } catch (err) {
+      setMicError('Microfono non disponibile. Controlla i permessi del sistema.');
     }
   };
+
+  const changeMicThreshold = value => {
+    const next = Math.min(0.12, Math.max(0.008, Number(value)));
+    setMicThreshold(next);
+    settingsManager.set('microphoneThreshold', next);
+    pitchDetector.setThreshold(next);
+    setCalibrationMessage('');
+  };
+
+  const calibrateMicrophone = async () => {
+    setMicError('');
+    setCalibrationMessage('');
+    if (!pitchDetector.isListening) {
+      await toggleMicrophone();
+      if (!pitchDetector.isListening) return;
+    }
+    setCalibrating(true);
+    const samples = [];
+    const startedAt = performance.now();
+    await new Promise(resolve => {
+      const timer = setInterval(() => {
+        samples.push(pitchDetector.getLevel()?.rms ?? 0);
+        if (performance.now() - startedAt >= 1400) {
+          clearInterval(timer);
+          resolve();
+        }
+      }, 60);
+    });
+    setCalibrating(false);
+    const sorted = [...samples].sort((a, b) => a - b);
+    const noise = sorted[Math.floor(sorted.length * 0.9)] ?? 0;
+    const proposed = Math.round(Math.min(0.12, Math.max(0.012, noise * 2.4)) * 1000) / 1000;
+    changeMicThreshold(proposed);
+    setCalibrationMessage(`Rumore di fondo ${noise.toFixed(3)} · soglia impostata a ${proposed.toFixed(3)}. Batti un colpo per provarla.`);
+  };
+
+  const selectInputMode = mode => {
+    if (mode === inputMode) return;
+    if (micActive) stopMicrophone();
+    setSessionError('');
+    setMicError('');
+    setCalibrationMessage('');
+    setLastMicHit(null);
+    setInputMode(mode);
+  };
+
+  useEffect(() => {
+    setInputMode('tap');
+    setCalibrationMessage('');
+    setMicError('');
+    setLastMicHit(null);
+    if (pitchDetector.isListening) stopMicrophone();
+  }, [level?.id]);
+
+  // Microphone percussion hits are scored as soon as they are detected.
+  useEffect(() => {
+    if (!isPercussionMic || !micActive) return undefined;
+    return pitchDetector.subscribeHits(hit => {
+      setLastMicHit(hit);
+      evaluatorRef.current?.registerPercussionHit(audioEngine.audibleTime(hit.at) * 1000, hit.family);
+    });
+  }, [isPercussionMic, micActive]);
 
   useEffect(() => {
     return () => {
@@ -370,15 +475,21 @@ export default function RhythmTapGame({
     setResult(null);
     setCombo(0);
     setRecentTapFeedback(null);
+    setLastMicHit(null);
+    setCalibrationMessage('');
 
     try {
-      const singing = !classMode && isMelodic && inputMode === 'singing';
+      const singing = !classMode && isSinging;
+      const listening = !classMode && isPercussionMic;
+      const needsMicrophone = singing || listening;
       const audioReady = audioEngine.prepare();
-      if (singing && !micActiveRef.current) await Promise.all([audioReady, toggleMicrophone()]);
+      if (needsMicrophone && !pitchDetector.isListening) await Promise.all([audioReady, toggleMicrophone()]);
       else await audioReady;
       if (session !== sessionRef.current) return;
-      if (singing && !pitchDetector.isListening) {
-        throw new Error('Attiva il microfono o scegli la modalità Tasti.');
+      if (needsMicrophone && !pitchDetector.isListening) {
+        throw new Error(listening
+          ? 'Attiva il microfono nella scheda di calibrazione o scegli i pad.'
+          : 'Attiva il microfono o scegli la modalità Tasti.');
       }
       const beats = evaluatorRef.current;
       const melody = sliceNotes(level.targetNotes);
@@ -417,9 +528,7 @@ export default function RhythmTapGame({
   const finishSession = () => {
     timelineRef.current = null;
     audioEngine.stopPlayback();
-    pitchDetector.stop();
-    setMicActive(false);
-    setLivePitch(null);
+    stopMicrophone();
 
     if (evaluatorRef.current) {
       const finalResult = evaluatorRef.current.finish();
@@ -588,11 +697,11 @@ export default function RhythmTapGame({
               </div>
             </details>
 
-            {isMelodic && !classMode && (
+            {!classMode && (
               <div className="flex items-center gap-2 mb-3 bg-amber-100/70 p-1.5 rounded-2xl border border-amber-200">
                 <button
                   type="button"
-                  onClick={() => setInputMode('tap')}
+                  onClick={() => selectInputMode('tap')}
                   className={`flex-1 py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     inputMode === 'tap'
                       ? 'bg-white text-amber-950 shadow-playful-sm border border-amber-300'
@@ -600,21 +709,52 @@ export default function RhythmTapGame({
                   }`}
                 >
                   <Keyboard className="w-4 h-4" />
-                  <span>🎹 Tasti / Touch / MIDI</span>
+                  <span>{isMelodic ? '🎹 Tasti / Touch / MIDI' : '🥁 Pad / Tastiera'}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setInputMode('singing')}
-                  className={`flex-1 py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    inputMode === 'singing'
-                      ? 'bg-purple-600 text-white shadow-playful-sm border border-purple-700'
-                      : 'text-amber-800 hover:bg-white/50'
-                  }`}
-                >
-                  <Mic className="w-4 h-4" />
-                  <span>🎤 Modalità Canto (Microfono)</span>
-                </button>
+                {isMelodic ? (
+                  <button
+                    type="button"
+                    onClick={() => selectInputMode('singing')}
+                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      inputMode === 'singing'
+                        ? 'bg-purple-600 text-white shadow-playful-sm border border-purple-700'
+                        : 'text-amber-800 hover:bg-white/50'
+                    }`}
+                  >
+                    <Mic className="w-4 h-4" />
+                    <span>🎤 Modalità Canto (Microfono)</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => selectInputMode('percussion')}
+                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      inputMode === 'percussion'
+                        ? 'bg-purple-600 text-white shadow-playful-sm border border-purple-700'
+                        : 'text-amber-800 hover:bg-white/50'
+                    }`}
+                  >
+                    <Mic className="w-4 h-4" />
+                    <span>🎤 Microfono (Percussione)</span>
+                  </button>
+                )}
               </div>
+            )}
+
+            {isPercussionMic && (
+              <PercussionMicPanel
+                micActive={micActive}
+                onToggle={toggleMicrophone}
+                threshold={micThreshold}
+                onThresholdChange={changeMicThreshold}
+                level={micLevel}
+                lastHit={lastMicHit}
+                expectedSounds={visibleSounds}
+                onCalibrate={calibrateMicrophone}
+                calibrating={calibrating}
+                calibrationMessage={calibrationMessage}
+                error={micError}
+              />
             )}
 
             {/* Prendi l'Intonazione Cue Box (Melodic exercises) */}
@@ -653,6 +793,12 @@ export default function RhythmTapGame({
                     <strong>Canto al microfono:</strong> in individuale il microfono riconosce l’altezza e il tempo.
                   </li>
                 )}
+                {!isMelodic && !classMode && (
+                  <li>
+                    <strong>Microfono per la percussione:</strong> riconosce la famiglia del colpo
+                    (basso, medio, acuto). Calibra la soglia prima di iniziare.
+                  </li>
+                )}
                 <li><strong>Touch / Clic:</strong> tocca {isMelodic ? 'i tasti del pianoforte o le barre dello xilofono' : 'le immagini dei gesti e delle percussioni'}.</li>
                 <li><strong>Tastiera:</strong> usa le lettere indicate; nel ritmo puoi anche battere il tempo con la barra spaziatrice.</li>
                 {isMelodic && <li><strong>Tastiera MIDI:</strong> puoi suonare da una tastiera musicale USB.</li>}
@@ -664,7 +810,11 @@ export default function RhythmTapGame({
                 setBacking(event.target.checked);
                 settingsManager.set('exerciseBacking', event.target.checked);
               }} />
-              <span><strong>Base di accompagnamento</strong><small>{inputMode === 'singing' ? 'Usa le cuffie per non far rientrare la base nel microfono.' : 'Il metronomo resta sempre attivo.'}</small></span>
+              <span><strong>Base di accompagnamento</strong><small>{isSinging
+                ? 'Usa le cuffie per non far rientrare la base nel microfono.'
+                : isPercussionMic
+                  ? 'Con il microfono usa cuffie o volume basso: la base non deve attivare i colpi.'
+                  : 'Il metronomo resta sempre attivo.'}</small></span>
             </label>
             <details className="lesson-practice">
               <summary>{abActive ? `Passaggio: battute ${practiceStartBar + 1}–${practiceEndBar + 1}` : 'Velocità e battute di prova'}</summary>
@@ -723,7 +873,7 @@ export default function RhythmTapGame({
                   {countInBeat || '…'}
                 </div>
                 <div className="text-xs font-bold text-indigo-900">
-                  {isMelodic && inputMode === 'singing'
+                  {isSinging
                     ? "🎶 Prendi l'intonazione e preparati..."
                     : 'Ascolta il conteggio del metronomo...'}
                 </div>
@@ -1051,9 +1201,7 @@ export default function RhythmTapGame({
               sessionRef.current++;
               timelineRef.current = null;
               audioEngine.stopPlayback();
-              pitchDetector.stop();
-              setMicActive(false);
-              setLivePitch(null);
+              stopMicrophone();
               setGameState('ready');
             }}>Interrompi e torna</button>
             </div>
@@ -1067,6 +1215,27 @@ export default function RhythmTapGame({
                  </div>
                  {inputMode !== 'singing' && <>{accidentals}{melodyInstrument}</>}
                </div>
+            ) : isPercussionMic ? (
+              <div className="percussion-mic-live percussion-mic-live-large">
+                <div className="percussion-mic-live-copy">
+                  <Mic className="w-5 h-5" aria-hidden="true" />
+                  <div>
+                    <strong>{micActive ? 'Microfono in ascolto' : 'Microfono spento'}</strong>
+                    <span>Batti il gesto quando il simbolo raggiunge il bersaglio.</span>
+                  </div>
+                </div>
+                <div className="percussion-mic-last" role="status" aria-live="polite">
+                  <span>Ultimo colpo</span>
+                  <b>{lastMicHit ? (FAMILY_SHORT[lastMicHit.family] || '—') : '—'}</b>
+                </div>
+                <div className="percussion-mic-meter" role="meter" aria-label="Livello del microfono"
+                  aria-valuemin={0} aria-valuemax={Number(micScaleMax.toFixed(3))}
+                  aria-valuenow={Number(micLevel.toFixed(3))}>
+                  <div className="percussion-mic-meter-fill" style={{ width: `${micLevelPercent}%` }} />
+                  <div className="percussion-mic-meter-threshold" style={{ left: `${micThresholdPercent}%` }} />
+                </div>
+                <small>Il microfono verifica la famiglia del gesto · soglia {micThreshold.toFixed(3)}</small>
+              </div>
             ) : (
                <div className="exercise-pads exercise-pads-rhythm">
                 {rhythmPads}
@@ -1137,6 +1306,12 @@ export default function RhythmTapGame({
               : result.missedCount || result.extraCount
                 ? 'Riascolta l’esempio lento: conta la pulsazione anche durante le pause.'
                 : 'Ora prova senza accompagnamento, oppure concentrati sui cambi di dinamica.'}</p>
+            {isPercussionMic && (
+              <p className="lesson-microphone-note">
+                Prova con il microfono: il punteggio verifica la famiglia del gesto
+                (basso, medio, acuto). Per distinguere ogni singolo strumento usa i pad.
+              </p>
+            )}
 
             {/* Action Buttons */}
             <div className="flex items-center gap-3">

@@ -1263,6 +1263,88 @@ button { touch-action: manipulation; }
 .pieces-lesson-done svg { color: #128a52; flex: none; }
 .pieces-lesson-done p { flex: 1 1 16rem; font-size: .8rem; line-height: 1.4; }
 
+/* ----------------- MICROPHONE PERCUSSION ----------------- */
+.percussion-mic {
+  display: grid; gap: .55rem; margin: .65rem 0 .3rem; padding: .8rem .9rem;
+  border: 2px solid #c8b7f2; border-radius: 1rem; text-align: left;
+  background: linear-gradient(135deg, #faf7ff, #f2edff 55%, #eef7ff);
+}
+.percussion-mic-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.percussion-mic-header h3 {
+  display: flex; align-items: center; gap: .4rem;
+  font-size: .86rem; font-weight: 900; color: #3a2270;
+}
+.percussion-mic-header p { margin-top: .15rem; max-inline-size: 42rem; font-size: .72rem; line-height: 1.35; color: #5b4d7e; }
+.percussion-mic-toggle {
+  flex: none; display: inline-flex; align-items: center; gap: .35rem; min-height: 2.3rem;
+  padding: .35rem .7rem; border-radius: .75rem; border: 1px solid #b9a5ea;
+  background: #5b3fb0; color: #fff; font-size: .74rem; font-weight: 850; cursor: pointer;
+}
+.percussion-mic-toggle.is-on { background: #be123c; border-color: #9f1239; }
+.percussion-mic-toggle:focus-visible { outline: 3px solid #5332a7; outline-offset: 2px; }
+.percussion-mic-families { display: flex; flex-wrap: wrap; gap: .3rem; list-style: none; margin: 0; padding: 0; }
+.percussion-mic-families li {
+  display: flex; flex-direction: column; gap: .05rem; padding: .25rem .5rem;
+  border-radius: .55rem; border: 1px solid #d7ccf2; background: #fff;
+  font-size: .66rem; line-height: 1.15;
+}
+.percussion-mic-families strong { font-size: .68rem; }
+.percussion-mic-families .family-low strong { color: #0369a1; }
+.percussion-mic-families .family-mid strong { color: #a16207; }
+.percussion-mic-families .family-high strong { color: #7c3aed; }
+.percussion-mic-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
+.percussion-mic-threshold {
+  display: flex; flex: 1 1 14rem; flex-wrap: wrap; align-items: center; gap: .45rem;
+  font-size: .72rem; font-weight: 800; color: #3f3470;
+}
+.percussion-mic-threshold > span { display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
+.percussion-mic-threshold input { flex: 1 1 6rem; accent-color: #6d3fc4; min-inline-size: 5rem; }
+.percussion-mic-threshold output { min-inline-size: 3.2rem; font-variant-numeric: tabular-nums; font-weight: 800; color: #3b2a70; }
+.percussion-mic-meter { position: relative; block-size: .72rem; border-radius: 999px; background: #e4ddf4; overflow: hidden; }
+.percussion-mic-meter-fill {
+  position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e, #eab308 65%, #ef4444); transition: width .08s linear;
+}
+.percussion-mic-meter-threshold { position: absolute; inset-block: -2px; inline-size: 2px; background: #312050; box-shadow: 0 0 0 1px #fff; }
+.percussion-mic-hint { display: flex; justify-content: space-between; margin-top: -.2rem; font-size: .6rem; font-weight: 700; color: #7a6f96; }
+.percussion-mic-status { display: flex; align-items: center; gap: .3rem; min-block-size: 1rem; font-size: .72rem; font-weight: 750; color: #4a3a75; }
+.percussion-mic-status svg { flex: none; color: #b45309; }
+.percussion-mic-note { font-size: .65rem; line-height: 1.35; color: #6d6189; }
+.percussion-mic-live {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .6rem;
+  padding: .35rem .6rem; margin-block: .2rem .4rem;
+  border: 1px solid #cbbcf0; border-radius: .7rem; background: #f8f5ff;
+  font-size: .72rem; color: #3f3470;
+}
+.percussion-mic-live strong { font-weight: 900; }
+.percussion-mic-live-large { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .4rem .8rem; padding: .55rem .7rem; }
+.percussion-mic-live-copy { display: flex; align-items: center; gap: .5rem; min-inline-size: 0; }
+.percussion-mic-live-copy svg { flex: none; color: #6d3fc4; }
+.percussion-mic-live-copy strong { display: block; font-size: .78rem; font-weight: 900; }
+.percussion-mic-live-copy span { display: block; font-size: .68rem; color: #6a5c8a; }
+.percussion-mic-last { display: flex; flex-direction: column; align-items: center; padding: .15rem .6rem; border-left: 1px solid #d8cdf1; }
+.percussion-mic-last span { font-size: .58rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #7d7098; }
+.percussion-mic-last b { font-size: 1rem; font-weight: 950; color: #4c2a92; }
+.percussion-mic-live-large .percussion-mic-meter { grid-column: 1 / -1; }
+.percussion-mic-live-large small { grid-column: 1 / -1; font-size: .62rem; color: #7a6d96; }
+.lesson-microphone-note {
+  margin-top: .45rem; padding: .4rem .55rem; font-size: .72rem; line-height: 1.4;
+  color: #5c4b80; background: #f5f0ff; border: 1px solid #ddd0f4; border-radius: .6rem;
+}
+@media (max-width: 640px) {
+  .percussion-mic-header { flex-direction: column; }
+  .percussion-mic-toggle { inline-size: 100%; justify-content: center; }
+  .percussion-mic-threshold { flex-direction: column; align-items: stretch; }
+  .percussion-mic-threshold > span { white-space: normal; }
+  .percussion-mic-threshold input { inline-size: 100%; }
+  .percussion-mic-threshold output { inline-size: 100%; text-align: end; }
+  .percussion-mic-live-large { grid-template-columns: 1fr; }
+  .percussion-mic-last { flex-direction: row; gap: .4rem; align-items: baseline; border-left: 0; padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .percussion-mic-meter-fill { transition: none; }
+}
+
 /* ----------------- PRINT / EXPORT ----------------- */
 @media print {
   .studio-header, .studio-lesson-nav, .lesson-toolbar, .studio-actions,

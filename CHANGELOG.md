@@ -2,6 +2,13 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.11.0
+
+- **Canto valutato davvero**: corretto il calcolo dell’altezza che restituiva valori non numerici e lasciava il punteggio a zero. La prima nota viene ora riconosciuta anche se la voce è già attiva durante il conteggio, e le note ripetute sulla stessa altezza vengono accreditate anche quando sono cantate legate.
+- **Microfono per la percussione**: nelle missioni ritmiche puoi scegliere **Microfono (Percussione)**. Prima di partire, attiva il microfono, usa **Calibra il rumore** e regola la **soglia di attacco** guardando il livello in tempo reale.
+- Il riconoscimento distingue la famiglia del colpo (basso, medio, acuto) e verifica il gesto richiesto: il punteggio non viene più annullato come “pulsazione non verificata” quando il microfono riconosce gli attacchi. Un gesto della famiglia sbagliata viene segnalato come da ripassare.
+- Aggiunti test per il rilevamento dell’altezza, il canto legato, la prima nota durante il conteggio e la percussione da microfono.
+
 ## RitmoLab 1.10.0
 
 - Missioni: ascolto della propria parte, prova libera e avvio più in alto; i comandi di valutazione docente sono nel contesto classe.

@@ -6,24 +6,14 @@
  * - Generous cent tolerance (±75 cents)
  * - Noise gating (filters out classroom background noise and quiet breathing)
  * - Temporal smoothing to prevent jitter
+ *
+ * It also listens for percussion attacks (claps, feet, sticks) so rhythm
+ * missions can be played on real instruments. Teachers can adjust the trigger
+ * threshold before the exercise and watch the level meter in the calibration
+ * card.
  */
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
-const SOLFEGE_CLASSES = {
-  'C': 'DO',
-  'C#': 'DO_SHARP',
-  'D': 'RE',
-  'D#': 'RE_SHARP',
-  'E': 'MI',
-  'F': 'FA',
-  'F#': 'FA_SHARP',
-  'G': 'SOL',
-  'G#': 'SOL_SHARP',
-  'A': 'LA',
-  'A#': 'LA_SHARP',
-  'B': 'SI',
-};
+import { classifySpectrum, detectPitch, peakOf, rmsOf } from './PitchMath.js';
 
 const SOLFEGE_LABELS = {
   'DO': { label: 'Do', syllable: 'Do', color: '#EF4444' },
@@ -40,6 +30,10 @@ const SOLFEGE_LABELS = {
   'SI': { label: 'Si', syllable: 'Si', color: '#A855F7' },
 };
 
+const PITCH_GATE = 0.015;
+const DEFAULT_HIT_THRESHOLD = 0.025;
+const HIT_REFRACTORY_MS = 100;
+
 export class PitchDetector {
   constructor() {
     this.audioCtx = null;
@@ -47,21 +41,48 @@ export class PitchDetector {
     this.sourceNode = null;
     this.analyser = null;
     this.buffer = null;
+    this.frequencyData = null;
     this.isListening = false;
     this.requestId = 0;
     this.animFrameId = null;
     this.listeners = new Set();
+    this.hitListeners = new Set();
     this.latestPitch = null;
-    this.volumeThreshold = 0.015; // Noise gate for background classroom noise
+    this.latestLevel = null;
+    this.latestHit = null;
+    this.mode = 'pitch';
+    this.threshold = DEFAULT_HIT_THRESHOLD;
+    this.volumeThreshold = PITCH_GATE; // kept for backwards compatibility
+    this.armed = true;
+    this.lastOnsetAt = -Infinity;
+    this.pendingOnset = null;
+    this.peakSpectrum = null;
 
     // Buffer for temporal smoothing
     this.recentPitchClasses = [];
     this.maxHistory = 4;
   }
 
-  async start(onPitch) {
-    if (this.isListening) return;
+  setThreshold(value) {
+    const next = Number(value);
+    if (!Number.isFinite(next)) return this.threshold;
+    this.threshold = Math.min(0.2, Math.max(0.006, next));
+    if (this.latestLevel) this.latestLevel.threshold = this.threshold;
+    return this.threshold;
+  }
+
+  async start(onPitch, options = {}) {
+    const mode = options.mode === 'percussion' ? 'percussion' : 'pitch';
+    if (this.isListening && this.mode === mode) {
+      if (options.threshold != null) this.setThreshold(options.threshold);
+      if (onPitch) this.unsubscribeSession = this.subscribe(onPitch);
+      return true;
+    }
+    if (this.isListening) this.stop();
+
     const request = ++this.requestId;
+    this.mode = mode;
+    if (options.threshold != null) this.setThreshold(options.threshold);
 
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -70,12 +91,12 @@ export class PitchDetector {
         await this.audioCtx.resume();
       }
 
+      // Percussion needs raw transients: noise suppression and automatic gain
+      // flatten the attack and make the sound family impossible to read.
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
+        audio: mode === 'percussion'
+          ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          : { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       if (request !== this.requestId) {
         stream.getTracks().forEach(track => track.stop());
@@ -88,11 +109,21 @@ export class PitchDetector {
       this.analyser.fftSize = 2048;
       this.analyser.smoothingTimeConstant = 0.3;
       this.buffer = new Float32Array(this.analyser.fftSize);
+      this.frequencyData = new Float32Array(this.analyser.frequencyBinCount);
+      this.peakSpectrum = new Float32Array(this.analyser.frequencyBinCount);
 
       // Connect source to analyser ONLY (do NOT connect to destination to avoid feedback!)
       this.sourceNode.connect(this.analyser);
 
       this.isListening = true;
+      this.armed = true;
+      this.lastOnsetAt = -Infinity;
+      this.pendingOnset = null;
+      this.latestHit = null;
+      this.latestLevel = {
+        rms: 0, peak: 0, threshold: this.threshold, family: null,
+        centroid: null, at: performance.now(),
+      };
       if (onPitch) this.unsubscribeSession = this.subscribe(onPitch);
 
       this._detectLoop();
@@ -115,7 +146,7 @@ export class PitchDetector {
     }
 
     if (this.mediaStream) {
-      this.mediaStream.getTracks().forEach((t) => t.stop());
+      this.mediaStream.getTracks().forEach((track) => track.stop());
       this.mediaStream = null;
     }
 
@@ -135,6 +166,11 @@ export class PitchDetector {
     }
 
     this.latestPitch = null;
+    this.latestLevel = null;
+    this.latestHit = null;
+    this.pendingOnset = null;
+    this.frequencyData = null;
+    this.peakSpectrum = null;
     this.recentPitchClasses = [];
     this.notify(null);
   }
@@ -142,6 +178,17 @@ export class PitchDetector {
   subscribe(listener) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  subscribeHits(listener) {
+    this.hitListeners.add(listener);
+    return () => this.hitListeners.delete(listener);
+  }
+
+  getLevel() {
+    return this.latestLevel
+      ? { ...this.latestLevel }
+      : { rms: 0, peak: 0, threshold: this.threshold, family: null, centroid: null, at: 0 };
   }
 
   notify(pitchData) {
@@ -158,8 +205,18 @@ export class PitchDetector {
   _detectLoop = () => {
     if (!this.isListening) return;
 
-    const pitchData = this._analyzeFrame();
-    this.notify(pitchData);
+    const frame = this._analyzeFrame();
+    if (frame) {
+      this.latestLevel = frame.level;
+      if (this.mode === 'percussion') {
+        // Keep pitch listeners informed about silence so the tuner never shows
+        // a stale note, but do not run autocorrelation for percussion.
+        this.notify({ isSilent: frame.level.rms < this.threshold, volume: frame.level.rms });
+        this._processPercussion(frame.level);
+      } else {
+        this.notify(frame.pitch);
+      }
+    }
 
     this.animFrameId = requestAnimationFrame(this._detectLoop);
   };
@@ -168,114 +225,168 @@ export class PitchDetector {
     if (!this.analyser || !this.buffer || !this.audioCtx) return null;
 
     this.analyser.getFloatTimeDomainData(this.buffer);
+    const rms = rmsOf(this.buffer);
+    const peak = peakOf(this.buffer);
+    const level = {
+      rms,
+      peak,
+      threshold: this.threshold,
+      family: null,
+      centroid: null,
+      at: performance.now(),
+    };
 
-    // 1. Calculate RMS Volume (Energy)
-    let sumSquares = 0;
-    for (let i = 0; i < this.buffer.length; i++) {
-      sumSquares += this.buffer[i] * this.buffer[i];
+    if (!Number.isFinite(rms)) return null;
+
+    if (this.mode === 'percussion') {
+      // Only inspect the spectrum around an attack: it keeps the frame cheap
+      // and the family readout is meaningful only while there is sound.
+      if (this.analyser && this.frequencyData && (this.pendingOnset || rms >= this.threshold * 0.4)) {
+        this.analyser.getFloatFrequencyData(this.frequencyData);
+        const spectrum = classifySpectrum(this.frequencyData, this.audioCtx.sampleRate, this.analyser.fftSize);
+        if (spectrum) {
+          level.family = spectrum.family;
+          level.centroid = spectrum.centroid;
+        }
+      }
+      return {
+        level,
+        pitch: { isSilent: rms < this.threshold, volume: rms },
+      };
     }
-    const rms = Math.sqrt(sumSquares / this.buffer.length);
 
-    // Below volume threshold: silence or ambient breathing
     if (rms < this.volumeThreshold) {
-      return { isSilent: true, volume: rms };
+      return {
+        level,
+        pitch: { isSilent: true, volume: rms },
+      };
     }
 
-    // 2. Autocorrelation algorithm for fundamental frequency (f0)
-    const sampleRate = this.audioCtx.sampleRate;
-    // Typical children's voice frequency range: ~110 Hz (A2) to ~1050 Hz (C6)
-    const minPeriod = Math.floor(sampleRate / 1100);
-    const maxPeriod = Math.floor(sampleRate / 100);
-
-    let maxCorrelation = 0;
-    let bestPeriod = -1;
-
-    // Zero-crossing check
-    let firstZero = -1;
-    for (let i = 0; i < maxPeriod; i++) {
-      if (this.buffer[i] < 0) {
-        firstZero = i;
-        break;
-      }
-    }
-    if (firstZero === -1) firstZero = 0;
-
-    const searchStart = Math.max(minPeriod, firstZero);
-
-    for (let period = searchStart; period <= maxPeriod; period++) {
-      let correlation = 0;
-      for (let i = 0; i < this.buffer.length - period; i++) {
-        correlation += this.buffer[i] * this.buffer[i + period];
-      }
-
-      if (correlation > maxCorrelation) {
-        maxCorrelation = correlation;
-        bestPeriod = period;
-      }
+    const detected = detectPitch(this.buffer, this.audioCtx.sampleRate);
+    if (!detected) {
+      return {
+        level,
+        pitch: { isSilent: false, volume: rms, isConfident: false },
+      };
     }
 
-    // Peak threshold check (confidence)
-    if (bestPeriod === -1 || maxCorrelation < 0.08) {
-      return { isSilent: false, volume: rms, isConfident: false };
-    }
+    const solfegeMeta = SOLFEGE_LABELS[detected.solfegeKey] || SOLFEGE_LABELS.DO;
 
-    // 3. Parabolic Interpolation for exact fractional period
-    const p = bestPeriod;
-    let delta = 0;
-    if (p > searchStart && p < maxPeriod) {
-      let corrLeft = 0;
-      let corrRight = 0;
-      for (let i = 0; i < this.buffer.length - p; i++) {
-        corrLeft += this.buffer[i] * this.buffer[i + (p - 1)];
-        corrRight += this.buffer[i] * this.buffer[i + (p + 1)];
-      }
-      const denom = 2 * (corrLeft - 2 * maxCorrelation + corrRight);
-      if (denom !== 0) {
-        delta = (corrLeft - corrRight) / denom;
-      }
-    }
-
-    const exactPeriod = p + delta;
-    const frequency = sampleRate / exactPeriod;
-
-    // Validate plausible singing range (110Hz to 1100Hz)
-    if (frequency < 110 || frequency > 1150) {
-      return { isSilent: false, volume: rms, isConfident: false };
-    }
-
-    // 4. Convert Frequency to MIDI note & Cents
-    // MIDI 69 is A4 (440 Hz)
-    const midiFloat = 69 + 12 * Math.log2(frequency / 440);
-    const midiRound = Math.round(midiFloat);
-    const cents = Math.round((midiFloat - midiRound) * 100);
-
-    const noteIndex = ((midiRound % 12) + 12) % 12;
-    const noteName = NOTE_NAMES[noteIndex];
-    const octave = Math.floor(midiRound / 12) - 1;
-    const solfegeKey = SOLFEGE_CLASSES[noteName] || 'DO';
-    const solfegeMeta = SOLFEGE_LABELS[solfegeKey] || SOLFEGE_LABELS.DO;
-
-    // Smoothing
-    this.recentPitchClasses.push(solfegeKey);
+    // Smoothing history is kept for visual stability but the scored pitch is
+    // the one actually detected in this frame.
+    this.recentPitchClasses.push(detected.solfegeKey);
     if (this.recentPitchClasses.length > this.maxHistory) {
       this.recentPitchClasses.shift();
     }
 
     return {
-      isSilent: false,
-      isConfident: true,
-      frequency: Math.round(frequency),
-      midi: midiRound,
-      cents, // Deviation from true pitch (-50 to +50)
-      noteName,
-      octave,
-      scientific: `${noteName}${octave}`,
-      solfegeKey, // 'DO', 'RE', 'MI', 'FA', 'SOL', 'LA', 'SI'
-      solfegeLabel: solfegeMeta.label,
-      syllable: solfegeMeta.syllable,
-      color: solfegeMeta.color,
-      volume: rms,
+      level,
+      pitch: {
+        isSilent: false,
+        isConfident: true,
+        frequency: Math.round(detected.frequency),
+        midi: detected.midi,
+        cents: detected.cents,
+        noteName: detected.noteName,
+        octave: detected.octave,
+        scientific: detected.scientific,
+        solfegeKey: detected.solfegeKey,
+        solfegeLabel: solfegeMeta.label,
+        syllable: solfegeMeta.syllable,
+        color: solfegeMeta.color,
+        volume: rms,
+        confidence: detected.confidence,
+      },
     };
+  }
+
+  /**
+   * Percussion onset pipeline.
+   *
+   * The first frames of an attack are broadband (the click of the contact), so
+   * reading the family there makes a low foot stomp look like a mid sound. We
+   * collect a peak-hold spectrum over the first ~55 ms of the attack, then
+   * classify the body of the sound. The emitted hit keeps the onset timestamp,
+   * so scoring is still aligned with what the pupil actually played.
+   */
+  _processPercussion(level) {
+    if (!level || !Number.isFinite(level.rms)) return;
+
+    if (this.pendingOnset) {
+      const pending = this.pendingOnset;
+      pending.maxRms = Math.max(pending.maxRms, level.rms);
+      pending.maxPeak = Math.max(pending.maxPeak, level.peak);
+      if (this.frequencyData && level.rms >= this.threshold * 0.2) {
+        this._accumulateSpectrum();
+        pending.frames++;
+      }
+      const age = level.at - pending.at;
+      const faded = level.rms < this.threshold * 0.2;
+      if (age >= 55 || pending.frames >= 5 || faded) {
+        this._emitHit(pending);
+      }
+      return;
+    }
+
+    if (level.rms < this.threshold) {
+      this.armed = true;
+      return;
+    }
+    const now = level.at;
+    if (!this.armed || now - this.lastOnsetAt < HIT_REFRACTORY_MS) return;
+
+    this.armed = false;
+    this.lastOnsetAt = now;
+    this.pendingOnset = {
+      at: now,
+      level: level.rms,
+      peak: level.peak,
+      maxRms: level.rms,
+      maxPeak: level.peak,
+      frames: 0,
+    };
+    if (this.peakSpectrum) this.peakSpectrum.fill(-Infinity);
+    if (this.frequencyData && level.rms >= this.threshold * 0.2) {
+      this._accumulateSpectrum();
+      this.pendingOnset.frames = 1;
+    }
+  }
+
+  _accumulateSpectrum() {
+    const source = this.frequencyData;
+    const peak = this.peakSpectrum;
+    if (!source || !peak) return;
+    for (let index = 0; index < source.length; index++) {
+      if (source[index] > peak[index]) peak[index] = source[index];
+    }
+  }
+
+  _emitHit(pending) {
+    this.pendingOnset = null;
+    let family = null;
+    let centroid = null;
+    if (this.peakSpectrum && this.analyser && this.audioCtx) {
+      const spectrum = classifySpectrum(this.peakSpectrum, this.audioCtx.sampleRate, this.analyser.fftSize);
+      if (spectrum) {
+        family = spectrum.family;
+        centroid = spectrum.centroid;
+      }
+    }
+    const hit = {
+      at: pending.at,
+      level: pending.maxRms,
+      peak: pending.maxPeak,
+      family,
+      centroid,
+    };
+    this.latestHit = hit;
+    this.hitListeners.forEach((cb) => {
+      try {
+        cb(hit);
+      } catch (error) {
+        console.error('Error in microphone hit listener:', error);
+      }
+    });
   }
 
   /**
@@ -289,6 +400,9 @@ export class PitchDetector {
   evaluatePitchMatch(expectedPitch, detected) {
     if (!detected || detected.isSilent || !detected.isConfident) {
       return { isMatch: false, rating: 'silent', feedback: 'Nessuna voce rilevata' };
+    }
+    if (!Number.isFinite(detected.cents)) {
+      return { isMatch: false, rating: 'silent', feedback: 'Microfono in ascolto' };
     }
 
     // Normalize expected note to solfegeKey

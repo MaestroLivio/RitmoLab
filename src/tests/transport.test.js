@@ -3,6 +3,7 @@ import test from 'node:test';
 import { backingHarmony, createTimeline, getMeter, toMidi } from '../engine/Transport.js';
 import { groupBeams, splitNotation } from '../engine/Notation.js';
 import { RhythmEvaluator } from '../engine/RhythmEvaluator.js';
+import { detectPitch, classifySpectrum } from '../engine/PitchMath.js';
 import { MidiManager } from '../engine/MidiManager.js';
 import { MidiRecording, quantizeMidiNotes } from '../engine/MidiRecording.js';
 
@@ -90,7 +91,7 @@ test('rest-only bars stay silent and harmony follows the melody', () => {
 test('first note accepts early and late attacks while rejecting the preceding count-in', () => {
   const evaluator = new RhythmEvaluator({ tolerancePerfectMs: 80, toleranceGoodMs: 160 });
   evaluator.loadScore([{ step: 0, pitch: 'DO' }, { step: 4, pitch: 'DO' }], 60, 2);
-  const doPitch = { midi: 60, cents: 0, isConfident: true };
+  const doPitch = { midi: 60, cents: 0, isConfident: true, volume: 0.08 };
   evaluator.start(1000);
   assert.equal(evaluator.registerTap(2839, { midi: 60 }), null);
   assert.equal(evaluator.registerTap(2880, { midi: 60 }).diffMs, -120);
@@ -98,10 +99,83 @@ test('first note accepts early and late attacks while rejecting the preceding co
   assert.equal(evaluator.registerTap(3120, { midi: 60 }).diffMs, 120);
   evaluator.start(1000);
   assert.equal(evaluator.registerSingingDetection(2800, doPitch), null);
-  assert.equal(evaluator.registerSingingDetection(2900, doPitch), null);
+  const heldFirst = evaluator.registerSingingDetection(2900, doPitch);
+  assert.equal(heldFirst.diffMs, -160);
+  assert.equal(heldFirst.rating, 'good');
+  evaluator.start(1000);
+  evaluator.registerSingingDetection(2800, doPitch);
   evaluator.registerSingingDetection(2901, { isSilent: true });
   assert.equal(evaluator.registerSingingDetection(2920, doPitch).diffMs, -80);
-  assert.equal(evaluator.registerSingingDetection(3980, doPitch), null);
-  evaluator.registerSingingDetection(3990, { isSilent: true });
-  assert.equal(evaluator.registerSingingDetection(4020, doPitch).diffMs, 20);
+  evaluator.start(1000);
+  const late = evaluator.registerSingingDetection(4020, doPitch);
+  assert.equal(late.matchedId, 'beat_1');
+  assert.equal(late.diffMs, 20);
+});
+
+test('legato singing carries the same pitch into repeated notes', () => {
+  const evaluator = new RhythmEvaluator({ tolerancePerfectMs: 80, toleranceGoodMs: 160 });
+  evaluator.loadScore([
+    { step: 0, pitch: 'DO' }, { step: 4, pitch: 'DO' }, { step: 8, pitch: 'MI' },
+  ], 60, 2);
+  const doPitch = { midi: 60, cents: 0, isConfident: true, volume: 0.08 };
+  evaluator.start(1000);
+  assert.equal(evaluator.registerSingingDetection(2800, doPitch), null);
+  assert.equal(evaluator.registerSingingDetection(2900, doPitch).matchedId, 'beat_0');
+  const repeated = evaluator.registerSingingDetection(3840, doPitch);
+  assert.equal(repeated.matchedId, 'beat_1');
+  assert.equal(repeated.rating, 'good');
+  const miPitch = { midi: 64, cents: 0, isConfident: true, volume: 0.08 };
+  const third = evaluator.registerSingingDetection(4900, miPitch);
+  assert.equal(third.matchedId, 'beat_2');
+  assert.equal(third.diffMs, -100);
+  assert.equal(evaluator.finish().missedCount, 0);
+});
+
+test('pitch detection returns a finite note for a sustained voice', () => {
+  const sampleRate = 48000;
+  const buffer = new Float32Array(2048);
+  for (let index = 0; index < buffer.length; index++) {
+    buffer[index] = Math.sin(2 * Math.PI * 440 * index / sampleRate) * 0.2;
+  }
+  const detected = detectPitch(buffer, sampleRate);
+  assert.ok(detected);
+  assert.ok(Math.abs(detected.frequency - 440) < 2);
+  assert.equal(detected.midi, 69);
+  assert.equal(detected.scientific, 'A4');
+});
+
+test('microphone percussion scores sound families and flags wrong gestures', () => {
+  const evaluator = new RhythmEvaluator({ tolerancePerfectMs: 80, toleranceGoodMs: 160 });
+  evaluator.loadScore([
+    { step: 0, sound: 'feet' }, { step: 4, sound: 'clap' }, { step: 8, sound: 'clap' },
+  ], 60, 2);
+  evaluator.start(1000);
+  assert.equal(evaluator.registerPercussionHit(2839, 'low'), null);
+  assert.equal(evaluator.registerPercussionHit(2880, 'low').rating, 'good');
+  assert.equal(evaluator.registerPercussionHit(4020, 'high').rating, 'perfect');
+  const wrong = evaluator.registerPercussionHit(5020, 'low');
+  assert.equal(wrong.rating, 'wrong_pitch');
+  const result = evaluator.finish();
+  assert.equal(result.wrongPitchCount, 1);
+  assert.equal(result.unverifiedGestures, false);
+});
+
+test('spectrum classification ignores the microphone noise floor', () => {
+  const sampleRate = 48000;
+  const fftSize = 2048;
+  const binHz = sampleRate / fftSize;
+  const spectrum = (peakHz, peakDb = -12) => {
+    const bins = new Float32Array(fftSize / 2);
+    bins.fill(-100); // quiet microphone floor across the whole spectrum
+    const peakBin = Math.round(peakHz / binHz);
+    for (let offset = -3; offset <= 3; offset++) {
+      bins[peakBin + offset] = peakDb - Math.abs(offset) * 4;
+    }
+    return bins;
+  };
+  assert.equal(classifySpectrum(spectrum(90), sampleRate, fftSize).family, 'low');
+  assert.equal(classifySpectrum(spectrum(800), sampleRate, fftSize).family, 'mid');
+  assert.equal(classifySpectrum(spectrum(3600), sampleRate, fftSize).family, 'high');
+  // A quiet tone on a loud floor must not outweigh the actual attack.
+  assert.equal(classifySpectrum(spectrum(90, -30), sampleRate, fftSize).family, 'low');
 });
