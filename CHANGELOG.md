@@ -2,6 +2,12 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.11.1
+
+- **Il rigo scorre sempre**: in tutti gli esercizi note, accordi e testo continuano ad avanzare verso la linea di battuta anche quando il dispositivo ha attivo *Riduci movimento*. Sparite le modalità che tenevano le figure ferme sulla linea verde.
+- Le animazioni dell’app sono sempre attive: ingresso dei pannelli, gesti del karaoke, card, transizioni e meter del microfono.
+- **Corretto l’esercizio fermo su iPad**: se Safari sospende il disegno della pagina, l’avanzamento del rigo, il conteggio e la chiusura dell’esercizio continuano a seguire l’orologio audio. La musica suonava ma lo schermo restava fermo: ora non accade più.
+
 ## RitmoLab 1.11.0
 
 - **Canto valutato davvero**: corretto il calcolo dell’altezza che restituiva valori non numerici e lasciava il punteggio a zero. La prima nota viene ora riconosciuta anche se la voce è già attiva durante il conteggio, e le note ripetute sulla stessa altezza vengono accreditate anche quando sono cantate legate.

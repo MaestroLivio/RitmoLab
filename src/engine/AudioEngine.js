@@ -227,6 +227,32 @@ export class AudioEngine {
     const changes = new Map((score.chords || []).map(chord => [chord.step, chord.midi]));
     let activeChord = null;
     let next = -countSteps;
+    let emittedAt = 0;
+
+    // Emits the current musical position to the UI. Called by both the audio
+    // scheduler timer and the animation frame: if one of them stalls the other
+    // keeps the score moving and the exercise ending on time.
+    const emit = now => {
+      if (run !== this.run) return false;
+      emittedAt = now;
+      const time = this.audibleTime(now);
+      const position = timeline.positionAt(time);
+      const step = Math.max(0, score.loop ? position % total : Math.min(total, position));
+      onProgress?.({
+        step: Math.floor(step), position: step, totalSteps: total,
+        measureBeat: Math.floor((step % barSteps) / pulseSteps) + 1,
+        beatProgress: (step % pulseSteps) / pulseSteps,
+        fractionOfMeasure: (step % barSteps) / barSteps,
+        count: timeline.countAt(time), elapsedMs: position * stepSeconds * 1000,
+      });
+      if (run !== this.run) return false;
+      if (!score.loop && time >= timeAt(total) + (score.endPadding ?? 0.15)) {
+        this.stopPlayback();
+        onEnd?.();
+        return false;
+      }
+      return true;
+    };
 
     const schedule = () => {
       if (run !== this.run) return;
@@ -278,27 +304,14 @@ export class AudioEngine {
           } else if (note.sound) this.playSoundByName(note.sound, attack, velocity ?? 0.58);
         }
       }
-      if (score.loop || next < total) this.timer = setTimeout(schedule, 20);
+      // Keep the visual clock alive when requestAnimationFrame is throttled (iOS
+      // can suspend it while the audio scheduler keeps running).
+      if (performance.now() - emittedAt > 90) emit(performance.now());
+      if (run === this.run) this.timer = setTimeout(schedule, 20);
     };
 
-    const update = (now) => {
-      if (run !== this.run) return;
-      const time = this.audibleTime(now);
-      const position = timeline.positionAt(time);
-      const step = Math.max(0, score.loop ? position % total : Math.min(total, position));
-      onProgress?.({
-        step: Math.floor(step), position: step, totalSteps: total,
-        measureBeat: Math.floor((step % barSteps) / pulseSteps) + 1,
-        beatProgress: (step % pulseSteps) / pulseSteps,
-        fractionOfMeasure: (step % barSteps) / barSteps,
-        count: timeline.countAt(time), elapsedMs: position * stepSeconds * 1000,
-      });
-      if (run !== this.run) return;
-      if (!score.loop && time >= timeAt(total) + (score.endPadding ?? 0.15)) {
-        this.stopPlayback();
-        onEnd?.();
-        return;
-      }
+    const update = now => {
+      if (!emit(now)) return;
       this.frame = requestAnimationFrame(update);
     };
     schedule();

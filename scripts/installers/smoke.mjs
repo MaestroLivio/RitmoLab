@@ -253,8 +253,6 @@ try {
     await viewport([1024, 600, 130]);
     await waitFor(() => js(`document.querySelector('.lesson-sheet .repertoire-sheet').tabIndex === 0`), 'brano completo a scorrimento su tablet');
   }
-  await send('Emulation.setEmulatedMedia',
-    { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   // Wait for the renderer to draw steadily: a cold, busy runner has produced
   // count-in beats seconds apart, and no tap can land on time then.
   for (let retry = 0; retry < 6; retry++) {

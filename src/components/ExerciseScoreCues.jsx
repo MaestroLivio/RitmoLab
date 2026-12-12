@@ -2,17 +2,9 @@ import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 export const HIT_LINE_X = 80;
 
-export function ExerciseChords({ chords, scoreStep, totalSteps, pixelsPerStep, width, reducedMotion }) {
+export function ExerciseChords({ chords, scoreStep, totalSteps, pixelsPerStep, width }) {
   if (!chords?.length) return null;
   const activeIndex = chords.findLastIndex(chord => chord.step <= scoreStep);
-  const next = chords[activeIndex + 1];
-
-  if (reducedMotion) return (
-    <div className="exercise-chord-lane exercise-chord-summary" aria-label="Accordi">
-      {activeIndex >= 0 && <b>Ora: {chords[activeIndex].symbol}</b>}
-      {next && <span>Poi: {next.symbol}</span>}
-    </div>
-  );
 
   return (
     <div className="exercise-chord-lane" aria-label="Accordi">
@@ -58,7 +50,7 @@ function groupLyrics(notes = []) {
   return { words, syllables };
 }
 
-export function ExerciseLyrics({ notes, scoreStep, reducedMotion }) {
+export function ExerciseLyrics({ notes, scoreStep }) {
   const { words, syllables } = useMemo(() => groupLyrics(notes), [notes]);
   const strip = useRef(null);
   const [positions, setPositions] = useState([]);
@@ -79,9 +71,7 @@ export function ExerciseLyrics({ notes, scoreStep, reducedMotion }) {
   const next = syllables[index + 1];
   const isSinging = current && scoreStep < current.end;
   let offset = positions[index] ?? 0;
-  if (reducedMotion && current) {
-    offset = positions[words[current.wordIndex][0].index] ?? 0;
-  } else if (current && next) {
+  if (current && next) {
     // Use the rendered text spacing so fast syllables never overlap.
     const progress = (scoreStep - current.step) / (next.step - current.step);
     offset += ((positions[index + 1] ?? offset) - offset) * progress;

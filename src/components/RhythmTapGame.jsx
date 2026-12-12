@@ -104,13 +104,6 @@ export default function RhythmTapGame({
   const [countInBeat, setCountInBeat] = useState(0);
   const [backing, setBacking] = useState(() => settingsManager.get('exerciseBacking') !== false);
   const [sessionError, setSessionError] = useState('');
-  const [reducedMotion, setReducedMotion] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
-  useEffect(() => {
-    const query = matchMedia('(prefers-reduced-motion: reduce)');
-    const change = () => setReducedMotion(query.matches);
-    query.addEventListener('change', change);
-    return () => query.removeEventListener('change', change);
-  }, []);
   const [evaluator, setEvaluator] = useState(null);
   const [recentTapFeedback, setRecentTapFeedback] = useState(null);
   const [combo, setCombo] = useState(0);
@@ -1009,7 +1002,7 @@ export default function RhythmTapGame({
             )}
 
             <ExerciseChords chords={chords} scoreStep={scoreStep} totalSteps={effectiveTotalSteps}
-              pixelsPerStep={pixelsPerStep} width={railWidth} reducedMotion={reducedMotion} />
+              pixelsPerStep={pixelsPerStep} width={railWidth} />
             {/* MUSICAL STAFF HIGHWAY - Authentic Staff with Scrolling Notes */}
             <div ref={bindRail} className="practice-rail w-full relative overflow-hidden mb-1 select-none"
               style={{ height: railHeight }} aria-label="Rigo dell'esercizio">
@@ -1093,9 +1086,9 @@ export default function RhythmTapGame({
                 })),
               ].map((beat) => {
                 const distancePx = ((beat.timeMs - countInMs - currentTimeMs) / (msPerBeat / 4)) * pixelsPerStep;
-                const leftPos = HIT_LINE_X + (reducedMotion ? 0 : distancePx);
+                const leftPos = HIT_LINE_X + distancePx;
 
-                if (leftPos < -45 || leftPos > railWidth + 32 || (reducedMotion && Math.abs(distancePx) >= pixelsPerStep)) return null;
+                if (leftPos < -45 || leftPos > railWidth + 32) return null;
                 if (beat.isRest) return (
                    notation === 'blocks'
                      ? <div key={beat.id} className="exercise-duration-block is-rest" style={{
@@ -1193,7 +1186,7 @@ export default function RhythmTapGame({
                 }
               })}
             </div>
-            <ExerciseLyrics notes={lyricNotes} scoreStep={scoreStep} reducedMotion={reducedMotion} />
+            <ExerciseLyrics notes={lyricNotes} scoreStep={scoreStep} />
             <div className="exercise-transport">
             <progress className="lesson-progress" aria-label="Avanzamento esercizio" max={effectiveTotalSteps}
                value={Math.min(effectiveTotalSteps, Math.max(0, scoreStep))} />

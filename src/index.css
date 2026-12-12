@@ -318,9 +318,6 @@
   transition: transform 100ms ease, opacity 100ms linear;
 }
 .karaoke-body-mark.is-active { opacity: 1; filter: none; transform: translateX(-50%) scale(1.3); }
-@media (prefers-reduced-motion: reduce) {
-  .karaoke-track, .karaoke-body-mark { transition: none; }
-}
 .karaoke-gesture {
   display: flex; align-items: center; gap: .75rem; min-block-size: 4.75rem; padding: .65rem 1rem;
   background: #3a2b61; color: #fff; border-radius: .75rem;
@@ -406,10 +403,8 @@
   box-sizing: border-box; overflow: hidden; padding-inline: .3rem;
   border-inline-start: 2px solid #8672b7; border-inline-end: 2px solid #f5f1ff; background: #eae4ff;
 }
-.exercise-chord.is-current, .exercise-chord-summary b { background: #d1fae5; color: #065f46; }
+.exercise-chord.is-current { background: #d1fae5; color: #065f46; }
 .exercise-cue-line { position: absolute; top: 0; bottom: 0; width: 3px; background: #047857; z-index: 1; }
-.exercise-chord-summary { display: flex; align-items: center; gap: .65rem; padding-inline: .5rem; }
-.exercise-chord-summary b { padding-inline: .35rem; border-radius: .25rem; }
 .exercise-lyric-lane { margin-block-end: .2rem; border-radius: 0 0 .5rem .5rem; }
 .exercise-lyric-strip {
   position: absolute; inset: 0 auto 0 0; width: max-content; line-height: 1.85rem;
@@ -778,14 +773,6 @@ button { touch-action: manipulation; }
   box-shadow: 0 2px 4px #2028581a;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-}
 .btn-playful:active {
   transform: translateY(2px);
   box-shadow: 0 2px 0px rgba(0, 0, 0, 0.08);
@@ -798,16 +785,14 @@ button { touch-action: manipulation; }
   box-shadow: 0 4px 0 #daccf0, 0 9px 18px #40235a12;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes studio-arrive { from { opacity: .75; } to { opacity: 1; } }
-  @keyframes studio-note { 45% { transform: translateY(-3px) rotate(-9deg); } }
-  @keyframes studio-gesture { from { opacity: .62; } to { opacity: 1; } }
-  .studio-main > .studio-panel, .studio-dialog { animation: studio-arrive 180ms ease-out; }
-  .studio-identity:hover .studio-logo { animation: studio-note 260ms ease-in-out; }
-  .karaoke-gesture > span { animation: studio-gesture 130ms ease-out; }
-  .level-card { transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
-  .level-card:not(:disabled):hover { box-shadow: 0 5px 0 #c8b4e9, 0 12px 20px #40235a20; }
-}
+@keyframes studio-arrive { from { opacity: .75; } to { opacity: 1; } }
+@keyframes studio-note { 45% { transform: translateY(-3px) rotate(-9deg); } }
+@keyframes studio-gesture { from { opacity: .62; } to { opacity: 1; } }
+.studio-main > .studio-panel, .studio-dialog { animation: studio-arrive 180ms ease-out; }
+.studio-identity:hover .studio-logo { animation: studio-note 260ms ease-in-out; }
+.karaoke-gesture > span { animation: studio-gesture 130ms ease-out; }
+.level-card { transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+.level-card:not(:disabled):hover { box-shadow: 0 5px 0 #c8b4e9, 0 12px 20px #40235a20; }
 
 /* ------------------------------------------------------------------ */
 /* Brani completi · percorso di classe                                 */
@@ -1341,10 +1326,6 @@ button { touch-action: manipulation; }
   .percussion-mic-live-large { grid-template-columns: 1fr; }
   .percussion-mic-last { flex-direction: row; gap: .4rem; align-items: baseline; border-left: 0; padding: 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .percussion-mic-meter-fill { transition: none; }
-}
-
 /* ----------------- PRINT / EXPORT ----------------- */
 @media print {
   .studio-header, .studio-lesson-nav, .lesson-toolbar, .studio-actions,
