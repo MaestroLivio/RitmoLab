@@ -384,7 +384,12 @@
 .midi-record span { color: #9e2157; }
 .midi-record[aria-pressed="true"] { border-color: #a6285b; background: #fbe1ea; color: #70163a; }
 .settings-midi-sound p { flex: 1 1 100%; font-size: .8rem; font-weight: 500; }
-.repertoire-heading, .repertoire-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
+.repertoire-heading, .repertoire-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.repertoire-actions select { max-inline-size: 100%; }
 .repertoire-heading { justify-content: space-between; }
 .repertoire-heading strong { display: block; font-size: 1.12rem; color: #24365d; line-height: 1.2; }
 .repertoire-kicker { color: #483184; font-size: .7rem; font-weight: 800; letter-spacing: .035em; }
@@ -583,15 +588,15 @@
   background: #fff; color: #302358; font-size: .8rem; font-weight: 900; cursor: pointer;
 }
 .instrumentarium-toggle[aria-pressed="true"] { background: #5436a2; border-color: #3f2780; color: #fff; }
-.instrumentarium-tempo { display: inline-flex; align-items: center; gap: .25rem; color: #302358; font-weight: 800; }
+.instrumentarium-tempo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem; min-inline-size: 0; max-inline-size: 100%; color: #302358; font-weight: 800; }
 .instrumentarium-tempo button {
   display: grid; place-items: center; width: 44px; height: 44px;
   border-radius: .65rem; border: 1px solid #bba7e2; background: #fff; color: #302358; cursor: pointer;
 }
 .instrumentarium-tempo output {
-  min-width: 5rem; text-align: center; font-size: .95rem; font-variant-numeric: tabular-nums;
+  min-inline-size: min(5rem, 40vw); text-align: center; font-size: .95rem; font-variant-numeric: tabular-nums;
 }
-.instrumentarium-fraction { display: inline-flex; align-items: center; gap: .25rem; }
+.instrumentarium-fraction { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem; min-inline-size: 0; max-inline-size: 100%; }
 .instrumentarium-fraction-label { font-size: .7rem; font-weight: 800; color: #6b6480; }
 .instrumentarium-fraction button {
   min-width: 44px; min-height: 44px; padding: .2rem .5rem; border-radius: .65rem;
@@ -695,7 +700,7 @@
   .nav-long, .studio-nav svg { display: none; }
   .studio-nav { flex-wrap: wrap; }
   .studio-nav button { font-size: .8rem; }
-  .studio-identity { flex: 0 1 auto; }
+  .studio-identity { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 100%; }
   .studio-brand { font-size: 1rem; }
   .studio-header .studio-logo { inline-size: 1.4em; block-size: 1.4em; font-size: 1rem; }
   .studio-level-picker .text-slate-800 { display: none; }
@@ -707,6 +712,11 @@
 }
 @media (max-height: 42em) and (min-width: 44em) {
   .studio-lesson-nav, .studio-header { padding-block: .2rem; }
+  .studio-header .nav-long { display: none; }
+  .studio-header .nav-short { display: inline; }
+  .studio-header .studio-nav button, .studio-header .studio-actions button { padding-inline: .4em; }
+  .studio-main { padding-block: .25rem; }
+  .score-toolbar, .score-pages { padding-block: .2rem; }
   .exercise-tags { display: none; }
   .exercise-body { padding-block: .25rem; }
 }

@@ -189,8 +189,8 @@ export default function App() {
           <div className="studio-logo rounded-xl bg-gradient-to-tr from-amber-400 to-rose-400 grid place-items-center text-white text-xl font-black">
             𝄢
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="studio-brand text-xl font-black tracking-tight">
                 Ritmo<span className="text-violet-300">Lab</span>
               </span>
@@ -219,7 +219,7 @@ export default function App() {
             }`}
           >
             <BookOpen className="w-4 h-4" />
-            <span>Apprendimento</span>
+            <span className="nav-long">Apprendimento</span><span className="nav-short">Impara</span>
           </button>
 
           <button

@@ -106,7 +106,7 @@ try {
   })()`));
   assert.ok(await js(`document.fonts.load('40px Bravura', '\\uE050').then(fonts => fonts.length > 0)`));
 
-  await js(`press('Performance · Karaoke')`);
+  await js(`press('Karaoke')`);
   await waitFor(() => js(`!!document.querySelector('.karaoke-stage')`), 'performance separata');
   await js(`{
     const selector = document.querySelector('.karaoke-controls select');
@@ -120,7 +120,7 @@ try {
     document.querySelector('.karaoke-gesture strong').textContent === 'Batti i piedi'`), 'testo e gesto sincronizzati');
   await waitFor(() => js(`document.querySelector('.karaoke-stage [role="status"]')?.textContent === 'Fine del brano!'`), 'fine senza ripetizione', 120_000);
 
-  await js(`press('Laboratorio Libero')`);
+  await js(`press('Laboratorio')`);
   await waitFor(() => js(`!!findButton('Strumenti')`), 'barra di lavoro');
   await js(`press('Strumenti')`);
   await waitFor(() => js(`!!document.querySelector('select[aria-label="Tipo di laboratorio"]')`), 'laboratorio');
@@ -223,7 +223,7 @@ try {
     assert.deepEqual(await noHorizontalOverflow(), []);
   }
 
-  await js(`press('Apprendimento')`);
+  await js(`(findButton('Apprendimento') || findButton('Impara'))?.click()`);
   await waitFor(() => js(`!!findButton('Esegui il Ritmo')`), 'percorso');
   await js(`press('Esegui il Ritmo')`);
   await waitFor(() => js(`!!findButton('Suona a tempo') && !!findButton('Ascolta la mia parte')`), 'azioni della missione');
@@ -369,10 +369,10 @@ try {
   await js(`document.querySelector('.lesson-toolbar input').click()`);
   if (process.env.RITMOLAB_RESPONSIVE === '1') {
     await viewport([320, 640, 200]);
-    await js(`document.querySelector('[aria-label="Strumentario Orff"]').click()`);
-    await waitFor(() => js(`!!document.querySelector('[aria-label="Chiudi strumentario"]')`), 'strumentario');
+    await js(`document.querySelector('[aria-label^="Area strumentario"]').click()`);
+    await waitFor(() => js(`!!document.querySelector('[aria-label="Chiudi area strumentario"]')`), 'strumentario');
     assert.deepEqual(await noHorizontalOverflow(), []);
-    await js(`document.querySelector('[aria-label="Chiudi strumentario"]').click()`);
+    await js(`document.querySelector('[aria-label="Chiudi area strumentario"]').click()`);
   }
   await js(`document.querySelector('[aria-label^="Elenco livelli"]').click()`);
   await waitFor(() => js(`!!findButton('Melodia & Solmisazione')`), 'elenco delle aree melodiche');
