@@ -8,6 +8,17 @@ contextBridge.exposeInMainWorld('ritmoLabAPI', {
   version: '__RITMOLAB_VERSION__',
   packaged: true,
 
+  // Audio backends available to the packaged app. Chromium routes audio
+  // through Core Audio on macOS and WASAPI on Windows. ASIO and native
+  // VST3/AU hosting would require a separate native bridge and are
+  // advertised here only when such a bridge is actually installed.
+  audio: {
+    backends: process.platform === 'win32' ? ['wasapi']
+      : process.platform === 'darwin' ? ['coreaudio'] : ['webaudio'],
+    asio: false,
+    pluginHost: false,
+  },
+
   // Auto-aggiornamento (solo nella versione impacchettata).
   updates: {
     // Restituisce { currentVersion, latestVersion, ... } oppure null.

@@ -19,7 +19,8 @@ import {
   ArrowRight,
   ListMusic,
   Printer,
-  Trophy
+  Trophy,
+  Home
 } from 'lucide-react';
 import GridEditor from './components/GridEditor';
 import RhythmTapGame from './components/RhythmTapGame';
@@ -31,7 +32,9 @@ import InstrumentariumModal from './components/InstrumentariumModal';
 import OfflineBadge from './components/OfflineBadge';
 import SettingsModal from './components/SettingsModal';
 import BadgesModal from './components/BadgesModal';
-import RecordingPanel from './components/RecordingPanel';
+import AudioStudio from './components/AudioStudio';
+import HomeMenu from './components/HomeMenu';
+import LessonSkipWarning from './components/LessonSkipWarning';
 import { badgesManager } from './engine/Badges';
 import UpdateModal from './components/UpdateModal';
 import { levelManager } from './engine/LevelManager';
@@ -45,8 +48,18 @@ import { PERFORMANCE_BREAKS } from './data/performances';
 const SANDBOX = { id: 'SANDBOX', isSandbox: true, bpm: 90, accidentalsEnabled: true };
 
 export default function App() {
-  const [currentLevelId, setCurrentLevelId] = useState('R1');
-  const [appMode, setAppMode] = useState('curriculum');
+  const [currentLevelId, setCurrentLevelId] = useState(() => {
+    // The menu resumes from the first unlocked mission still to do, not from
+    // an exercise that would look as if it had started by itself.
+    const next = ALL_LEVELS.find(level => {
+      const status = levelManager.getLevelStatus(level.id);
+      return status.unlocked && !status.completed;
+    });
+    return next?.id || 'R1';
+  });
+  const [appMode, setAppMode] = useState('home');
+  const [homeSection, setHomeSection] = useState('main');
+  const [hasChosenLevel, setHasChosenLevel] = useState(false);
   const [performanceId, setPerformanceId] = useState('twinkle');
   const [subMode, setSubMode] = useState('editor'); // 'editor' | 'tap' | 'dictation'
   const [showLevelSelector, setShowLevelSelector] = useState(false);
@@ -54,6 +67,9 @@ export default function App() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showBadgesModal, setShowBadgesModal] = useState(false);
   const [showRecordingPanel, setShowRecordingPanel] = useState(false);
+  const [levelSelectorTab, setLevelSelectorTab] = useState(null);
+  const [levelSelectorArea, setLevelSelectorArea] = useState(null);
+  const [skipWarning, setSkipWarning] = useState(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [userScoreNotes, setUserScoreNotes] = useState([]);
   const [sandboxNotes, setSandboxNotes] = useState([]);
@@ -127,22 +143,59 @@ export default function App() {
     }
   }, [currentLevelId]);
 
-  const handleNextLevel = () => {
+  const openHome = () => {
     audioEngine.stopPlayback();
-    const currentIdx = ALL_LEVELS.findIndex(l => l.id === currentLevelId);
-    if (currentIdx < ALL_LEVELS.length - 1) {
-      const nextId = ALL_LEVELS[currentIdx + 1].id;
-      if (levelManager.getLevelStatus(nextId).unlocked) setCurrentLevelId(nextId);
+    setAppMode('home');
+    setHomeSection('main');
+    setShowLevelSelector(false);
+  };
+
+  const openLearningMenu = () => {
+    audioEngine.stopPlayback();
+    setAppMode('home');
+    setHomeSection('learn');
+    setShowLevelSelector(false);
+    setLevelSelectorTab(null);
+    setLevelSelectorArea(null);
+  };
+
+  const openLessons = (tab = null, area = null) => {
+    setLevelSelectorTab(tab);
+    setLevelSelectorArea(area);
+    setShowLevelSelector(true);
+  };
+
+  const openLevel = id => {
+    audioEngine.stopPlayback();
+    setHasChosenLevel(true);
+    setCurrentLevelId(id);
+    setAppMode('curriculum');
+    setHomeSection('main');
+    setShowLevelSelector(false);
+    setLevelSelectorTab(null);
+    setLevelSelectorArea(null);
+    setSkipWarning(null);
+  };
+
+  const requestLevelOpen = id => {
+    if (!id) return;
+    if (!levelManager.getLevelStatus(id).unlocked) {
+      setSkipWarning({ id });
+      return;
     }
+    openLevel(id);
+  };
+
+  const handleNextLevel = () => {
+    const index = ALL_LEVELS.findIndex(l => l.id === currentLevelId);
+    const next = ALL_LEVELS[index + 1];
+    if (next) requestLevelOpen(next.id);
   };
 
   const handlePrevLevel = () => {
-    audioEngine.stopPlayback();
-    const currentIdx = ALL_LEVELS.findIndex(l => l.id === currentLevelId);
-    if (currentIdx > 0) {
-      const prevId = ALL_LEVELS[currentIdx - 1].id;
-      setCurrentLevelId(prevId);
-    }
+    const index = ALL_LEVELS.findIndex(l => l.id === currentLevelId);
+    const previous = ALL_LEVELS[index - 1];
+    if (previous) requestLevelOpen(previous.id);
   };
 
   const handleLevelComplete = ({ levelId, stars, accuracy, perfect = false, autoAdvance = true }) => {
@@ -157,7 +210,8 @@ export default function App() {
       });
     } catch (e) { console.warn('badge eval failed', e); }
     if (autoAdvance) {
-      handleNextLevel();
+      const next = ALL_LEVELS[ALL_LEVELS.findIndex(l => l.id === levelId) + 1];
+      if (next && levelManager.getLevelStatus(next.id).unlocked) openLevel(next.id);
     }
   };
 
@@ -207,13 +261,23 @@ export default function App() {
         {/* Center: Navigation between Curriculum & Free Sandbox */}
         <nav aria-label="Modalità" className="studio-nav bg-indigo-50 p-1 rounded-2xl border border-indigo-200">
           <button
-            onClick={() => {
-              setAppMode('curriculum');
-              setShowLevelSelector(false);
-            }}
-            aria-pressed={appMode === 'curriculum'}
+            onClick={openHome}
+            aria-pressed={appMode === 'home' && homeSection === 'main'}
             className={`px-4 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
-              appMode === 'curriculum'
+              appMode === 'home' && homeSection === 'main'
+                ? 'bg-amber-400 text-amber-950 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Home className="w-4 h-4" />
+            <span className="nav-long">Menu principale</span><span className="nav-short">Menu</span>
+          </button>
+
+          <button
+            onClick={openLearningMenu}
+            aria-pressed={appMode === 'curriculum' || (appMode === 'home' && homeSection === 'learn')}
+            className={`px-4 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
+              appMode === 'curriculum' || (appMode === 'home' && homeSection === 'learn')
                 ? 'bg-amber-400 text-amber-950 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
@@ -225,6 +289,7 @@ export default function App() {
           <button
             onClick={() => {
               setAppMode('pieces');
+              setHomeSection('main');
               setShowLevelSelector(false);
             }}
             aria-pressed={appMode === 'pieces'}
@@ -254,6 +319,7 @@ export default function App() {
           <button
             onClick={() => {
               setAppMode('sandbox');
+              setHomeSection('main');
               setShowLevelSelector(false);
             }}
             aria-pressed={appMode === 'sandbox'}
@@ -309,7 +375,7 @@ export default function App() {
           )}
 
           <button
-            onClick={() => setShowLevelSelector(true)}
+            onClick={() => openLessons()}
             aria-label={`Elenco livelli, ${stats.completedLevels} di 88 completati`}
             title="Elenco livelli"
             className="btn-playful px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black flex items-center gap-1.5 border border-amber-300"
@@ -330,12 +396,12 @@ export default function App() {
 
           <button
             onClick={() => setShowRecordingPanel(true)}
-            aria-label="Registrazioni"
-            title="Registra e ascolta le tue esecuzioni"
+            aria-label="Studio audio"
+            title="Registra più tracce, modifica i clip ed esporta il mix"
             className="btn-playful px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-900 text-xs font-black flex items-center gap-1.5 border border-rose-300"
           >
             <Mic className="w-4 h-4 text-rose-700" />
-            <span className="studio-action-label">Registra</span>
+            <span className="studio-action-label">Studio</span>
           </button>
         </div>
       </header>
@@ -360,7 +426,7 @@ export default function App() {
             </button>
 
             <button
-              onClick={() => setShowLevelSelector(true)}
+              onClick={() => openLessons()}
               className="studio-level-picker flex items-center gap-2 bg-white hover:bg-amber-100 rounded-xl border border-amber-200 text-xs font-black transition-colors"
             >
               <span
@@ -378,13 +444,13 @@ export default function App() {
 
             <button
               onClick={handleNextLevel}
-              disabled={!nextUnlocked || classMode}
+              disabled={!hasNext}
               className={`px-3 py-1 rounded-xl border transition-all flex items-center gap-1.5 font-black text-xs ${
-                nextUnlocked && !classMode
+                hasNext
                   ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-600 shadow-sm'
                   : 'opacity-40 cursor-not-allowed text-slate-300 border-transparent bg-slate-100'
               }`}
-              title="Passa al prossimo livello"
+              title={nextUnlocked ? 'Passa al prossimo livello' : 'Salta al prossimo livello: riceverai un avviso'}
               aria-label="Prossimo livello"
             >
               <ChevronRight className="w-4 h-4" />
@@ -464,20 +530,44 @@ export default function App() {
             {classMode && <button type="button" className="lesson-teacher" onClick={handleTeacherPass}>
               Segna come svolto con la classe
             </button>}
+            {hasNext && <button type="button" className="lesson-skip" onClick={handleNextLevel}
+              title={nextUnlocked ? 'Vai alla prossima lezione' : 'Salta la lezione: riceverai un avviso, poi potrai svolgerla'}>
+              Salta lezione <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>}
             {teacherMessage && <span role="status">{teacherMessage}</span>}
           </div>
         )}
       {/* ----------------- MAIN VIEWPORT ----------------- */}
-      <main className="studio-main" key={`${appMode}:${showLevelSelector}:${currentLevelId}:${subMode}`}>
+      <main className="studio-main" key={`${appMode}:${homeSection}:${showLevelSelector}:${levelSelectorTab}:${levelSelectorArea}:${currentLevelId}:${subMode}`}>
         {showLevelSelector ? (
           <LevelSelector
+            key={`selector-${levelSelectorTab || 'current'}-${levelSelectorArea ?? 'all'}`}
             currentLevelId={currentLevelId}
-             onSelectLevel={(id) => {
-               setCurrentLevelId(id);
-               setAppMode('curriculum');
-               setShowLevelSelector(false);
+            initialTab={levelSelectorTab}
+            initialArea={levelSelectorArea}
+            onSelectLevel={requestLevelOpen}
+            onClose={() => {
+              setShowLevelSelector(false);
+              setLevelSelectorTab(null);
+              setLevelSelectorArea(null);
             }}
-            onClose={() => setShowLevelSelector(false)}
+          />
+        ) : appMode === 'home' ? (
+          <HomeMenu
+            section={homeSection}
+            onSectionChange={setHomeSection}
+            currentLevelId={currentLevelId}
+            stats={stats}
+            showResume={hasChosenLevel || (stats.completedLevels || 0) > 0}
+            onOpenLessons={openLessons}
+            onResume={() => openLevel(currentLevelId)}
+            onOpenPieces={() => { setAppMode('pieces'); setHomeSection('main'); }}
+            onOpenPerformance={() => openPerformance()}
+            onOpenSandbox={() => { setAppMode('sandbox'); setHomeSection('main'); }}
+            onOpenStudio={() => setShowRecordingPanel(true)}
+            onOpenInstrumentarium={() => setShowInstrumentarium(true)}
+            onOpenBadges={() => setShowBadgesModal(true)}
+            onOpenSettings={() => setShowSettingsModal(true)}
           />
         ) : appMode === 'pieces' ? (
           <PiecesHub />
@@ -502,7 +592,7 @@ export default function App() {
             onComplete={(res) => {
               handleLevelComplete({ ...res, autoAdvance: false });
             }}
-            onNextLevel={hasNext && !classMode ? handleNextLevel : null}
+            onNextLevel={hasNext ? handleNextLevel : null}
           />
         ) : subMode === 'dictation' ? (
           // Ear training Dictation game mode
@@ -513,7 +603,7 @@ export default function App() {
             onComplete={(res) => {
               handleLevelComplete({ ...res, autoAdvance: false });
             }}
-            onNextLevel={hasNext && !classMode ? handleNextLevel : null}
+            onNextLevel={hasNext ? handleNextLevel : null}
             onBack={() => setSubMode('editor')}
           />
         ) : (
@@ -529,7 +619,7 @@ export default function App() {
               levelManager.recordLevelCompletion(currentLevel.id, { stars: 0, accuracy: 0, savedNotes: notes });
               setStats(levelManager.getOverallStatistics());
             }}
-            onNextLevel={nextUnlocked && !classMode ? handleNextLevel : null}
+            onNextLevel={hasNext ? handleNextLevel : null}
           />
         )}
       </main>
@@ -552,7 +642,14 @@ export default function App() {
       )}
 
       <BadgesModal isOpen={showBadgesModal} onClose={() => setShowBadgesModal(false)} earned={badgesManager.state.earned} />
-      <RecordingPanel isOpen={showRecordingPanel} onClose={() => setShowRecordingPanel(false)} />
+      <AudioStudio isOpen={showRecordingPanel} onClose={() => setShowRecordingPanel(false)} />
+      {skipWarning && (
+        <LessonSkipWarning
+          level={levelManager.getLevelById(skipWarning.id)}
+          onConfirm={() => openLevel(skipWarning.id)}
+          onCancel={() => setSkipWarning(null)}
+        />
+      )}
       <OfflineBadge />
     </div>
   );

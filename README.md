@@ -11,6 +11,17 @@ La [release corrente](https://github.com/MaestroLivio/RitmoLab/releases/latest) 
 
 Gli installer includono l'app, i campioni e i caratteri musicali. Per installare, lavorare e riprodurre i suoni non serve Internet. Il controllo degli aggiornamenti usa GitHub quando è disponibile una connessione. Consulta le [istruzioni di installazione](installers/LEGGIMI.txt) per gli eventuali avvisi del sistema.
 
+## Menu principale
+
+All’avvio RitmoLab mostra il **Menu principale** e non avvia nessun esercizio. Da qui scegli:
+
+- **Scegli una lezione** per aprire il percorso di ritmo o di melodia, poi l’area e la missione.
+- **Brani completi**, **Karaoke** e **Laboratorio libero** per suonare, cantare o comporre.
+- **Studio audio** per registrare più tracce e montare un mix.
+- **Strumentario**, **Progressi e distintivi** e **Impostazioni** dagli strumenti in fondo alla pagina.
+
+Le missioni avanzate possono essere aperte anche se hanno ancora il lucchetto: compare un avviso, ma puoi svolgere l’attività e completarla. Stelle, risultati e sblocco della lezione successiva vengono registrati normalmente. Il pulsante **Menu principale** in alto riporta sempre alla scelta iniziale.
+
 ## Scrivi e ascolta una partitura
 
 1. Apri **Laboratorio libero → Strumenti**. Scegli ritmo o melodia; per la melodia puoi usare il pentagramma, il bigramma, il trigramma o il doppio rigo.
@@ -31,11 +42,24 @@ Nelle missioni puoi **ascoltare la tua parte**, **provare** senza punteggio e **
 
 Nella presentazione della lezione trovi la partitura del brano sopra la parte da eseguire. La vista **Automatica** mostra una battuta alla volta su schermo stretto e tutto il brano a scorrimento quando c’è spazio; puoi anche scegliere la vista manualmente. I segni di dinamica sono accanto alla partitura. Durante l’esecuzione il rigo dell’esercizio scorre sempre, anche con *Riduci movimento* attivo sul dispositivo.
 
-### Tastiera MIDI e registrazione
+### Dispositivi audio, MIDI e registrazione
+
+In **Impostazioni → Dispositivi audio e MIDI** scegli microfono, uscita audio, ingresso e uscita MIDI. Puoi impostare la modalità di latenza, attivare il monitoraggio in cuffia e correggere un ritardo fisso in millisecondi. Le scelte valgono per gli esercizi, le registrazioni rapide e lo Studio audio. I nomi dei dispositivi compaiono solo dopo aver concesso il permesso a microfono e altoparlanti; se colleghi una periferica dopo l’avvio, riapri la scheda per aggiornare l’elenco.
 
 La tastiera MIDI suona anche nel menu. Scegli il timbro in **Impostazioni → Strumento della tastiera MIDI**. La PWA richiede un browser con Web MIDI e può richiedere un primo tocco per attivare l’audio.
 
 Nel **Laboratorio libero**, imposta tempo e numero di battute da **Strumenti**, poi premi **Registra MIDI** e aspetta il conteggio. La registrazione si aggiunge alla partitura e mantiene il tempo suonato. Se vuoi allinearla alla griglia, scegli quarti, ottavi o sedicesimi e premi **Quantizza**. Puoi tornare al tempo originale con **Annulla**.
+
+### Studio audio multitraccia
+
+Lo **Studio audio** si apre dal menu principale o dall’intestazione. Crea più tracce, assegna a ciascuna ingresso e uscita, regola volume e pan e registra con il conteggio. Durante l’overdub senti le tracce già incise; puoi disattivare il monitoraggio per evitare il rientro del microfono.
+
+- **Editing:** trascina i clip sulla timeline, taglia inizio e fine, applica dissolvenze in ingresso e uscita, dividi al cursore, duplica ed elimina. Le modifiche si annullano e ripristinano; i clip non si sovrappongono sulla stessa traccia.
+- **Effetti:** ogni traccia ha una catena di equalizzatore, compressore, delay, riverbero, distorsione, chorus e limiter, con parametri regolabili e bypass.
+- **Progetti:** salva e riapri i progetti sul dispositivo (IndexedDB). Le registrazioni rapide già presenti possono essere importate come tracce.
+- **Esportazione:** crea il mix stereo WAV oppure esporta le singole tracce (stem) per continuare il lavoro altrove. L’importazione di stem consente di riaprire un mix in un secondo momento.
+
+**Plug-in e ASIO:** la versione web, PWA ed Electron non carica plug-in VST3 o Audio Unit e non usa ASIO. Servirebbe un host audio nativo separato con accesso diretto ai driver; l’app non finge di supportarlo. Su Windows usa WASAPI, su macOS Core Audio. Per il montaggio avanzato usa gli effetti incorporati e gli stem WAV.
 
 - **Esegui il ritmo:** usa il tasto spazio oppure i tasti e i pulsanti delle singole percussioni. Per la melodia usa i tasti sullo schermo, la tastiera del computer, una periferica MIDI USB o la modalità **Canto**. I livelli con alterazioni offrono anche i controlli ♮, ♯ e ♭.
 - **Leggi e canta:** durante l'esecuzione accordi e testo scorrono sulla stessa linea delle note. L'accordo attuale resta in evidenza mentre i successivi arrivano in anticipo; il testo mostra parole intere e sottolinea a tempo la sillaba da cantare.
@@ -44,7 +68,7 @@ Nel **Laboratorio libero**, imposta tempo e numero di battute da **Strumenti**, 
 - **Dettato:** ascolta la battuta di preparazione e il brano, poi scegli la risposta. Puoi riascoltare o interrompere quando vuoi. La base non viene sovrapposta al dettato.
 - **Risultati:** il giudizio indica precisione, anticipo o ritardo; la tolleranza è configurabile in **Impostazioni**. Se il sistema richiede movimento ridotto, l'esercizio mostra la figura in arrivo senza scorrimento continuo.
 
-Nel **Percorso didattico → Strumenti docente** puoi sbloccare i livelli per una dimostrazione, importare o esportare i progressi in JSON e azzerare il profilo.
+In **Apprendimento → Strumenti Docente** puoi sbloccare i livelli per una dimostrazione, importare o esportare i progressi in JSON e azzerare il profilo. Le missioni bloccate si possono comunque aprire con un avviso; il completamento resta valido.
 
 ### Area strumentario
 
@@ -82,6 +106,6 @@ npm run build
 
 Su una macchina del sistema di destinazione, `npm run electron:build -- macos` crea il DMG Apple Silicon, mentre `npm run electron:build -- windows` crea l'installer NSIS x64. I file finiscono rispettivamente in `installers/macOS/` e `installers/Windows/`.
 
-Per pubblicare una nuova versione, aggiorna la versione in `package.json` e nel lockfile, porta le modifiche su `main` e avvia **Actions → Release RitmoLab → Run workflow**. Il workflow esegue i test su entrambe le piattaforme e pubblica soltanto i due installer quando le build hanno avuto successo.
+Per pubblicare una nuova versione, aggiorna la versione in `package.json`, nel lockfile, in `public/sw.js` e in `android/app/build.gradle`, porta le modifiche su `main` e avvia **Actions → Release RitmoLab → Run workflow**. Il workflow esegue i test, crea DMG macOS, installer Windows e APK Android e pubblica soltanto gli artefatti verificati.
 
 `src/engine/Transport.js` gestisce tempo, metro e armonizzazione; `AudioEngine.js` carica e programma i campioni. La visualizzazione convenzionale è in `src/components/ScoreEngraving.jsx`. Per rigenerare i soli campioni dal soundfont originale, vedi [`scripts/render-samples.py`](scripts/render-samples.py).

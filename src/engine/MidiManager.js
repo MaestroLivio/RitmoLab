@@ -1,7 +1,9 @@
 /**
  * MidiManager.js - Web MIDI API Integration for External MIDI Keyboards
- * Connects physical electronic pianos / USB MIDI keyboards to RitmoLab.
+ * Connects physical electronic pianos / USB MIDI keyboards to RitmoLab and
+ * sends notes to hardware sound modules or synths.
  */
+import { settingsManager } from './SettingsManager.js';
 
 // MIDI Note number to Solfege & Scientific Pitch
 export const MIDI_NOTE_MAP = {
@@ -40,10 +42,14 @@ export class MidiManager {
   constructor() {
     this.midiAccess = null;
     this.connectedDevices = [];
+    this.connectedOutputs = [];
     this.noteListeners = new Set();
     this.eventListeners = new Set();
     this.held = new Map();
     this.statusListeners = new Set();
+    this.portListeners = new Set();
+    this.selectedInputId = settingsManager.get('midiInputId') || null;
+    this.selectedOutputId = settingsManager.get('midiOutputId') || null;
     this.nativeInput = globalThis.RitmoLabMidi;
     this.isSupported = !!this.nativeInput || typeof navigator !== 'undefined' && !!navigator.requestMIDIAccess;
     this.initMidi();
@@ -107,14 +113,110 @@ export class MidiManager {
         manufacturer: input.manufacturer || 'Generico',
         state: input.state,
       });
+    }
 
-      input.onmidimessage = (event) => this.handleMidiMessage(event, input.id);
+    this.connectedOutputs = [...this.midiAccess.outputs.values()]
+      .filter(output => output.state !== 'disconnected')
+      .map(output => ({
+        id: output.id,
+        name: output.name || 'Uscita MIDI',
+        manufacturer: output.manufacturer || 'Generico',
+        state: output.state,
+      }));
+
+    if (this.selectedInputId && !this.connectedDevices.some(device => device.id === this.selectedInputId)) {
+      this.selectedInputId = null;
+    }
+    if (this.selectedOutputId && !this.connectedOutputs.some(device => device.id === this.selectedOutputId)) {
+      this.selectedOutputId = null;
+    }
+
+    // Omni when no device is selected; otherwise only the chosen keyboard
+    // feeds the exercises, avoiding double notes from a second controller.
+    // Assign after the selection check so unplugging the chosen keyboard
+    // falls back to the remaining ports instead of muting Web MIDI.
+    for (const input of this.midiAccess.inputs.values()) {
+      if (input.state === 'disconnected') continue;
+      input.onmidimessage = (!this.selectedInputId || input.id === this.selectedInputId)
+        ? (event) => this.handleMidiMessage(event, input.id)
+        : null;
     }
 
     this.notifyStatus();
+    this.notifyPorts();
+  }
+
+  notifyPorts() {
+    const ports = { inputs: this.connectedDevices, outputs: this.connectedOutputs };
+    this.portListeners.forEach((cb) => {
+      try { cb(ports); } catch (error) { console.error('Error in MIDI port listener:', error); }
+    });
+  }
+
+  getOutputDevices() {
+    return this.connectedOutputs;
+  }
+
+  onPortsChange(callback) {
+    this.portListeners.add(callback);
+    return () => this.portListeners.delete(callback);
+  }
+
+  setInputDevice(deviceId) {
+    this.selectedInputId = deviceId || null;
+    settingsManager.set('midiInputId', this.selectedInputId);
+    if (this.midiAccess) this.scanInputs();
+  }
+
+  setOutputDevice(deviceId) {
+    this.selectedOutputId = deviceId || null;
+    settingsManager.set('midiOutputId', this.selectedOutputId);
+    this.notifyPorts();
+  }
+
+  outputPort() {
+    if (!this.midiAccess) return null;
+    if (this.selectedOutputId) {
+      const selected = this.midiAccess.outputs.get(this.selectedOutputId);
+      if (selected && selected.state !== 'disconnected') return selected;
+    }
+    const first = [...this.midiAccess.outputs.values()].find(output => output.state !== 'disconnected');
+    return first || null;
+  }
+
+  send(message) {
+    if (!Array.isArray(message) || message.length < 2) return false;
+    const output = this.outputPort();
+    if (!output) return false;
+    try {
+      output.send(message);
+      return true;
+    } catch (error) {
+      console.warn('Invio MIDI non riuscito:', error);
+      return false;
+    }
+  }
+
+  sendNote({ type = 'on', note = 60, velocity = 100, channel = 0 } = {}) {
+    const status = (type === 'off' ? 0x80 : 0x90) | (Math.max(0, Math.min(15, channel)) & 0x0f);
+    return this.send([status, Math.max(0, Math.min(127, note)) & 0x7f,
+      Math.max(0, Math.min(127, velocity)) & 0x7f]);
+  }
+
+  testOutput(note = 60) {
+    if (!this.sendNote({ type: 'on', note, velocity: 96 })) return false;
+    setTimeout(() => this.sendNote({ type: 'off', note }), 350);
+    return true;
+  }
+
+  allNotesOff() {
+    for (let channel = 0; channel < 16; channel++) {
+      this.send([0xb0 | channel, 123, 0]);
+    }
   }
 
   handleMidiMessage(event, inputId = '') {
+    if (inputId && this.selectedInputId && inputId !== this.selectedInputId) return;
     const [status, noteNumber, velocity] = event.data;
     const command = status >> 4;
     if (![8, 9].includes(command) || !Number.isInteger(noteNumber) || velocity == null) return;

@@ -1,4 +1,5 @@
 import { settingsManager } from './SettingsManager.js';
+import { applySinkId } from './AudioDevices.js';
 import { backingHarmony, createTimeline, toMidi } from './Transport.js';
 
 export const SOLFEGE_MAP = Object.fromEntries([
@@ -43,12 +44,40 @@ export class AudioEngine {
   init() {
     if (this.ctx) return;
     const Context = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new Context();
+    const latencyHint = settingsManager.get('audioLatencyMode') || 'interactive';
+    try {
+      this.ctx = new Context({ latencyHint });
+    } catch {
+      this.ctx = new Context();
+    }
     this.master = this.ctx.createGain();
     this.compressor = this.ctx.createDynamicsCompressor();
     this.#volume(settingsManager.getAll());
-    settingsManager.subscribe(settings => this.#volume(settings));
+    settingsManager.subscribe(settings => {
+      this.#volume(settings);
+      if (settings.audioOutputDeviceId !== this.outputDeviceId) {
+        this.applyOutputDevice(settings.audioOutputDeviceId).catch(error => {
+          console.warn('Uscita audio non applicata:', error);
+        });
+      }
+    });
     this.master.connect(this.compressor).connect(this.ctx.destination);
+    this.applyOutputDevice(settingsManager.get('audioOutputDeviceId')).catch(error => {
+      console.warn('Uscita audio non applicata:', error);
+    });
+  }
+
+  /**
+   * Routes the main app audio to the chosen output. The web app keeps working
+   * when the browser does not implement AudioContext.setSinkId.
+   */
+  async applyOutputDevice(deviceId = settingsManager.get('audioOutputDeviceId')) {
+    this.init();
+    const target = deviceId || '';
+    if (target === (this.outputDeviceId || '')) return { supported: Boolean(this.ctx?.setSinkId), applied: true };
+    const result = await applySinkId(this.ctx, target);
+    this.outputDeviceId = result.applied ? target : this.outputDeviceId;
+    return result;
   }
 
   #volume(settings) {

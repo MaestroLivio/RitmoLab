@@ -72,6 +72,21 @@ try {
   await waitFor(() => js(`!!document.querySelector('.studio-shell')`), 'interfaccia');
   await js(`window.findButton = (match) => [...document.querySelectorAll('button')].find(b => b.innerText.includes(match));
     window.press = (match) => window.findButton(match)?.click();`);
+  await waitFor(() => js(`!!document.querySelector('.home-menu')`), 'menu principale all’avvio');
+  assert.ok(await js(`!!findButton('Scegli una lezione')`), 'scelta della lezione dal menu principale');
+  assert.ok(await js(`!document.querySelector('.exercise-panel')`), 'nessun esercizio avviato automaticamente');
+  if (process.env.RITMOLAB_RESPONSIVE === '1') {
+    await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: false });
+    await js(`document.documentElement.style.fontSize = '200%';
+      new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+    assert.deepEqual(await js(`['.studio-main','.home-menu','.home-hero','.home-card','.home-path']
+      .flatMap(selector => [...document.querySelectorAll(selector)])
+      .filter(el => el.scrollWidth > el.clientWidth + 2)
+      .map(el => [el.className, el.scrollWidth, el.clientWidth])`), [],
+      'menu principale a 320×640 con testo al 200%');
+    await send('Emulation.clearDeviceMetricsOverride');
+    await js(`document.documentElement.style.fontSize = '100%'`);
+  }
   if (!browser) {
     assert.equal(await js(`navigator.permissions.query({ name: 'midi', sysex: false }).then(result => result.state)`),
       'granted', 'Permesso MIDI standard nella finestra impacchettata');
@@ -221,10 +236,32 @@ try {
     await js(`document.querySelector('[aria-label^="Elenco livelli"]').click()`);
     await waitFor(() => js(`!!document.querySelector('.level-area-picker')`), 'selezione per aree');
     assert.deepEqual(await noHorizontalOverflow(), []);
+    if (await js(`!!document.querySelector('.level-card .level-lock-note')`)) {
+      await js(`document.querySelector('.level-card:has(.level-lock-note)').click()`);
+      await waitFor(() => js(`!!document.querySelector('.skip-warning-dialog')`), 'avviso lezione bloccata');
+      await js(`press('Torna indietro')`);
+      await waitFor(() => js(`!document.querySelector('.skip-warning-dialog')`), 'chiusura avviso');
+    }
+    await viewport([320, 640, 200]);
+    await js(`document.querySelector('[aria-label="Studio audio"]').click()`);
+    await waitFor(() => js(`!!document.querySelector('.audio-transport')`), 'studio audio');
+    assert.deepEqual(await js(`['.audio-studio-dialog','.audio-studio-header','.audio-transport',
+      '.audio-studio-body','.audio-studio-footer']
+      .flatMap(selector => [...document.querySelectorAll(selector)])
+      .filter(el => el.scrollWidth > el.clientWidth + 2)
+      .map(el => [el.className, el.scrollWidth, el.clientWidth])`), [],
+      'studio audio a 320×640 con testo al 200%');
+    await js(`document.querySelector('[aria-label="Chiudi studio audio"]').click()`);
+    await waitFor(() => js(`!document.querySelector('.audio-studio-dialog')`), 'chiusura studio audio');
+    await viewport([1024, 600, 130]);
   }
 
   await js(`(findButton('Apprendimento') || findButton('Impara'))?.click()`);
-  await waitFor(() => js(`!!findButton('Esegui il Ritmo')`), 'percorso');
+  await waitFor(() => js(`!!findButton('Apri tutte le lezioni')`), 'menu apprendimento');
+  await js(`press('Apri tutte le lezioni')`);
+  await waitFor(() => js(`!!document.querySelector('.level-card')`), 'elenco delle lezioni');
+  await js(`document.querySelector('.level-card').click()`);
+  await waitFor(() => js(`!!findButton('Esegui il Ritmo')`), 'attività della lezione');
   await js(`press('Esegui il Ritmo')`);
   await waitFor(() => js(`!!findButton('Suona a tempo') && !!findButton('Ascolta la mia parte')`), 'azioni della missione');
   // Rhythm missions can listen to real percussion. Open the calibration card

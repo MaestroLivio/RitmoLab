@@ -1,31 +1,39 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Star,
   Lock,
   CheckCircle,
-  Play,
   Trophy,
   Download,
   Upload,
   RotateCcw,
   Sparkles,
-  ChevronRight,
+  ChevronLeft,
   Music,
-  Activity,
-  Award
+  Activity
 } from 'lucide-react';
 import { levelManager } from '../engine/LevelManager';
 import { PERFORMANCE_BREAKS } from '../data/performances';
+import { areaLabel, areaShortTitle } from '../data/learningPaths';
 
 export default function LevelSelector({
   currentLevelId,
   onSelectLevel,
   onClose = null,
+  initialTab = null,
+  initialArea = null,
 }) {
-  const [activeTab, setActiveTab] = useState(() => currentLevelId?.startsWith('M') ? 'melody' : 'rhythm');
-  const [selectedArea, setSelectedArea] = useState(null);
+  const [activeTab, setActiveTab] = useState(() =>
+    initialTab || (currentLevelId?.startsWith('M') ? 'melody' : 'rhythm'));
+  const [selectedArea, setSelectedArea] = useState(initialArea ?? null);
   const [showTeacherModal, setShowTeacherModal] = useState(false);
   const [importJsonText, setImportJsonText] = useState('');
+
+  // The main menu can deep-link to a pathway and area.
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+    setSelectedArea(initialArea ?? null);
+  }, [initialTab, initialArea]);
 
   const rhythmicLevels = levelManager.getRhythmicLevels();
   const melodicLevels = levelManager.getMelodicLevels();
@@ -87,6 +95,12 @@ export default function LevelSelector({
       {/* Top Header & Global Stats */}
       <div className="level-panel-section bg-white border-b border-amber-100 flex flex-wrap items-center justify-between gap-2">
         <div>
+          {onClose && (
+            <button type="button" className="home-back mb-1" onClick={onClose}>
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+              Menu principale
+            </button>
+          )}
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-black text-slate-800 tracking-tight">Apprendimento</h1>
             <span className="text-xs font-black bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
@@ -163,16 +177,20 @@ export default function LevelSelector({
           <select value={activeArea?.areaNumber ?? ''} onChange={event => setSelectedArea(
             groupedAreas.find(area => String(area.areaNumber) === event.target.value)?.areaNumber)}>
             {groupedAreas.map(area => <option key={area.areaNumber} value={area.areaNumber}>
-              {area.areaNumber}. {area.areaTitle}
+              {areaLabel(area)} · {areaShortTitle(area.areaTitle)}
             </option>)}
           </select>
         </label>
+        <p className="level-skip-note">
+          Le lezioni con il lucchetto si possono aprire comunque: mostreremo solo
+          un avviso e potrai svolgere e completare l’attività.
+        </p>
         {(activeArea ? [activeArea] : []).map((group) => {
           const completed = group.levels.filter(level => levelManager.getLevelStatus(level.id).completed).length;
           return (
           <div key={group.areaNumber} className="space-y-3">
             <div className="level-area-progress">
-              <h3>Area {group.areaNumber} · {group.areaTitle}</h3>
+              <h3>{areaLabel(group)} · {areaShortTitle(group.areaTitle)}</h3>
               <progress aria-label={`Missioni completate: ${group.areaTitle}`}
                 max={group.levels.length} value={completed} />
               <p>{completed} di {group.levels.length} missioni completate</p>
@@ -188,17 +206,15 @@ export default function LevelSelector({
                 return (
                   <button type="button"
                     key={lvl.id}
-                    onClick={() => {
-                      if (isUnlocked) onSelectLevel(lvl.id);
-                    }}
-                    disabled={!isUnlocked}
+                    onClick={() => onSelectLevel(lvl.id)}
                     aria-current={isCurrent ? 'step' : undefined}
-                    className={`card-playful level-card text-left flex flex-col justify-between ${
+                    title={isUnlocked ? `Apri ${lvl.title}` : 'Lezione bloccata: puoi aprirla comunque'}
+                    className={`card-playful level-card text-left flex flex-col justify-between cursor-pointer hover:border-amber-300 ${
                       isCurrent
                          ? 'ring-2 ring-amber-400 border-amber-400 bg-amber-50/50'
-                        : isUnlocked
-                         ? 'cursor-pointer hover:border-amber-300'
-                        : 'opacity-55 cursor-not-allowed bg-slate-50'
+                        : !isUnlocked
+                         ? 'bg-slate-50'
+                        : ''
                     }`}
                   >
                     <div>
@@ -228,7 +244,10 @@ export default function LevelSelector({
                             ))}
                           </div>
                         ) : (
-                          <Lock className="w-3.5 h-3.5 text-slate-400" />
+                          <span className="level-lock-note">
+                            <Lock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                            apri comunque
+                          </span>
                         )}
                       </div>
 
@@ -243,13 +262,15 @@ export default function LevelSelector({
                     {/* Bottom Status */}
                     <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
                       <span className="font-bold text-slate-400">
-                        {lvl.type === 'tap'
-                          ? lvl.section === 'melody' ? 'Suona la melodia' : 'Esegui il ritmo'
-                          : lvl.type === 'dictation'
-                          ? '👂 Dettato'
-                          : lvl.type === 'compose'
-                          ? '✨ Composizione'
-                          : '🧩 Costruzione'}
+                        {!isUnlocked
+                          ? '🔓 Saltabile con avviso'
+                          : lvl.type === 'tap'
+                            ? lvl.section === 'melody' ? 'Suona la melodia' : 'Esegui il ritmo'
+                            : lvl.type === 'dictation'
+                              ? '👂 Dettato'
+                              : lvl.type === 'compose'
+                                ? '✨ Composizione'
+                                : '🧩 Costruzione'}
                       </span>
 
                       {status.completed && (

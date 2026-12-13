@@ -67,6 +67,13 @@ export class SettingsManager {
       microphoneThreshold: 0.025,
       midiEnabled: true,
       midiDeviceName: null,
+      midiInputId: null,
+      midiOutputId: null,
+      audioInputDeviceId: null,
+      audioOutputDeviceId: null,
+      audioLatencyMode: 'interactive',
+      audioMonitoring: false,
+      audioLatencyCompMs: 35,
       showKeyboardShortcuts: true,
       enabledInstruments: { ...DEFAULT_ENABLED_INSTRUMENTS },
     };
@@ -149,9 +156,12 @@ export class SettingsManager {
   }
 
   notify() {
+    // Subscribers receive a fresh snapshot so React state updates even when
+    // the internal settings object is mutated in place.
+    const snapshot = { ...this.settings };
     this.listeners.forEach((cb) => {
       try {
-        cb(this.settings);
+        cb(snapshot);
       } catch (e) {
         console.error('Error in settings listener:', e);
       }

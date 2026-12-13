@@ -2,6 +2,8 @@
 
 **[Diagnostica e piano operativo 1.11.2 · 13 dicembre 2026](1.11.2/README.md)** — prove ripetibili, interfacce, 88 missioni, 12 arrangiamenti, priorità e collaudo in classe. Di seguito il piano storico.
 
+**[Stato di attuazione nella 1.13.0](1.13.0.md)** — menu iniziale, lezioni saltabili, studio audio multitraccia, dispositivi e limiti dichiarati.
+
 **[Stato di attuazione nella 1.12.0](1.12.0.md)** — interventi consegnati, verifiche e lavoro ancora aperto.
 
 **Stato:** Fase 3 — interventi selezionati in preparazione/pubblicazione come RitmoLab 1.6.0.  

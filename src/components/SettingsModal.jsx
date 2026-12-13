@@ -18,6 +18,7 @@ import { midiManager } from '../engine/MidiManager';
 import { audioEngine, MELODIC_INSTRUMENTS } from '../engine/AudioEngine';
 import { NOTE_COLORS, noteColor } from '../engine/NoteColors';
 import KodalyHandSign, { KODALY_SIGNS_DATA } from './KodalyHandSign';
+import DeviceSettings from './DeviceSettings';
 import { useModalFocus } from '../hooks/useModalFocus';
 
 export default function SettingsModal({ isOpen, onClose }) {
@@ -402,6 +403,8 @@ export default function SettingsModal({ isOpen, onClose }) {
               </div>
             </div>
           </details>
+
+          <DeviceSettings />
         </div>
 
         {/* Footer */}

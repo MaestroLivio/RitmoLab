@@ -2,6 +2,16 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.13.0
+
+- **Menu principale all’avvio:** l’app non apre più direttamente un esercizio. Scegli tra apprendimento guidato, brani completi, karaoke, laboratorio libero e studio audio; dentro Apprendimento trovi i due percorsi, le aree e le singole missioni.
+- **Lezioni saltabili con avviso:** le missioni ancora bloccate si aprono comunque dopo un avviso. Puoi svolgerle e completarle; stelle, progressi e sblocco della lezione successiva restano registrati. Il comando **Salta lezione** è disponibile anche durante il lavoro.
+- **Studio audio multitraccia:** registra voce e strumenti con conteggio e overdub, trascina e taglia i clip, applica dissolvenze, dividi, duplica e annulla/ripristina. I progetti restano sul dispositivo in IndexedDB e puoi importare le registrazioni rapide già esistenti.
+- **Effetti incorporati ed esportazione:** equalizzatore, compressore, delay, riverbero, distorsione, chorus e limiter per traccia; esporta il mix stereo o le singole tracce come WAV.
+- **Dispositivi audio e MIDI:** scegli ingresso e uscita audio, ingresso e uscita MIDI, modalità di latenza, monitoraggio e compensazione. Le scelte sono condivise da esercizi, registrazioni rapide e studio. Su Windows l’audio usa WASAPI e su macOS Core Audio.
+- **Limiti dichiarati:** la versione web, PWA ed Electron non ospita plug-in VST3 o Audio Unit e non usa ASIO: servirebbe un host audio nativo separato. Al suo posto lo studio offre la catena di effetti incorporati e l’esportazione/importazione delle tracce. I nomi dei dispositivi compaiono dopo aver concesso il permesso a microfono e altoparlanti; Safari/iOS non supporta la scelta dell’uscita audio.
+- Test automatici estesi a menu, salto delle lezioni, formato audio, progetto multitraccia, effetti e dispositivi; smoke test Chrome da 320 a 1920 px e build di produzione verificati.
+
 ## RitmoLab 1.12.0
 
 - **Un palco per suonare:** conteggio, battuta corrente, rigo, pad e stop nella stessa vista. Con un solo gesto basta un pad; nelle prove multigesto resta un comando separato per la sola pulsazione.

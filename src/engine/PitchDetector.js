@@ -13,6 +13,7 @@
  * card.
  */
 
+import { audioInputConstraints } from './AudioDevices.js';
 import { classifySpectrum, detectPitch, peakOf, rmsOf } from './PitchMath.js';
 
 const SOLFEGE_LABELS = {
@@ -94,9 +95,7 @@ export class PitchDetector {
       // Percussion needs raw transients: noise suppression and automatic gain
       // flatten the attack and make the sound family impossible to read.
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: mode === 'percussion'
-          ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-          : { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: audioInputConstraints({ processing: mode !== 'percussion' }),
       });
       if (request !== this.requestId) {
         stream.getTracks().forEach(track => track.stop());

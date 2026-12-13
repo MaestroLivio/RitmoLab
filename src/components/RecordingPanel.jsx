@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { recordingStore } from '../engine/RecordingStore';
+import { audioErrorMessage, requestMicrophone } from '../engine/AudioDevices';
 import { useModalFocus } from '../hooks/useModalFocus';
 
 export default function RecordingPanel({ isOpen, onClose }) {
@@ -38,7 +39,7 @@ export default function RecordingPanel({ isOpen, onClose }) {
     setError('');
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await requestMicrophone();
       if (request !== requestRef.current) {
         stream.getTracks().forEach(track => track.stop());
         return;
@@ -60,7 +61,7 @@ export default function RecordingPanel({ isOpen, onClose }) {
       setRecording(true);
     } catch (e) {
       stream?.getTracks().forEach(track => track.stop());
-      if (request === requestRef.current) setError('Microfono non disponibile: ' + e.message);
+      if (request === requestRef.current) setError(audioErrorMessage(e));
     } finally {
       if (request === requestRef.current) setRequesting(false);
     }
