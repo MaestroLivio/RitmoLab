@@ -66,7 +66,7 @@ const ART = {
   kick: <><path d="M9 24v15q20 18 40 0V24z" /><ellipse cx="29" cy="24" rx="20" ry="10" fill="#fff8df" /><path d="m12 32 9 12 8-11 8 11 9-12m-1-22 8-5" fill="none" /></>,
 };
 
-export function RhythmPads({ sounds, pressed, onPlay }) {
+export function RhythmPads({ sounds, pressed, onPlay, showPulseCue = false }) {
   return sounds.map(({ sound, label, icon }) => <button type="button" className="lesson-rhythm-pad"
     key={sound} data-sounding={pressed === sound}
     onPointerDown={event => { if (event.button === 0) onPlay(sound, event.timeStamp); }}
@@ -75,6 +75,7 @@ export function RhythmPads({ sounds, pressed, onPlay }) {
       stroke="#29224d" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">{ART[sound]}</svg>
       : <span className="lesson-pad-emoji" aria-hidden="true">{icon}</span>}
     <strong>{label}</strong>
+    {showPulseCue && <span className="text-xs">BATTI IL TEMPO!</span>}
     {RHYTHM_SHORTCUTS[sound] && <kbd aria-hidden="true">{RHYTHM_SHORTCUTS[sound]}</kbd>}
   </button>);
 }

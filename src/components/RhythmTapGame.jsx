@@ -1260,20 +1260,19 @@ export default function RhythmTapGame({
               </div>
             ) : (
                <div className="exercise-pads exercise-pads-rhythm">
-                 {visibleSounds.length > 1 && rhythmPads}
-                {/* Giant Spacebar Tap Button */}
-                <button
+                 <RhythmPads sounds={visibleSounds} pressed={activePressedPitch} onPlay={handlePitchTap}
+                   showPulseCue={visibleSounds.length === 1} />
+                 {/* Giant Spacebar Tap Button */}
+                 {visibleSounds.length > 1 && <button
                    onPointerDown={e => { if (e.button === 0) handleUniversalTap(e.timeStamp); }}
                    onClick={e => { if (e.detail === 0) handleUniversalTap(e.timeStamp); }}
-                  className={`exercise-tap btn-playful flex flex-col items-center justify-center font-bold cursor-pointer select-none ${
-                    visibleSounds.length > 1 ? 'bg-slate-100 text-slate-800' : 'bg-emerald-700 hover:bg-emerald-800 text-white'
-                  }`}
-                >
-                   <span>{visibleSounds.length > 1 ? 'Solo pulsazione' : `BATTI IL TEMPO! ${visibleSounds[0]?.icon || ''}`}</span>
+                  className="exercise-tap btn-playful flex flex-col items-center justify-center font-bold cursor-pointer select-none bg-slate-100 text-slate-800"
+                 >
+                   <span>Solo pulsazione</span>
                    <span className="exercise-key-hint text-[11px] font-semibold opacity-90">
                     Barra spaziatrice
                   </span>
-                </button>
+                 </button>}
               </div>
             )}
           </section>

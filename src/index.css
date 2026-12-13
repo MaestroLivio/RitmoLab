@@ -239,8 +239,10 @@
   margin-block-end: .25rem;
 }
 .exercise-running .exercise-header { display: none; }
-.studio-shell:has(.exercise-running) > :is(.studio-header, .studio-lesson-nav, .lesson-toolbar) { display: none; }
-.exercise-pads-rhythm .exercise-tap:only-child { grid-column: 1 / -1; min-height: 72px; }
+.studio-shell:has(.exercise-running) > :is(.studio-header, .studio-lesson-nav),
+.studio-shell:has(.exercise-running):not(:has(.exercise-class)) > .lesson-toolbar,
+.studio-shell:has(.exercise-class) > .lesson-toolbar > :not(.lesson-teacher, [role="status"]) { display: none; }
+.exercise-pads-rhythm .lesson-rhythm-pad:only-child { grid-column: 1 / -1; min-height: 72px; }
 @media (pointer: coarse) {
   .exercise-key-hint { display: none; }
 }
