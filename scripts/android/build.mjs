@@ -70,11 +70,22 @@ try {
   };
   const variant = debug ? 'debug' : 'release';
   const gradleTask = `assemble${variant[0].toUpperCase()}${variant.slice(1)}`;
-  execFileSync(path.join(androidRoot, 'gradlew'), ['-p', androidRoot, gradleTask], {
-    cwd: androidRoot,
-    stdio: 'inherit',
-    env: apkEnv,
-  });
+  const runGradle = () => execFileSync(path.join(androidRoot, 'gradlew'),
+    ['-p', androidRoot, gradleTask], {
+      cwd: androidRoot,
+      stdio: 'inherit',
+      env: apkEnv,
+    });
+  try {
+    runGradle();
+  } catch (error) {
+    // Maven mirrors occasionally rate-limit a fresh runner. The Gradle cache
+    // keeps the artifacts fetched by the first attempt, so one retry after a
+    // short pause is usually enough to finish the APK.
+    console.warn('Gradle non ha completato la build; nuovo tentativo tra 20 secondi…');
+    await new Promise(resolve => setTimeout(resolve, 20000));
+    runGradle();
+  }
 
   const builtApk = path.join(androidRoot, `app/build/outputs/apk/${variant}/app-${variant}.apk`);
   const outputApk = path.join(artifactDir,
