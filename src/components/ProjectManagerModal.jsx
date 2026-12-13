@@ -244,8 +244,7 @@ export default function ProjectManagerModal({
                 savedProjects.map((proj) => (
                   <div
                     key={proj.id}
-                    onClick={() => handleLoad(proj)}
-                    className="p-3 rounded-2xl border border-amber-200 hover:border-amber-400 bg-amber-50/40 hover:bg-amber-50 cursor-pointer transition-all flex items-center justify-between group shadow-xs"
+                    className="p-3 rounded-2xl border border-amber-200 bg-amber-50/40 flex flex-wrap items-center justify-between gap-2 shadow-xs"
                   >
                     <div className="space-y-0.5">
                       <div className="text-sm font-black text-slate-800 flex items-center gap-1.5">
@@ -266,6 +265,7 @@ export default function ProjectManagerModal({
                         onClick={(e) => handleExportProjectJSON(proj, e)}
                         className="p-2 rounded-xl text-slate-400 hover:text-sky-600 hover:bg-sky-50 transition-colors"
                         title="Esporta su file JSON"
+                        aria-label={`Esporta ${proj.title}`}
                       >
                         <Download className="w-4 h-4" />
                       </button>
@@ -274,13 +274,15 @@ export default function ProjectManagerModal({
                         onClick={(e) => handleDelete(proj.id, e)}
                         className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                         title="Elimina partitura"
+                        aria-label={`Elimina ${proj.title}`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
 
-                      <span className="btn-playful ml-1 px-3 py-1 bg-amber-400 text-amber-950 text-xs font-black rounded-xl">
+                      <button type="button" onClick={() => handleLoad(proj)} aria-label={`Carica ${proj.title}`}
+                        className="btn-playful ml-1 px-3 py-1 bg-amber-400 text-amber-950 text-xs font-black rounded-xl">
                         Carica
-                      </span>
+                      </button>
                     </div>
                   </div>
                 ))

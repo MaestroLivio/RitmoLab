@@ -40,6 +40,8 @@ export class RhythmEvaluator {
 
     this.msPer16th = msPer16th;
     this.msPerBeat = msPerBeat;
+    this.stepsPerBar = countInBeats * 4;
+    this.countInMs = countInMs;
 
     // Filter out rests, keep only playable notes
     this.expectedBeats = notes
@@ -61,6 +63,11 @@ export class RhythmEvaluator {
       }))
       .sort((a, b) => a.timeMs - b.timeMs);
 
+    this.rests = notes.filter(note => note.isRest).map(note => ({
+      step: note.step,
+      start: countInMs + note.step * msPer16th,
+      end: countInMs + (note.step + note.duration) * msPer16th,
+    }));
     this.userTaps = [];
     this.isRunning = false;
     this.requiresGesture = new Set(this.expectedBeats.filter(beat => !beat.pitch).map(beat => beat.sound)).size > 1;
@@ -92,7 +99,27 @@ export class RhythmEvaluator {
   isInputOpen(timeMs) {
     const first = this.expectedBeats[0];
     return this.isRunning && first != null
-      && timeMs - this.startTime >= first.timeMs - this.toleranceGoodMs;
+      && timeMs - this.startTime >= Math.min(this.countInMs, first.timeMs - this.toleranceGoodMs);
+  }
+
+  closestAttack(elapsedMs, accepts, matches) {
+    let closest = null;
+    let distance = this.toleranceGoodMs;
+    let attackTime = null;
+    for (const beat of this.expectedBeats) {
+      if (!accepts(beat)) continue;
+      const diff = Math.abs(elapsedMs - beat.timeMs);
+      if (diff < distance || (diff === distance && attackTime === null)) {
+        distance = diff;
+        attackTime = beat.timeMs;
+        closest = null;
+      }
+      if (beat.timeMs !== attackTime || beat.matched || beat.rating === 'missed') continue;
+      // Physical arrival order must not decide which of two simultaneous
+      // voices receives a correctly played note or gesture.
+      if (!closest || (!matches(closest) && matches(beat))) closest = beat;
+    }
+    return closest;
   }
 
   /**
@@ -105,36 +132,22 @@ export class RhythmEvaluator {
 
     const elapsedMs = tapTimeMs - this.startTime;
 
-    // Find the closest expected beat that hasn't been matched yet
-    let closestBeat = null;
-    let minDiff = Infinity;
-
-    for (const beat of this.expectedBeats) {
-      if (!beat.matched && beat.rating !== 'missed') {
-        const diff = elapsedMs - beat.timeMs; // positive if late, negative if early
-        if (Math.abs(diff) < Math.abs(minDiff)) {
-          minDiff = diff;
-          closestBeat = beat;
-        }
-      }
-    }
+    const matches = beat => beat.pitch
+      ? playedPitch != null && toMidi(beat.pitch, beat.accidental) === toMidi(playedPitch)
+      : !playedPitch || beat.sound === playedPitch;
+    const closestBeat = this.closestAttack(elapsedMs, () => true, matches);
+    const minDiff = closestBeat ? elapsedMs - closestBeat.timeMs : null;
 
     let rating = 'extra';
     let isPitchCorrect = true;
 
-    if (closestBeat && Math.abs(minDiff) <= this.toleranceGoodMs) {
+    if (closestBeat) {
       closestBeat.matched = true;
       closestBeat.userTapTime = elapsedMs;
       closestBeat.diffMs = minDiff;
       closestBeat.playedPitch = playedPitch;
 
-      // Check pitch match if pitch is expected and provided
-      if (closestBeat.pitch) {
-        isPitchCorrect = playedPitch != null &&
-          toMidi(closestBeat.pitch, closestBeat.accidental) === toMidi(playedPitch);
-      } else if (playedPitch) {
-        isPitchCorrect = closestBeat.sound === playedPitch;
-      }
+      isPitchCorrect = matches(closestBeat);
 
       if (!isPitchCorrect) {
         rating = 'wrong_pitch'; // Nota errata
@@ -158,7 +171,7 @@ export class RhythmEvaluator {
       matchedId: closestBeat?.id || null,
       expectedPitch: closestBeat?.pitch || closestBeat?.sound || null,
       playedPitch: playedPitch?.label ?? playedPitch ?? closestBeat?.sound ?? 'clap',
-      timingText: minDiff > 0 ? `+${Math.round(minDiff)}ms` : `${Math.round(minDiff)}ms`,
+      timingText: minDiff === null ? '' : `${minDiff > 0 ? '+' : ''}${Math.round(minDiff)}ms`,
     };
 
     this.userTaps.push(tapRecord);
@@ -331,23 +344,9 @@ export class RhythmEvaluator {
     if (!this.isInputOpen(hitTimeMs)) return null;
 
     const elapsedMs = hitTimeMs - this.startTime;
-    let closestBeat = null;
-    let closestDiff = Infinity;
-    let closestMatchesFamily = false;
-
-    for (const beat of this.expectedBeats) {
-      if (beat.matched || beat.rating === 'missed' || beat.pitch) continue;
-      const diff = elapsedMs - beat.timeMs;
-      if (Math.abs(diff) > this.toleranceGoodMs) continue;
-      const matchesFamily = family != null && familyForSound(beat.sound) === family;
-      // Prefer a beat of the same family, then the closest in time.
-      const score = Math.abs(diff) + (matchesFamily ? 0 : this.toleranceGoodMs * 2);
-      if (score < closestDiff) {
-        closestDiff = score;
-        closestBeat = beat;
-        closestMatchesFamily = matchesFamily;
-      }
-    }
+    const matches = beat => family != null && familyForSound(beat.sound) === family;
+    const closestBeat = this.closestAttack(elapsedMs, beat => !beat.pitch, matches);
+    const closestMatchesFamily = closestBeat && matches(closestBeat);
 
     let rating = 'extra';
     if (closestBeat) {
@@ -443,7 +442,13 @@ export class RhythmEvaluator {
     const goodCount = this.expectedBeats.filter(b => b.rating === 'good').length;
     const wrongPitchCount = this.expectedBeats.filter(b => b.rating === 'wrong_pitch').length;
     const missedCount = this.expectedBeats.filter(b => b.rating === 'missed').length;
-    const extraCount = this.userTaps.filter(t => t.rating === 'extra').length;
+    const extras = this.userTaps.filter(t => t.rating === 'extra');
+    const extraCount = extras.length;
+    const interruptedRests = this.rests.filter(rest => extras.some(tap => tap.timeMs >= rest.start && tap.timeMs < rest.end));
+    const firstIssueStep = Math.min(
+      ...this.expectedBeats.filter(beat => beat.rating === 'wrong_pitch' || beat.rating === 'missed').map(beat => beat.step),
+      ...extras.map(tap => Math.max(0, Math.floor((tap.timeMs - this.countInMs) / this.msPer16th))),
+    );
     const unverifiedGestures = this.requiresGesture && this.expectedBeats.some(
       beat => beat.matched && beat.playedPitch == null,
     );
@@ -451,9 +456,7 @@ export class RhythmEvaluator {
       beat => beat.matched && Math.abs(beat.diffMs) <= this.toleranceGoodMs,
     ).length;
 
-    // Score calculation with generous curves for primary school
-    let rawScore = (perfectCount * 100 + goodCount * 70) / total;
-    rawScore = Math.max(0, rawScore - (extraCount * 2));
+    const rawScore = (perfectCount * 100 + goodCount * 70) / (total + extraCount);
     const accuracy = Math.round(Math.min(100, rawScore));
 
     let stars = 1;
@@ -476,6 +479,12 @@ export class RhythmEvaluator {
     if (unverifiedGestures) {
       stars = 0;
       verdict = 'Hai provato la pulsazione. Per verificare i gesti, usa i pad indicati.';
+    } else if (interruptedRests.length && interruptedRests.length > this.rests.length / 4) {
+      stars = 0;
+      verdict = 'Hai trovato gli attacchi, ma alcune pause sono diventate colpi. Riprova lasciandole in silenzio.';
+    } else if (onTimeCount && extraCount > onTimeCount / 3) {
+      stars = 0;
+      verdict = 'Hai trovato degli attacchi a tempo. Ora suona soltanto sui segni richiesti.';
     }
 
     return {
@@ -489,6 +498,9 @@ export class RhythmEvaluator {
       extraCount,
       onTimeCount,
       unverifiedGestures,
+      restsTotal: this.rests.length,
+      restsObserved: this.rests.length - interruptedRests.length,
+      firstIssueBar: Number.isFinite(firstIssueStep) ? Math.floor(firstIssueStep / this.stepsPerBar) : null,
       verdict,
       beats: this.expectedBeats,
     };

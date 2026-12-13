@@ -17,6 +17,9 @@ export default function DictationGame({
   const [isCorrect, setIsCorrect] = useState(false);
   const [progress, setProgress] = useState(0);
   const [audioError, setAudioError] = useState(false);
+  const options = level.options || [];
+  const [offset, setOffset] = useState(() => Math.floor(Math.random() * options.length));
+  const orderedOptions = [...options.slice(offset), ...options.slice(0, offset)];
   useEffect(() => () => audioEngine.stopPlayback(), [level.id]);
 
   const handleListen = () => {
@@ -80,6 +83,7 @@ export default function DictationGame({
   };
 
   const handleRetry = () => {
+    setOffset(value => options.length ? (value + 1) % options.length : 0);
     setSelectedOptionId(null);
     setEvaluated(false);
     setIsCorrect(false);
@@ -150,7 +154,7 @@ export default function DictationGame({
 
         {/* Multiple Choice Options */}
         <div className="dictation-options w-full mb-4">
-          {level.options?.map((opt) => {
+          {orderedOptions.map((opt) => {
             const isSelected = selectedOptionId === opt.id;
             let borderStyle = 'border-amber-200 bg-white hover:border-purple-300';
 

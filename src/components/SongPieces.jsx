@@ -21,7 +21,7 @@ import { audioEngine } from '../engine/AudioEngine';
 import { getMeter } from '../engine/Transport';
 import { piecesProgress } from '../engine/PiecesProgress';
 import { badgesManager } from '../engine/Badges';
-import { FAMILIES } from '../data/completePieces';
+import { COMPLETE_PIECE, FAMILIES, LESSONS, buildLessonParts } from '../data/completePieces';
 import {
   SONG_ORDER,
   SONG_PIECES,
@@ -90,7 +90,7 @@ function SongCard({ piece, index, done, total, onOpen }) {
   );
 }
 
-export default function SongPieces() {
+export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
   const [songId, setSongId] = useState(null);
   const [lessonId, setLessonId] = useState(null);
   const [tab, setTab] = useState('piano');
@@ -139,6 +139,7 @@ export default function SongPieces() {
     return map;
   }, [version]);
   const activePart = parts.find(part => part.id === partId) || parts[0] || null;
+  const practicePart = useMemo(() => activePart && { ...activePart, bpm: tempo }, [activePart, tempo]);
   const activePartIndex = activePart ? parts.findIndex(part => part.id === activePart.id) : -1;
   const nextPart = activePartIndex >= 0 ? parts[activePartIndex + 1] || null : null;
   const lessonIndex = lesson ? piece.lessons.findIndex(item => item.id === lesson.id) : -1;
@@ -216,20 +217,16 @@ export default function SongPieces() {
     if (target) openLesson(target.id);
   };
 
-  const handlePartComplete = ({ stars, accuracy }) => {
+  const handlePartComplete = ({ stars, accuracy, perfect }) => {
     if (!lesson || !activePart) return;
     piecesProgress.recordPart(lesson.id, activePart.id, { stars, accuracy });
     try {
-      const songsWithProgress = SONG_ORDER.filter(id => {
-        const p = SONG_PIECES[id];
-        return p?.lessons?.some(l => piecesProgress.summarize(l.id, l.layers ? [] : []).done > 0);
-      }).length;
       badgesManager.evaluate({
         completedLevels: 0,
         maxStarsInLevel: stars,
-        perfect: accuracy >= 1,
+        perfect,
         pieceCompleted: true,
-        songsWithProgress,
+        songsWithProgress: piecesProgress.countStartedSongs(),
       });
     } catch (e) { console.warn('badge eval failed', e); }
     setVersion(value => value + 1);
@@ -244,21 +241,21 @@ export default function SongPieces() {
 
   // --- Biblioteca dei canti -------------------------------------------------
   if (!piece) {
+    const twinkleDone = LESSONS.filter(entry => piecesProgress.summarize(entry.id, buildLessonParts(entry)).complete).length;
     return (
       <section className="pieces-panel" aria-labelledby="songs-title">
         <header className="pieces-header">
           <div className="pieces-heading">
-            <p className="pieces-eyebrow"><ListMusic size={15} aria-hidden="true" /> Brani completi · gli altri canti</p>
-            <h1 id="songs-title">{SONG_ORDER.length} brani, nove lezioni per ognuno</h1>
+            <p className="pieces-eyebrow"><ListMusic size={15} aria-hidden="true" /> Brani completi</p>
+            <h1 id="songs-title">Biblioteca di classe</h1>
             <p className="pieces-summary">
               La partitura completa e il percorso di classe per ogni canto del repertorio.
-              Ogni brano ha ascolto, parole, ostinato, xilofono, armonia, strofe e concerto finale.
+              Scegli un canto per ascoltare, preparare le parti o suonare insieme.
             </p>
           </div>
           <dl className="pieces-facts">
-            <div><dt>Brani</dt><dd>{SONG_ORDER.length}</dd></div>
-            <div><dt>Lezioni</dt><dd>{SONG_ORDER.length * 9}</dd></div>
-            <div><dt>Parti</dt><dd>6</dd></div>
+            <div><dt>Brani</dt><dd>{SONG_ORDER.length + 1}</dd></div>
+            <div><dt>Lezioni</dt><dd>{SONG_ORDER.length * 9 + LESSONS.length}</dd></div>
           </dl>
         </header>
         <div className="pieces-path">
@@ -268,12 +265,23 @@ export default function SongPieces() {
               <span>Partitura, ascolto, piano della lezione e parti eseguibili. Le stelle restano salvate sul dispositivo.</span>
             </p>
             <progress
-              value={[...songSummaries.values()].filter(item => item.done === item.total).length}
-              max={SONG_ORDER.length}
+              value={[...songSummaries.values()].filter(item => item.done === item.total).length + Number(twinkleDone === LESSONS.length)}
+              max={SONG_ORDER.length + 1}
               aria-label="Brani completati"
             />
           </div>
+          <div className="pieces-hub-tabs" aria-label="Prove di preparazione">
+            <button type="button" onClick={() => onPracticeMeter('3/4')}>Tre passi · 3/4</button>
+            <button type="button" onClick={() => onPracticeMeter('6/8')}>Due passi grandi · 6/8</button>
+          </div>
           <ul className="pieces-path-grid">
+            <li>
+              <button type="button" className="pieces-path-card" onClick={onOpenTwinkle}>
+                <strong className="pieces-path-title">{COMPLETE_PIECE.title}</strong>
+                <span className="pieces-path-meta">{twinkleDone}/{LESSONS.length} lezioni · 4/4</span>
+                <span className="pieces-path-enter">Apri il percorso di classe <ArrowRight size={14} aria-hidden="true" /></span>
+              </button>
+            </li>
             {SONG_ORDER.map(id => {
               const item = SONG_PIECES[id];
               const s = songSummaries.get(id);
@@ -501,7 +509,7 @@ export default function SongPieces() {
               {activePart && (
                 <RhythmTapGame
                   key={activePart.id}
-                  level={activePart}
+                  level={practicePart}
                   onComplete={handlePartComplete}
                   onBackToEditor={() => setLessonTab('piano')}
                   backLabel="Torna al piano della lezione"

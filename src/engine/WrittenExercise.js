@@ -15,12 +15,27 @@ export function checkWrittenExercise(level, notes) {
     return 'Una figura supera la durata dell’esercizio.';
   }
   if (level.type === 'compose') {
-    if (level.staffType === 'dual' && ![false, true].every(second =>
-      notes.some(note => !note.isRest && Boolean(note.rowId?.startsWith('v2:')) === second))) {
-      return 'Aggiungi almeno un suono in ciascuna voce.';
+    const voices = level.staffType === 'dual'
+      ? [notes.filter(note => !note.rowId?.startsWith('v2:')), notes.filter(note => note.rowId?.startsWith('v2:'))]
+      : [notes];
+    for (const [index, voice] of voices.entries()) {
+      if (!voice.some(note => !note.isRest)) return 'Aggiungi almeno un suono in ciascuna voce.';
+      let end = 0;
+      for (const note of [...voice].sort((a, b) => a.step - b.step)) {
+        if (note.step > end) break;
+        end = Math.max(end, note.step + note.duration);
+      }
+      if (end < level.totalSteps) {
+        const label = voices.length > 1 ? ` della voce ${index + 1}` : '';
+        return `Completa la battuta ${Math.floor(end / barSteps) + 1}${label} con suoni o pause.`;
+      }
     }
-    if (level.id === 'M40' && !notes.some(note => note.step + note.duration > 7 * barSteps)) {
-      return 'Completa il progetto fino alla battuta 8. Puoi indicare il silenzio con una pausa.';
+    if (level.id === 'R47') {
+      const signature = (start) => notesAndRestsInBar(notes, start, barSteps);
+      if (signature(0) === signature(barSteps)) return 'La risposta ripete la domanda. Cambia almeno un suono, una durata o una pausa.';
+    }
+    if (level.id === 'R48' && new Set(notes.filter(note => !note.isRest).map(note => note.sound)).size < 2) {
+      return 'Scegli almeno due timbri e ascolta come si rispondono.';
     }
     return null;
   }
@@ -36,4 +51,14 @@ export function checkWrittenExercise(level, notes) {
     if (measures[0] !== measures[1]) return firstDifference(step);
   }
   return null;
+}
+
+function notesAndRestsInBar(notes, start, barSteps) {
+  const end = start + barSteps;
+  return notes.filter(note => note.step < end && note.step + note.duration > start)
+    .map(note => [
+      Math.max(start, note.step) - start,
+      Math.min(end, note.step + note.duration) - Math.max(start, note.step),
+      note.isRest ? 'silenzio' : note.sound || 'clap',
+    ].join(':')).sort().join('|');
 }

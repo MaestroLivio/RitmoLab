@@ -41,6 +41,16 @@ export class PiecesProgress {
     return this.getLesson(lessonId).parts[partId] || null;
   }
 
+  countStartedSongs() {
+    const songs = new Set();
+    for (const [lessonId, lesson] of Object.entries(this.progress.lessons)) {
+      if (!Object.values(lesson?.parts || {}).some(part => part?.stars > 0)) continue;
+      if (/^BC\d+$/.test(lessonId)) songs.add('twinkle');
+      else if (/-L\d+$/.test(lessonId)) songs.add(lessonId.replace(/-L\d+$/, ''));
+    }
+    return songs.size;
+  }
+
   recordPart(lessonId, partId, { stars = 0, accuracy = 0 } = {}) {
     const lesson = this.progress.lessons[lessonId] || { parts: {} };
     const previous = lesson.parts[partId] || { stars: 0, accuracy: 0 };

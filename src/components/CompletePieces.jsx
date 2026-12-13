@@ -132,6 +132,7 @@ export default function CompletePieces() {
   }, [progressVersion]);
   const completedLessons = LESSONS.filter(item => pathSummaries.get(item.id)?.complete).length;
   const activePart = parts.find(part => part.id === partId) || parts[0] || null;
+  const practicePart = useMemo(() => activePart && { ...activePart, bpm: tempo }, [activePart, tempo]);
 
   useEffect(() => () => {
     if (owner.current) audioEngine.stopPlayback();
@@ -201,16 +202,16 @@ export default function CompletePieces() {
     if (target) enterLesson(target.id);
   };
 
-  const handlePartComplete = ({ stars, accuracy }) => {
+  const handlePartComplete = ({ stars, accuracy, perfect }) => {
     if (!lesson || !activePart) return;
     piecesProgress.recordPart(lesson.id, activePart.id, { stars, accuracy });
     try {
       badgesManager.evaluate({
         completedLevels: 0,
         maxStarsInLevel: stars,
-        perfect: accuracy >= 1,
+        perfect,
         pieceCompleted: true,
-        songsWithProgress: 1,
+        songsWithProgress: piecesProgress.countStartedSongs(),
       });
     } catch (e) { console.warn('badge eval failed', e); }
     setProgressVersion(version => version + 1);
@@ -452,7 +453,7 @@ export default function CompletePieces() {
               {activePart && (
                 <RhythmTapGame
                   key={activePart.id}
-                  level={activePart}
+                  level={practicePart}
                   onComplete={handlePartComplete}
                   onBackToEditor={() => setLessonTab('piano')}
                   backLabel="Torna al piano della lezione"

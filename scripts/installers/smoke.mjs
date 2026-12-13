@@ -188,7 +188,7 @@ try {
     await js(`document.querySelectorAll('.studio-dialog details').forEach(section => section.open = true)`);
     assert.deepEqual(await noHorizontalOverflow(), []);
     await js(`document.querySelector('[aria-label="Chiudi impostazioni"]').click()`);
-    await js(`press('Verifica')`);
+    await js(`press('Analizza battuta')`);
     await waitFor(() => js(`!!document.querySelector('.score-inspector[open]')`), 'verifica in una finestra separata');
     assert.deepEqual(await noHorizontalOverflow(), []);
     await js(`document.querySelector('.score-inspector form button').click()`);
@@ -381,7 +381,7 @@ try {
   await waitFor(() => js(`!!findButton('M1')`), 'primo livello melodico');
   await js(`press('M1')`);
   await waitFor(() => js(`document.querySelector('.studio-level-picker')?.innerText.includes('M1')`), 'livello melodico attivo');
-  await js(`press('Esegui il Ritmo')`);
+  await js(`press('Esegui la Melodia')`);
   await waitFor(() => js(`!!findButton('Suona a tempo') && !!findButton('Modalità Canto')`), 'preparazione melodica');
   await js(`document.querySelector('.lesson-practice > summary').click()`);
   await js(`document.querySelector('.lesson-practice:has(.repertoire-card) > summary').click()`);

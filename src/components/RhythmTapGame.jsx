@@ -31,6 +31,7 @@ import RepertoireCard from './RepertoireCard';
 import PercussionMicPanel from './PercussionMicPanel';
 import { ExerciseChords, ExerciseLyrics, HIT_LINE_X } from './ExerciseScoreCues';
 import { InstrumentChoice, MelodyInstrument, RhythmPads } from './LessonInstruments';
+import ExerciseDiagnostics from './ExerciseDiagnostics';
 
 // Keyboard mappings for Melodic Tap
 const KEYBOARD_PITCH_MAP = {
@@ -170,6 +171,7 @@ export default function RhythmTapGame({
   const regionEnd = Math.min((practiceEndBar + 1) * meter.barSteps, level?.totalSteps || 16);
   const effectiveTotalSteps = Math.max(1, regionEnd - regionStart);
   const effectiveBpm = Math.round(bpm * practiceTempo);
+  const tempoLabel = meter.pulseSteps === 6 ? `♩. ${Math.round(effectiveBpm * 2 / 3)}` : `${effectiveBpm} BPM`;
   const sliceNotes = (notes) => abActive
     ? (notes || []).filter(note => note.step >= regionStart && note.step < regionEnd)
       .map(note => ({ ...note, step: note.step - regionStart, duration: Math.min(note.duration, regionEnd - note.step) }))
@@ -194,6 +196,14 @@ export default function RhythmTapGame({
   const visibleSounds = ALL_RHYTHMIC_ROWS.filter(row =>
     level.targetNotes?.some(note => !note.isRest && (note.sound || 'clap') === row.sound));
   const scoreStep = currentTimeMs / (msPerBeat / 4);
+  const liveStage = useRef(null);
+  const diagnostics = new URLSearchParams(location.search).get('diagnostica') === '1';
+  const running = gameState === 'counting' || gameState === 'playing';
+  useEffect(() => {
+    if (!running) return;
+    liveStage.current?.focus({ preventScroll: true });
+    liveStage.current?.scrollIntoView({ block: 'nearest' });
+  }, [running]);
   const micScaleMax = Math.max(0.06, micThreshold * 2.5);
   const micLevelPercent = Math.min(100, (micLevel / micScaleMax) * 100);
   const micThresholdPercent = Math.min(100, (micThreshold / micScaleMax) * 100);
@@ -287,8 +297,9 @@ export default function RhythmTapGame({
     if (isMelodic || !timelineRef.current || !evaluatorRef.current?.isInputOpen(now)) return;
     if (inputModeRef.current === 'percussion') return;
     if (!classMode) evaluatorRef.current.registerTap(now, null);
-    audioEngine.playSoundByName(level.rhythmMode === 'orff' ? 'claves' : 'clap', null, 0.3);
-  }, [isMelodic, classMode, level.rhythmMode]);
+    audioEngine.playSoundByName(visibleSounds.length === 1 ? visibleSounds[0].sound
+      : level.rhythmMode === 'orff' ? 'claves' : 'clap', null, 0.3);
+  }, [isMelodic, classMode, level.rhythmMode, visibleSounds]);
 
   // Keyboard listener for Spacebar, letters (A, S, D, F, G, H, J, K), and digits (1-8)
   useEffect(() => {
@@ -453,6 +464,15 @@ export default function RhythmTapGame({
     audioEngine.playReferencePitch(note?.pitch || 'DO', 2.5, null, note?.accidental || 0);
   };
 
+  const interrupt = (message = '') => {
+    sessionRef.current++;
+    timelineRef.current = null;
+    audioEngine.stopPlayback();
+    stopMicrophone();
+    setSessionError(message);
+    setGameState('ready');
+  };
+
   // Start Count-in and Game Session
   const startSession = async () => {
     if (!evaluatorRef.current || listeningToSong || gameState === 'counting' || gameState === 'playing') return;
@@ -504,7 +524,14 @@ export default function RhythmTapGame({
         setCountInBeat(count);
         if (elapsedMs >= 0) setGameState('playing');
         const now = hitTime();
-        if (!classMode && singing && micActiveRef.current) beats.registerSingingDetection(now, pitchDetector.latestPitch);
+        const micAge = needsMicrophone ? performance.now() - pitchDetector.getLevel().at : 0;
+        if (needsMicrophone && elapsedMs >= 0 && (!pitchDetector.isListening || micAge > 1000)) {
+          interrupt('Il segnale del microfono si è interrotto. Riprova o scegli i pad o i tasti.');
+          return;
+        }
+        if (!classMode && singing && micActiveRef.current && micAge < 200) {
+          beats.registerSingingDetection(now, pitchDetector.latestPitch);
+        }
         if (!classMode && elapsedMs >= 0) beats.updateCurrentTime(now);
       }, () => { if (timelineRef.current) finishSession(); }, error => console.error(error));
       if (session !== sessionRef.current) return;
@@ -599,7 +626,7 @@ export default function RhythmTapGame({
     </div>;
 
   return (
-    <div className={`studio-panel exercise-panel flex flex-col select-none${gameState === 'counting' || gameState === 'playing' ? ' exercise-running' : ''}`}>
+    <div className={`studio-panel exercise-panel flex flex-col select-none${running ? ' exercise-running' : ''}`}>
       {/* Header */}
       <div className="exercise-header">
         <div>
@@ -624,7 +651,7 @@ export default function RhythmTapGame({
         <div className="exercise-header-actions flex flex-wrap items-center gap-2">
           <div className="text-right">
             <span className="text-xs font-bold text-slate-500">Velocità</span>
-            <div className="text-base font-black text-amber-900">{effectiveBpm} BPM</div>
+            <div className="text-base font-black text-amber-900">{tempoLabel}</div>
           </div>
           {onBackToEditor && (
             <button
@@ -834,7 +861,7 @@ export default function RhythmTapGame({
                 </label>
               </div>
               <label className="lesson-slow-example">
-                <span>Velocità: {Math.round(practiceTempo * 100)}% · {effectiveBpm} BPM</span>
+                <span>Velocità: {Math.round(practiceTempo * 100)}% · {tempoLabel}</span>
                 <input type="range" min="0.5" max="1" step="0.05" value={practiceTempo}
                   disabled={isPlayingTarget} onChange={event => setPracticeTempo(Number(event.target.value))} />
               </label>
@@ -854,8 +881,17 @@ export default function RhythmTapGame({
           </div>
         )}
 
-        {(gameState === 'playing' || gameState === 'counting') && (
-          <div className={`exercise-live w-full max-w-4xl relative${classMode ? ' exercise-class' : ''}`}>
+        {running && (
+          <section ref={liveStage} tabIndex={-1} aria-label={`Esecuzione: ${level.title}`}
+            onKeyDown={event => { if (event.key === 'Escape') interrupt(); }}
+            className={`exercise-live w-full max-w-4xl relative${classMode ? ' exercise-class' : ''}`}>
+            <div className="exercise-stage-heading">
+              <span>{level.id} · Battuta {practiceStartBar + 1 + Math.min(
+                Math.ceil(effectiveTotalSteps / meter.barSteps) - 1,
+                Math.max(0, Math.floor(scoreStep / meter.barSteps)),
+              )}</span>
+              <button type="button" className="editor-icon" onClick={() => interrupt()}>Interrompi e torna</button>
+            </div>
             <div className={`exercise-signal${level.song && dynamic ? ' has-dynamic' : ''}`}>
             {/* Countdown badge during count-in: the whole game stage is already
                 visible so pupils can spot the hit zone and the input buttons
@@ -1190,13 +1226,6 @@ export default function RhythmTapGame({
             <div className="exercise-transport">
             <progress className="lesson-progress" aria-label="Avanzamento esercizio" max={effectiveTotalSteps}
                value={Math.min(effectiveTotalSteps, Math.max(0, scoreStep))} />
-            <button className="text-xs font-bold text-indigo-800" onClick={() => {
-              sessionRef.current++;
-              timelineRef.current = null;
-              audioEngine.stopPlayback();
-              stopMicrophone();
-              setGameState('ready');
-            }}>Interrompi e torna</button>
             </div>
 
             {isMelodic ? (
@@ -1231,21 +1260,23 @@ export default function RhythmTapGame({
               </div>
             ) : (
                <div className="exercise-pads exercise-pads-rhythm">
-                {rhythmPads}
+                 {visibleSounds.length > 1 && rhythmPads}
                 {/* Giant Spacebar Tap Button */}
                 <button
                    onPointerDown={e => { if (e.button === 0) handleUniversalTap(e.timeStamp); }}
                    onClick={e => { if (e.detail === 0) handleUniversalTap(e.timeStamp); }}
-                  className="exercise-tap btn-playful bg-emerald-700 hover:bg-emerald-800 text-white flex flex-col items-center justify-center font-bold cursor-pointer select-none"
+                  className={`exercise-tap btn-playful flex flex-col items-center justify-center font-bold cursor-pointer select-none ${
+                    visibleSounds.length > 1 ? 'bg-slate-100 text-slate-800' : 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                  }`}
                 >
-                  <span>BATTI IL TEMPO!</span>
-                  <span className="text-[11px] font-semibold opacity-90">
+                   <span>{visibleSounds.length > 1 ? 'Solo pulsazione' : `BATTI IL TEMPO! ${visibleSounds[0]?.icon || ''}`}</span>
+                   <span className="exercise-key-hint text-[11px] font-semibold opacity-90">
                     Barra spaziatrice
                   </span>
                 </button>
               </div>
             )}
-          </div>
+          </section>
         )}
 
         {gameState === 'finished' && result && (classMode ? (
@@ -1299,6 +1330,15 @@ export default function RhythmTapGame({
               : result.missedCount || result.extraCount
                 ? 'Riascolta l’esempio lento: conta la pulsazione anche durante le pause.'
                 : 'Ora prova senza accompagnamento, oppure concentrati sui cambi di dinamica.'}</p>
+            {result.restsTotal > 0 && <p>Pause rispettate: {result.restsObserved}/{result.restsTotal}</p>}
+            {Number.isInteger(result.firstIssueBar) && result.firstIssueBar < practiceEndBar - practiceStartBar + 1 && (
+              <button type="button" className="editor-icon" onClick={() => {
+                const bar = practiceStartBar + result.firstIssueBar;
+                setPracticeStartBar(Math.max(0, bar - 1));
+                setPracticeEndBar(bar);
+                setGameState('ready');
+              }}>Prepara la battuta {practiceStartBar + result.firstIssueBar + 1}</button>
+            )}
             {isPercussionMic && (
               <p className="lesson-microphone-note">
                 Prova con il microfono: il punteggio verifica la famiglia del gesto
@@ -1330,6 +1370,7 @@ export default function RhythmTapGame({
           </div>
         ))}
       </div>
+      {diagnostics && <ExerciseDiagnostics stageRef={liveStage} running={running} />}
     </div>
   );
 }

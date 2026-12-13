@@ -2,6 +2,15 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.12.0
+
+- **Un palco per suonare:** conteggio, battuta corrente, rigo, pad e stop nella stessa vista. Con un solo gesto basta un pad; nelle prove multigesto resta un comando separato per la sola pulsazione.
+- **Risultati più utili:** i colpi in più e le pause interrotte contano; mani e piedi simultanei ricevono lo stesso giudizio indipendentemente dall’ordine. Il risultato indica la prima battuta da riprendere. Un disegno incompleto resta una bozza.
+- **Biblioteca di classe:** i 12 canti hanno un ingresso comune e due brevi prove per distinguere 3/4 e 6/8. Il tempo scelto per l’ascolto vale anche per la parte da suonare.
+- **Arrangiamenti:** nelle parti delle parole i colpi seguono le nuove sillabe; *Rain, Rain, Go Away* ha una seconda voce di sostegno più semplice. Le istruzioni Orff descrivono i gesti del metro in uso.
+- Nei dettati le risposte cambiano ordine; nel laboratorio l’analisi della battuta si distingue dal confronto col modello. Progetti salvati apribili da tastiera e conferma prima di eliminare una registrazione audio.
+- **Diagnostica locale:** con `?diagnostica=1` la scheda dell’esercizio raccoglie tempi audio e posizione del rigo senza registrare la voce. Se il segnale del microfono si interrompe durante la prova, puoi riprovare senza ricevere un voto.
+
 ## RitmoLab 1.11.2
 
 - **Rigo sempre in movimento su iPad**: se il sistema audio riporta un riferimento di uscita fermo, l’app torna a usare l’orologio dell’`AudioContext`. Prima la musica continuava ma rigo, conteggio e fine esercizio restavano immobili.

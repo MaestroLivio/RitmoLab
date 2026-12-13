@@ -393,7 +393,7 @@ export default function App() {
 
           {/* Level Sub-Mode Tabs (Editor vs Rhythm Tap vs Dictation) */}
           <nav className="studio-activities" aria-label="Attività del livello">
-            <button
+            {currentLevel.type !== 'dictation' && <button
               onClick={() => setSubMode('editor')}
               aria-pressed={subMode === 'editor'}
               className={`px-3 py-1 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
@@ -404,7 +404,7 @@ export default function App() {
             >
               <Layers className="w-3.5 h-3.5" />
               <span>Partitura</span>
-            </button>
+            </button>}
 
             {currentLevel.type === 'tap' && <button
               onClick={() => setSubMode('tap')}
@@ -416,7 +416,7 @@ export default function App() {
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
-              <span className="nav-long">Esegui il Ritmo</span><span className="nav-short">Esegui</span>
+              <span className="nav-long">{currentLevel.section === 'melody' ? 'Esegui la Melodia' : 'Esegui il Ritmo'}</span><span className="nav-short">Esegui</span>
             </button>}
 
             {currentLevel.type === 'dictation' && (

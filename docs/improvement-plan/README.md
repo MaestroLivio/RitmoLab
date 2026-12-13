@@ -1,5 +1,9 @@
 # Piano di miglioramento RitmoLab
 
+**[Diagnostica e piano operativo 1.11.2 · 13 dicembre 2026](1.11.2/README.md)** — prove ripetibili, interfacce, 88 missioni, 12 arrangiamenti, priorità e collaudo in classe. Di seguito il piano storico.
+
+**[Stato di attuazione nella 1.12.0](1.12.0.md)** — interventi consegnati, verifiche e lavoro ancora aperto.
+
 **Stato:** Fase 3 — interventi selezionati in preparazione/pubblicazione come RitmoLab 1.6.0.  
 **Baseline verificata localmente:** commit `afb11fb`, `package.json` 1.5.0.  
 **Data:** 2026-12-01.

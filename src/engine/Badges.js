@@ -79,7 +79,7 @@ export class BadgesManager {
     maybe('three-stars', maxStarsInLevel >= 3);
     maybe('perfect-run', perfect);
     maybe('first-song', pieceCompleted);
-    maybe('all-songs', songsWithProgress >= 11);
+    maybe('all-songs', songsWithProgress >= 12);
     this.touchStudy();
     return newly;
   }

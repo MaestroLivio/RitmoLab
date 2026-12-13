@@ -87,9 +87,18 @@ export default function RecordingPanel({ isOpen, onClose }) {
     setPlayingId(rec.id);
   };
 
-  const remove = async (id) => {
-    await recordingStore.remove(id);
-    await refresh();
+  const remove = async (recording) => {
+    if (!window.confirm(`Eliminare la registrazione «${recording.label}»?`)) return;
+    try {
+      if (playingId === recording.id) {
+        audioRef.current?.pause();
+        setPlayingId(null);
+      }
+      await recordingStore.remove(recording.id);
+      await refresh();
+    } catch (error) {
+      setError(`Non è stato possibile eliminare la registrazione: ${error.message}`);
+    }
   };
 
   if (!isOpen) return null;
@@ -121,10 +130,12 @@ export default function RecordingPanel({ isOpen, onClose }) {
           {recordings.map(r => (
             <li key={r.id} className="flex items-center gap-2 border rounded-lg p-2">
               <span className="flex-1 text-sm truncate">{r.label}</span>
-              <button onClick={() => play(r)} className="text-xs px-2 py-1 bg-emerald-500 text-white rounded">
+              <button onClick={() => play(r)} aria-label={`${playingId === r.id ? 'Pausa' : 'Ascolta'}: ${r.label}`}
+                className="text-xs px-2 py-1 bg-emerald-500 text-white rounded">
                 {playingId === r.id ? 'Pausa' : 'Ascolta'}
               </button>
-              <button onClick={() => remove(r.id)} className="text-xs px-2 py-1 bg-slate-200 rounded">Elimina</button>
+              <button onClick={() => remove(r)} aria-label={`Elimina: ${r.label}`}
+                className="text-xs px-2 py-1 bg-slate-200 rounded">Elimina</button>
             </li>
           ))}
         </ul>

@@ -92,6 +92,7 @@ export default function KaraokePerformance({ songId, onSongChange }) {
           <p className="karaoke-eyebrow">Performance · Brano intero</p>
           <h1 id="karaoke-title">Karaoke e body percussion</h1>
           <p>Canta seguendo il testo e fai i gesti a tempo. Il testo e le percussioni scorrono con la musica.</p>
+          {karaokeWords.some(word => word.isLine) && <small>Nelle strofe con parole diverse, il testo si illumina una riga alla volta.</small>}
         </div>
         <label>Brano
           <select value={songId} disabled={playing} onChange={event => onSongChange(event.target.value)}>

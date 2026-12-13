@@ -1,40 +1,38 @@
 import { useState } from 'react';
-import { ListMusic } from 'lucide-react';
 import CompletePieces from './CompletePieces';
 import SongPieces from './SongPieces';
+import RhythmTapGame from './RhythmTapGame';
+import { getMeter } from '../engine/Transport';
 
-// La sezione "Brani completi" riunisce il percorso di Twinkle e gli altri canti
-// con partitura e nove lezioni.
+function meterPractice(id, timeSignature, bpm, description) {
+  const { barSteps, pulseSteps } = getMeter(timeSignature);
+  const totalSteps = barSteps * 4;
+  return {
+    id, title: `Preparazione · ${timeSignature}`, description,
+    section: 'rhythm', timeSignature, bpm, totalSteps,
+    targetNotes: Array.from({ length: totalSteps / pulseSteps }, (_, index) => ({
+      id: `${id}-${index}`, step: index * pulseSteps, duration: pulseSteps, sound: 'clap',
+    })),
+  };
+}
+
+const meterPractices = {
+  '3/4': meterPractice('Metro 3/4', '3/4', 84, 'Batti tre volte per battuta. Il primo colpo è l’uno: UNO, due, tre.'),
+  '6/8': meterPractice('Metro 6/8', '6/8', 72, 'Batti solo sui due passi grandi: UNO-due-tre, DUE-due-tre.'),
+};
+
 export default function PiecesHub() {
-  const [view, setView] = useState('twinkle');
+  const [view, setView] = useState('library');
+  const back = () => setView('library');
   return (
     <div className="pieces-hub">
-      <div className="pieces-hub-bar">
-        <span className="pieces-hub-title">
-          <ListMusic size={15} aria-hidden="true" /> Brani completi · biblioteca di classe
-        </span>
-        <div className="pieces-hub-tabs" role="tablist" aria-label="Scegli il brano">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'twinkle'}
-            className={view === 'twinkle' ? 'is-active' : ''}
-            onClick={() => setView('twinkle')}
-          >
-            Twinkle twinkle
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'others'}
-            className={view === 'others' ? 'is-active' : ''}
-            onClick={() => setView('others')}
-          >
-            Gli altri 11 canti · 9 lezioni
-          </button>
-        </div>
-      </div>
-      {view === 'twinkle' ? <CompletePieces /> : <SongPieces />}
+      {view === 'twinkle' && <>
+        <button type="button" className="pieces-back" onClick={back}>Torna alla biblioteca</button>
+        <CompletePieces />
+      </>}
+      {meterPractices[view] && <RhythmTapGame key={view} level={meterPractices[view]}
+        onBackToEditor={back} backLabel="Torna alla biblioteca" />}
+      {view === 'library' && <SongPieces onOpenTwinkle={() => setView('twinkle')} onPracticeMeter={setView} />}
     </div>
   );
 }

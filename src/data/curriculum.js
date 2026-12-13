@@ -92,7 +92,7 @@ function generateRhythmicCurriculum() {
       bars: 2,
       notes: [{ step: 0, duration: 4, sound: 'clap' }, { step: 4, duration: 4, sound: 'clap' }, { step: 8, duration: 4, sound: 'clap' }, { step: 12, duration: 4, sound: 'clap' }, { step: 16, duration: 16, sound: 'clap' }],
       explanation: {
-        goal: "Sviluppare la memoria ritmica su 2 battute intere ($8$ tempi totali).",
+        goal: "Batti quattro volte, poi una volta sola. Ricorda e ripeti le due battute.",
         howToCount: "Battuta 1: 'Ta - Ta - Ta - Ta' (4 quarti). Battuta 2: 'Ta-a-a-a' (un colpo solo che risuona per 4 tempi).",
         hint: "Non fermarti tra la prima e la seconda battuta: la musica scorre senza interruzioni."
       }
@@ -706,9 +706,9 @@ function generateRhythmicCurriculum() {
     areaNumber: 8,
     areaTitle: "Area 8: Composizione e Matematica Musicale (Verifica del 4/4)",
     title: "La Magia del Quattro Quarti",
-    description: "Componi una battuta libera! La somma matematica delle figure deve fare esattamente 4/4 ($16$ sedicesimi).",
+     description: "Componi una battuta: riempi tutti e quattro i tempi con suoni o pause.",
     explanation: {
-      goal: "Sperimentare la composizione libera verificando la regola aurea del tempo: $4/4 = 16/16$.",
+      goal: "Riempi quattro tempi con suoni e pause. Poi ascolta la tua battuta.",
       howToCount: "Ogni figura ha un valore: Intero = 4/4, Metà = 2/4, Quarto = 1/4, Ottavo = 1/8. La somma deve dare 4/4.",
       hint: "Guarda il diagramma a torta a 4 fette: si illuminerà completamente di verde quando la battuta è perfetta!"
     },
@@ -730,7 +730,7 @@ function generateRhythmicCurriculum() {
     areaNumber: 8,
     areaTitle: "Area 8: Composizione e Matematica Musicale (Verifica del 4/4)",
     title: "Composizione a Due Battute",
-    description: "Crea una sequenza di 2 battute ($8$ tempi totali) usando Body Percussion a piacere.",
+     description: "Inventa due battute con il corpo: una domanda e una risposta.",
     explanation: {
       goal: "Comporre una frase musicale completa su 2 battute con domanda e risposta ritmica.",
       howToCount: "Battuta 1 = 4 tempi, Battuta 2 = 4 tempi. Totale = 8 quarti.",
@@ -785,7 +785,7 @@ function generateMelodicCurriculum() {
       desc: "La terza minore discendente (Sol -> Mi): il richiamo naturale universale dell'infanzia.",
       notes: [{ step: 0, duration: 4, pitch: 'SOL' }, { step: 4, duration: 4, pitch: 'MI' }, { step: 8, duration: 4, pitch: 'SOL' }, { step: 12, duration: 4, pitch: 'MI' }],
       explanation: {
-        goal: "Esplorare l'intervallo di terza minore Sol - Mi sul Bigramma a 2 linee. È l'intervallo con cui i bambini di tutte le culture intonano i primi canti.",
+        goal: "Ascolta Sol–Mi. Mostra con la mano dove scende la voce, poi canta.",
         howToCount: "Canta con le sillabe Kodály: 'Sol' (linea alta), 'Mi' (linea bassa), 'Sol', 'Mi'.",
         hint: "Usa i segni delle mani (Chironomia): Sol = palmo verso di te; Mi = palmo orizzontale verso il basso."
       }

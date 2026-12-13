@@ -104,6 +104,7 @@ export function levelArrangement(level, mode) {
   if (level.section !== 'rhythm') return level;
   const orff = mode === 'orff';
   return { ...level, rhythmMode: mode,
+    description: orff && level.id === 'R1' ? 'Suona i legnetti sull’uno. Continua a contare fino a quattro.' : level.description,
     targetNotes: arrangementNotes(level.targetNotes, mode),
     targetNotesTrack2: level.targetNotesTrack2 && arrangementNotes(level.targetNotesTrack2, mode),
     explanation: orff ? { ...level.explanation,

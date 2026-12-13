@@ -43,9 +43,9 @@ const PART_META = {
   },
   corpoParole: {
     section: 'rhythm', title: 'Body percussion · le parole',
-    description: 'Clap sul ritmo delle parole e piedi sul primo tempo.',
+    description: 'Mani sulle nuove sillabe e piedi sul primo tempo. Potete dividervi in due gruppi.',
     goal: 'Battere il ritmo del testo con i piedi che tengono la pulsazione.',
-    count: 'Il clap segue le sillabe, i piedi battono solo l’uno.',
+    count: 'Batti le mani quando inizia una sillaba. Non ribattere se la stessa vocale continua.',
     hint: 'Il clap resta leggero: la voce comanda.',
   },
   corpoOstinato: {
@@ -57,7 +57,7 @@ const PART_META = {
   },
   voce2: {
     section: 'melody', title: 'Voce 2 · armonia',
-    description: 'La seconda voce si muove sopra o sotto la melodia.',
+    description: 'La voce B si muove sopra o sotto la melodia.',
     goal: 'Cantare la seconda parte a tempo senza coprire la melodia.',
     count: 'Ascolta la tua parte da sola, poi uniscila alla melodia.',
     hint: 'Mantieni il tuo suono anche quando l’altra voce è più vicina.',
@@ -87,7 +87,7 @@ function melodyTrack(song) {
 }
 
 function wordsTrack(song) {
-  const notes = song.notes.filter(note => !note.isRest).map((note, index) => ({
+  const notes = song.notes.filter(note => !note.isRest && note.lyric && note.lyric !== '_').map((note, index) => ({
     id: `parole-${index}`, step: note.step, duration: 2, sound: 'clap', rowId: 'clap', velocity: 60,
     lyric: note.lyric,
   }));
@@ -144,7 +144,17 @@ const PITCH_BY_MIDI = {
   60: 'DO', 62: 'RE', 64: 'MI', 65: 'FA', 67: 'SOL', 69: 'LA', 71: 'SI', 72: 'DO_HIGH',
 };
 
-function harmonyTrack(song) {
+function harmonyTrack(song, songId) {
+  if (songId === 'rain') {
+    // Let the first voice lead the replies; give the second group only
+    // sustained cues and a short closing phrase over the C harmony.
+    return [
+      { step: 0, duration: 8, pitch: 'DO' },
+      { step: 32, duration: 8, pitch: 'DO' },
+      { step: 48, duration: 4, pitch: 'SOL' },
+      { step: 56, duration: 8, pitch: 'DO' },
+    ].map(note => ({ ...note, id: `voce2-${note.step}`, velocity: 52 }));
+  }
   return song.notes.filter(note => !note.isRest && PITCH_BY_MIDI[THIRD_BELOW[note.midi]]).map((note, index) => ({
     id: `voce2-${index}`,
     step: note.step,
@@ -166,7 +176,7 @@ function xiloTrack(song, songId) {
 function tracksOf(song, songId) {
   return [
     { id: 'voce1', layerId: 'voce1', notes: melodyTrack(song) },
-    { id: 'voce2', layerId: 'voce2', notes: harmonyTrack(song) },
+    { id: 'voce2', layerId: 'voce2', notes: harmonyTrack(song, songId) },
     { id: 'xilo', layerId: 'xilo', notes: xiloTrack(song, songId) },
     { id: 'corpoParole', layerId: 'corpoParole', notes: wordsTrack(song) },
     { id: 'corpoOstinato', layerId: 'corpoOstinato', notes: ostinatoTrack(song) },
@@ -224,7 +234,10 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
       .map(chord => ({ ...chord, step: chord.step - offset }))
     : [];
   const gestures = ['piedi', 'cosce', 'petto', 'mani'].slice(0, meter(score).pulses).join(', ');
-  const count = layerId === 'corpoOstinato' ? `Un gesto per pulsazione: ${gestures}.` : meta.count;
+  const orffPulseNames = ['tamburello', 'legnetti', 'nacchere', 'legnetti'].slice(0, meter(score).pulses);
+  const orffCount = `Una pulsazione per strumento: ${orffPulseNames.join(', ')}. Il triangolo entra in levare ogni due battute.`;
+  const count = layerId === 'corpoOstinato' ? `Un gesto per pulsazione: ${gestures}.`
+    : layerId === 'orff' ? orffCount : meta.count;
   return {
     id: `${lesson.id}-${layerId}`,
     lessonId: lesson.id,
@@ -234,7 +247,7 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
     who: layerId === 'voce1' ? 'Coro' : layerId === 'voce2' ? 'Coro B' : layerId === 'xilo' ? 'Xilofono' : layerId === 'orff' ? '4–5 allievi' : '8–10 allievi',
     section: meta.section,
     title: `${lesson.number}. ${meta.title}`,
-    description: layerId === 'corpoOstinato' ? count : meta.description,
+    description: layerId === 'corpoOstinato' || layerId === 'orff' ? count : meta.description,
     goal: meta.goal,
     howToCount: count,
     hint: meta.hint,

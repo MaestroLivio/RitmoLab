@@ -107,11 +107,41 @@ for (const [songId, piece] of Object.entries(SONG_PIECES)) {
   assert(voicePart.targetNotes.every(note => note.lyric), `${piece.song.title}: ogni nota della voce ha la sillaba`);
   assert(bodyPart.targetNotes.filter(note => note.sound === 'clap').every(note => note.lyric),
     `${piece.song.title}: ogni clap delle parole ha la sillaba`);
+  assert(bodyPart.targetNotes.every(note => note.lyric !== '_'), `${piece.song.title}: niente colpi sui prolungamenti`);
   assert.deepEqual(
     bodyPart.targetNotes.filter(note => note.sound === 'clap' && note.lyric !== '_').map(note => note.step),
     voicePart.targetNotes.filter(note => note.lyric && note.lyric !== '_').map(note => note.step),
     `${piece.song.title}: sillabe del corpo e della voce sulla stessa griglia`,
   );
+}
+const rainPart = buildSongParts('rain', SONG_PIECES.rain.lessons[1]).find(part => part.layerId === 'corpoParole');
+for (const feetFirst of [false, true]) {
+  const game = new RhythmEvaluator();
+  game.loadScore(rainPart.targetNotes, rainPart.bpm);
+  game.start(1000);
+  const events = [...game.expectedBeats];
+  if (feetFirst) events.sort((a, b) => a.step - b.step || Number(b.sound === 'feet') - Number(a.sound === 'feet'));
+  for (const note of events) game.registerTap(1000 + note.timeMs, note.sound);
+  assert.equal(game.finish().accuracy, 100, 'Rain: mani e piedi simultanei in qualsiasi ordine');
+}
+for (const id of ['R1', 'R37']) {
+  const level = ALL_LEVELS.find(item => item.id === id);
+  const bar = getMeter(level.timeSignature).barSteps;
+  for (const allQuarters of [false, true]) {
+    const game = new RhythmEvaluator({ tolerancePerfectMs: 240, toleranceGoodMs: 380 });
+    game.loadScore(level.targetNotes, level.bpm, bar / 4);
+    game.start(1000);
+    const steps = allQuarters ? Array.from({ length: level.totalSteps / 4 }, (_, i) => i * 4)
+      : game.expectedBeats.map(note => note.step);
+    for (const step of steps) game.registerTap(1000 + (bar + step) * 15000 / level.bpm, 'clap');
+    const result = game.finish();
+    assert.equal(result.stars, allQuarters ? 0 : 3, `${id}: gli attacchi in più non certificano la missione`);
+    if (id === 'R37') assert.equal(result.restsObserved, allQuarters ? 0 : 4);
+  }
+}
+for (const id of ['R46', 'R47', 'R48', 'M40']) {
+  const level = ALL_LEVELS.find(item => item.id === id);
+  assert(checkWrittenExercise(level, [level.targetNotes[0]]), `${id}: una nota iniziale non completa il lavoro`);
 }
 for (const level of ALL_LEVELS) {
   assert(level.song.youtubeUrl && level.dynamics.length >= 2, level.id);

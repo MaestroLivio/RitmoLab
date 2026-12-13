@@ -842,7 +842,7 @@ export default function GridEditor({
           <button type="button" className="editor-icon" aria-controls="score-tools" aria-expanded={toolsOpen}
             onClick={() => setToolsOpen(open => !open)}>Strumenti</button>
           <button type="button" className="editor-icon" aria-expanded={showRightPanel}
-            onClick={() => setShowRightPanel(open => !open)}>Verifica</button>
+             onClick={() => setShowRightPanel(open => !open)}>Analizza battuta</button>
            {!isSandbox && <button type="button" className="editor-icon" aria-expanded={showDidacticCard}
              onClick={() => setShowDidacticCard(open => !open)}>Guida</button>}
            {written && !composing && <button type="button" className="editor-icon"
@@ -860,11 +860,11 @@ export default function GridEditor({
            {writtenFeedback && <span role="status">{writtenFeedback}</span>}
         </div>
 
-        {isSandbox && <div className="score-midi-tools">
-          <button className="editor-icon midi-record" type="button" onClick={toggleRecording}
-            disabled={isPlaying || !midiManager.isSupported} aria-pressed={recording}>
-            <span aria-hidden="true">{recording ? '■' : '●'}</span> {recording ? 'Ferma registrazione' : 'Registra MIDI'}
-          </button>
+         {isSandbox && (midiManager.isSupported || notes.some(note => note.midiTiming?.step < totalSteps)) && <div className="score-midi-tools">
+           {midiManager.isSupported && <button className="editor-icon midi-record" type="button" onClick={toggleRecording}
+             disabled={isPlaying} aria-pressed={recording}>
+             <span aria-hidden="true">{recording ? '■' : '●'}</span> {recording ? 'Ferma registrazione' : 'Registra MIDI'}
+           </button>}
           {recording ? <span role="status">{recordCount ? `Preparati: ${recordCount}` : 'Registrazione MIDI in corso'}</span>
             : <label>Griglia
               <select value={quantizeDivision} onChange={event => setQuantizeDivision(Number(event.target.value))}>
@@ -875,8 +875,7 @@ export default function GridEditor({
             </label>}
           <button className="editor-icon" type="button" onClick={quantizeRecording}
             disabled={playing || !notes.some(note => note.midiTiming?.step < totalSteps)}>Quantizza</button>
-          {!midiManager.isSupported && <small>Questo browser non offre l’ingresso MIDI.</small>}
-        </div>}
+         </div>}
 
         <div id="score-tools" className="score-extra" hidden={!toolsOpen || recording}>
         <div className="score-control-group">
