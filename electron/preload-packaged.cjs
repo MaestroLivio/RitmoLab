@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld('ritmoLabAPI', {
 
   // Auto-aggiornamento (solo nella versione impacchettata).
   updates: {
-    // Restituisce { currentVersion, latestVersion, ... } oppure null.
+    // Restituisce la release, null se aggiornato o { error } se la verifica fallisce.
     check: () => ipcRenderer.invoke('ritmolab:update:check'),
     // Scarica e avvia l'installer. Restituisce { ok, error? }.
     install: () => ipcRenderer.invoke('ritmolab:update:install'),

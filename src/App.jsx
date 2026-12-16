@@ -70,7 +70,8 @@ export default function App() {
   const [levelSelectorTab, setLevelSelectorTab] = useState(null);
   const [levelSelectorArea, setLevelSelectorArea] = useState(null);
   const [skipWarning, setSkipWarning] = useState(null);
-  const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [updateMode, setUpdateMode] = useState(() => window.ritmoLabAPI?.updates ? 'auto' : null);
+  const closeUpdate = React.useCallback(() => setUpdateMode(null), []);
   const [userScoreNotes, setUserScoreNotes] = useState([]);
   const [sandboxNotes, setSandboxNotes] = useState([]);
   const [sandboxConfig, setSandboxConfig] = useState(null);
@@ -108,14 +109,6 @@ export default function App() {
       setStats(levelManager.getOverallStatistics());
     });
     return unsub;
-  }, []);
-
-  // Avvia il controllo aggiornamenti (solo nella versione impacchettata).
-  useEffect(() => {
-    const api = window.ritmoLabAPI;
-    if (api && api.updates) {
-      setShowUpdateModal(true);
-    }
   }, []);
 
   // Current level data
@@ -634,11 +627,15 @@ export default function App() {
       <SettingsModal
         isOpen={showSettingsModal}
         onClose={() => setShowSettingsModal(false)}
+        onCheckUpdates={() => {
+          setShowSettingsModal(false);
+          setUpdateMode('manual');
+        }}
       />
 
       {/* Aggiornamento automatico (solo versione impacchettata) */}
-      {showUpdateModal && (
-        <UpdateModal onClose={() => setShowUpdateModal(false)} />
+      {updateMode && (
+        <UpdateModal manual={updateMode === 'manual'} onClose={closeUpdate} />
       )}
 
       <BadgesModal isOpen={showBadgesModal} onClose={() => setShowBadgesModal(false)} earned={badgesManager.state.earned} />

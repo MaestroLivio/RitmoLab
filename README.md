@@ -92,6 +92,8 @@ L'app riproduce **39 campioni locali** ricavati dalla banca FluidR3 GM: xilofono
 - Campioni FluidR3 GM: [licenza MIT e attribuzione](public/samples/LICENSE.txt).
 - Bravura: [SIL Open Font License 1.1](public/fonts/OFL-Bravura.txt).
 
+Su Windows e macOS, **Impostazioni → Verifica aggiornamenti** ripete il controllo automatico dell’avvio. Dopo la conferma, RitmoLab scarica e verifica l’installer. Su Windows segui la procedura guidata; su macOS trascina RitmoLab in Applicazioni e conferma la sostituzione.
+
 ## Sviluppo e release
 
 Usa Node.js 22 LTS:

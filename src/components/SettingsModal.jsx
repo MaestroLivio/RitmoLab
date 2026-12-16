@@ -21,7 +21,7 @@ import KodalyHandSign, { KODALY_SIGNS_DATA } from './KodalyHandSign';
 import DeviceSettings from './DeviceSettings';
 import { useModalFocus } from '../hooks/useModalFocus';
 
-export default function SettingsModal({ isOpen, onClose }) {
+export default function SettingsModal({ isOpen, onClose, onCheckUpdates }) {
   const dialogRef = React.useRef(null);
   const [settings, setSettings] = useState(settingsManager.getAll());
   const [midiDevices, setMidiDevices] = useState(midiManager.getConnectedDevices());
@@ -406,6 +406,12 @@ export default function SettingsModal({ isOpen, onClose }) {
           </details>
 
           <DeviceSettings />
+          {window.ritmoLabAPI?.updates && (
+            <button type="button" className="btn-playful px-4 py-3 bg-indigo-100 text-indigo-900 font-bold rounded-xl"
+              onClick={onCheckUpdates}>
+              Verifica aggiornamenti · RitmoLab {window.ritmoLabAPI.version}
+            </button>
+          )}
         </div>
 
         {/* Footer */}

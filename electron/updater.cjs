@@ -12,8 +12,9 @@
  * RitmoLab è offline-first e l'assenza di rete non deve mai impedire l'avvio.
  */
 
-const { app, ipcMain, net, session, shell } = require('electron');
-const { spawn } = require('node:child_process');
+const { app, ipcMain, net, shell } = require('electron');
+const { createHash } = require('node:crypto');
+const { pipeline } = require('node:stream/promises');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -28,8 +29,9 @@ const IPC = {
   PROGRESS: 'ritmolab:update:progress',
 };
 
-let mainWindowRef = null;
+let getMainWindow = () => null;
 let latestInfo = null;
+let installing = false;
 
 /** Rimuove il prefisso "v" e gli eventuali suffissi di pre-release. */
 function normalizeVersion(value) {
@@ -61,22 +63,23 @@ function pickAsset(assets, version) {
   return assets.find(asset => asset?.name === `RitmoLab-${version}-${suffix}` && asset.browser_download_url) || null;
 }
 
-/** Interroga l'ultima release GitHub; null in caso di errore o offline. */
+/** Distingui un errore di rete da una versione già aggiornata. */
 async function fetchLatestRelease() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
   try {
     const res = await net.fetch(RELEASES_URL, {
+      cache: 'no-store',
       headers: {
         Accept: 'application/vnd.github+json',
         'User-Agent': USER_AGENT,
       },
       signal: controller.signal,
     });
-    if (!res.ok) return null;
+    if (!res.ok) throw new Error(`GitHub: HTTP ${res.status}`);
     return await res.json();
   } catch (err) {
-    return null;
+    throw new Error(`Verifica non riuscita. Controlla la connessione e riprova. (${err.message})`);
   } finally {
     clearTimeout(timeout);
   }
@@ -93,14 +96,20 @@ function getCurrentVersion() {
 /** Verifica se è disponibile un aggiornamento. Restituisce null se non serve. */
 async function checkForUpdates() {
   const release = await fetchLatestRelease();
-  if (!release || !release.tag_name || !Array.isArray(release.assets)) return null;
+  if (!/^v?\d+\.\d+\.\d+$/.test(release?.tag_name) || !Array.isArray(release.assets)) {
+    throw new Error('Dati della versione non validi.');
+  }
 
   const latestVersion = normalizeVersion(release.tag_name);
   const currentVersion = normalizeVersion(getCurrentVersion());
-  if (!latestVersion || compareVersions(latestVersion, currentVersion) <= 0) return null;
+  latestInfo = null;
+  if (compareVersions(latestVersion, currentVersion) <= 0) return null;
 
   const asset = pickAsset(release.assets, latestVersion);
-  if (!asset) return null;
+  if (!asset || asset.browser_download_url !== `https://github.com/${REPO}/releases/download/${release.tag_name}/${asset.name}`
+      || !/^sha256:[a-f0-9]{64}$/.test(asset.digest) || !(asset.size > 0)) {
+    throw new Error('Installer verificabile non disponibile per questo dispositivo.');
+  }
 
   latestInfo = {
     currentVersion,
@@ -108,100 +117,81 @@ async function checkForUpdates() {
     tagName: release.tag_name,
     assetName: asset.name,
     url: asset.browser_download_url,
-    size: asset.size || 0,
+    size: asset.size,
+    digest: asset.digest,
   };
   return latestInfo;
 }
 
 function sendToRenderer(channel, payload) {
+  const mainWindowRef = getMainWindow();
   if (mainWindowRef && !mainWindowRef.isDestroyed()) {
     mainWindowRef.webContents.send(channel, payload);
   }
 }
 
-/** Scarica l'installer e, al termine, lo avvia e chiude l'app. */
-function downloadAndInstall() {
-  if (!latestInfo) {
-    return Promise.reject(new Error('Nessun aggiornamento disponibile.'));
-  }
-
-  const targetPath = path.join(app.getPath('downloads'), latestInfo.assetName);
-
-  return new Promise((resolve, reject) => {
-    const ses = session.defaultSession;
-
-    const onWillDownload = (event, item) => {
-      // Il listener è per-sessione: rimuovilo subito per evitare leak.
-      ses.removeListener('will-download', onWillDownload);
-
-      item.setSavePath(targetPath);
-
-      item.on('updated', (_e, state) => {
-        if (state === 'interrupted') {
-          reject(new Error('Download interrotto.'));
-        } else if (state === 'progressing') {
-          const total = item.getTotalBytes();
-          const received = item.getReceivedBytes();
-          const percent = total > 0 ? Math.round((received / total) * 100) : 0;
-          sendToRenderer(IPC.PROGRESS, { percent, received, total });
-        }
-      });
-
-      item.once('done', (_e, state) => {
-        if (state === 'completed') {
-          resolve(targetPath);
-        } else {
-          reject(new Error(`Download non completato (${state}).`));
-        }
-      });
-    };
-
-    ses.on('will-download', onWillDownload);
-    try {
-      // Electron's Session.downloadURL() returns void (the outcome arrives
-      // through `will-download` and DownloadItem events), not a Promise.
-      ses.downloadURL(latestInfo.url);
-    } catch (err) {
-      ses.removeListener('will-download', onWillDownload);
-      reject(err);
-    }
-  });
-}
-
-/** Avvia l'installer scaricato e chiude l'app dopo un breve ritardo. */
-function launchInstaller(filePath) {
+/** Il download è isolato dagli altri salvataggi della finestra. */
+async function downloadAndInstall(info) {
+  if (!info) throw new Error('Nessun aggiornamento disponibile.');
+  const folder = await fs.promises.mkdtemp(path.join(app.getPath('downloads'), 'RitmoLab-'));
+  const filePath = path.join(folder, info.assetName);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45000);
   try {
-    if (process.platform === 'linux') {
-      // Le AppImage richiedono il bit eseguibile.
-      fs.chmodSync(filePath, 0o755);
-      spawn(filePath, [], { detached: true, stdio: 'ignore' }).unref();
-    } else if (process.platform === 'darwin') {
-      // Apre il DMG nel Finder: l'utente trascina RitmoLab in Applicazioni.
-      shell.openPath(filePath).catch(() => {});
-    } else {
-      // Windows: esegue l'installer NSIS.
-      spawn(filePath, [], { detached: true, stdio: 'ignore' }).unref();
+    const response = await net.fetch(info.url, { signal: controller.signal, cache: 'no-store' });
+    if (!response.ok || !response.body) throw new Error(`Download non riuscito (HTTP ${response.status}).`);
+    const hash = createHash('sha256');
+    let received = 0;
+    let previous = -1;
+    await pipeline(response.body, async function* (chunks) {
+      for await (const chunk of chunks) {
+        timeout.refresh();
+        received += chunk.length;
+        if (received > info.size) throw new Error('Dimensione installer errata.');
+        hash.update(chunk);
+        const percent = Math.floor(received * 100 / info.size);
+        if (percent !== previous) sendToRenderer(IPC.PROGRESS, { percent, received, total: info.size });
+        previous = percent;
+        yield chunk;
+      }
+    }, fs.createWriteStream(`${filePath}.part`, { flags: 'wx' }), { signal: controller.signal });
+    if (received !== info.size || `sha256:${hash.digest('hex')}` !== info.digest) {
+      throw new Error('Installer incompleto o danneggiato. Riprova il download.');
     }
+    await fs.promises.rename(`${filePath}.part`, filePath);
   } catch (err) {
-    // Fallback: apri con l'applicazione predefinita del sistema.
-    shell.openPath(filePath).catch(() => {});
+    await fs.promises.rm(folder, { recursive: true, force: true });
+    if (controller.signal.aborted) throw new Error('Download interrotto: nessun dato per 45 secondi.');
+    throw err;
+  } finally {
+    clearTimeout(timeout);
   }
-
-  // Lascia il tempo all'installer di avviarsi prima di chiudere l'app.
+  const error = await shell.openPath(filePath);
+  if (error) throw new Error(`Apri manualmente ${filePath}. ${error}`);
   setTimeout(() => app.quit(), 800);
+  return filePath;
 }
 
 function registerIpc() {
-  ipcMain.handle(IPC.CHECK, async () => checkForUpdates());
+  ipcMain.handle(IPC.CHECK, async () => {
+    try {
+      return await checkForUpdates();
+    } catch (err) {
+      return { error: err.message };
+    }
+  });
 
   ipcMain.handle(IPC.INSTALL, async () => {
+    if (installing) return { ok: false, error: 'Download già in corso.' };
+    installing = true;
     try {
-      const filePath = await downloadAndInstall();
-      launchInstaller(filePath);
+      const filePath = await downloadAndInstall(latestInfo);
       return { ok: true, filePath };
     } catch (err) {
       const message = (err && err.message) || String(err);
       return { ok: false, error: message };
+    } finally {
+      installing = false;
     }
   });
 }
@@ -211,16 +201,7 @@ function registerIpc() {
  * principale, usata per inviare gli eventi di avanzamento al renderer.
  */
 function init(getWindow) {
-  if (typeof getWindow === 'function') {
-    const refresh = () => {
-      mainWindowRef = getWindow();
-    };
-    refresh();
-    // La finestra può essere ricreata (es. riattivazione su macOS).
-    if (app && app.on) {
-      app.on('browser-window-created', refresh);
-    }
-  }
+  getMainWindow = getWindow;
   registerIpc();
 }
 

@@ -2,6 +2,12 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.14.0
+
+- **Jingle Bells**: prima strofa e ritornello con coro e corpo, ripresa della strofa con coro e Orff, ritornello strumentale con corpo e xilofono, finale tutti insieme. La seconda voce resta sul Do sul Fa maggiore. Partitura, lezioni e karaoke aggiornati.
+- **Shh vocale** tra le percussioni del corpo (tasto Q). Nel ritornello quattro semiminime per battuta: piedi, shh, shh, shh.
+- **Aggiornamenti desktop**: controllo in background all’avvio e comando **Verifica aggiornamenti** nelle Impostazioni. L’app verifica dimensione e impronta SHA-256 prima di aprire il file e resta aperta se l’avvio dell’installer fallisce.
+
 ## RitmoLab 1.13.0
 
 - **Menu principale all’avvio:** l’app non apre più direttamente un esercizio. Scegli tra apprendimento guidato, brani completi, karaoke, laboratorio libero e studio audio; dentro Apprendimento trovi i due percorsi, le aree e le singole missioni.

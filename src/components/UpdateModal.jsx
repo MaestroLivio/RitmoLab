@@ -10,7 +10,7 @@ import { Download, X, RefreshCw, CheckCircle2, AlertTriangle, ExternalLink } fro
  * `window.ritmoLabAPI` non esiste, quindi il componente non viene montato.
  */
 
-export default function UpdateModal({ onClose }) {
+export default function UpdateModal({ onClose, manual }) {
   const [info, setInfo] = useState(null);
   const [phase, setPhase] = useState('checking'); // checking | available | downloading | done | error
   const [progress, setProgress] = useState(0);
@@ -33,14 +33,23 @@ export default function UpdateModal({ onClose }) {
       try {
         const result = await api.updates.check();
         if (cancelled) return;
-        if (result) {
+        if (result?.error) {
+          if (!manual) return onClose();
+          setError(result.error);
+          setPhase('error');
+        } else if (result) {
           setInfo(result);
           setPhase('available');
+        } else if (manual) {
+          setPhase('current');
         } else {
           onClose(); // nessun aggiornamento: chiudi silenziosamente
         }
       } catch (err) {
-        if (!cancelled) onClose();
+        if (cancelled) return;
+        if (!manual) return onClose();
+        setError(err.message);
+        setPhase('error');
       }
     }
 
@@ -49,7 +58,7 @@ export default function UpdateModal({ onClose }) {
       cancelled = true;
       if (unsubscribe) unsubscribe();
     };
-  }, [onClose]);
+  }, [onClose, manual]);
 
   async function handleInstall() {
     setPhase('downloading');
@@ -71,6 +80,7 @@ export default function UpdateModal({ onClose }) {
 
   // Stato iniziale di verifica: mostra un piccolo spinner.
   if (phase === 'checking') {
+    if (!manual) return null;
     return (
       <div className="studio-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-[60]">
         <div className="bg-white rounded-3xl p-8 shadow-2xl border-2 border-amber-200 flex items-center gap-3 animate-fade-in">
@@ -92,7 +102,7 @@ export default function UpdateModal({ onClose }) {
             </div>
             <div>
               <h3 className="text-lg font-black text-slate-800">
-                {phase === 'done' ? 'Aggiornamento pronto' : 'Nuova versione disponibile'}
+                {phase === 'done' ? 'Aggiornamento pronto' : info ? 'Nuova versione disponibile' : 'Aggiornamenti'}
               </h3>
               <p className="text-xs text-slate-500">RitmoLab</p>
             </div>
@@ -100,6 +110,7 @@ export default function UpdateModal({ onClose }) {
           {phase !== 'downloading' && (
             <button
               onClick={onClose}
+              aria-label="Chiudi"
               className="p-2 rounded-2xl hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
             >
               <X className="w-5 h-5" />
@@ -109,6 +120,7 @@ export default function UpdateModal({ onClose }) {
 
         {/* Body */}
         <div className="py-4 space-y-4">
+          {phase === 'current' && <p>RitmoLab {window.ritmoLabAPI.version} è aggiornato.</p>}
           {phase === 'available' && info && (
             <>
               <div className="bg-amber-50 rounded-2xl border border-amber-200 p-4 text-center">
@@ -123,6 +135,7 @@ export default function UpdateModal({ onClose }) {
               <p className="text-xs text-slate-600">
                 Vuoi scaricare e installare l'aggiornamento? Al termine del download verrà
                 avviato l'installer e RitmoLab si chiuderà.
+                {window.ritmoLabAPI.platform === 'darwin' && ' Nel Finder trascina RitmoLab in Applicazioni e conferma la sostituzione.'}
               </p>
             </>
           )}
@@ -163,6 +176,10 @@ export default function UpdateModal({ onClose }) {
               <AlertTriangle className="w-12 h-12 text-rose-500 mx-auto" />
               <p className="text-sm font-bold text-slate-700">Aggiornamento non riuscito</p>
               <p className="text-xs text-slate-500">{error}</p>
+              <a className="inline-flex items-center gap-1 underline" target="_blank" rel="noreferrer"
+                href="https://github.com/MaestroLivio/RitmoLab/releases/latest">
+                Scarica da GitHub <ExternalLink size={16} />
+              </a>
             </div>
           )}
         </div>
@@ -196,7 +213,7 @@ export default function UpdateModal({ onClose }) {
             </button>
           )}
 
-          {(phase === 'done' || phase === 'error') && (
+          {(phase === 'done' || phase === 'error' || phase === 'current') && (
             <button
               onClick={onClose}
               className="btn-playful px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-2xl"
