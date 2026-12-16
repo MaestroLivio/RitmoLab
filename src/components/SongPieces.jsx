@@ -26,7 +26,6 @@ import {
   SONG_ORDER,
   SONG_PIECES,
   buildSongFullScore,
-  buildSongMelodyScore,
   buildSongParts,
   buildSongScore,
 } from '../data/songPieces';
@@ -111,7 +110,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
   const barSteps = piece ? getMeter(piece.song.timeSignature).barSteps : 16;
   const lesson = lessonId && piece ? piece.lessons.find(item => item.id === lessonId) || null : null;
   const fullScore = useMemo(() => (songId ? buildSongFullScore(songId) : null), [songId]);
-  const melodyScore = useMemo(() => (songId ? buildSongMelodyScore(songId) : null), [songId]);
+  const melodyScore = fullScore;
   const harmonyScore = useMemo(() => {
     const track = fullScore?.tracks.find(item => item.id === 'voce2');
     if (!track || !melodyScore) return null;
@@ -378,7 +377,6 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
                         {piece.labels?.[verse.number - 1] || (repeatsChorus
                           ? (verse.number === 1 ? 'Coro' : 'Ripresa del coro')
                           : (verse.number === 1 ? 'Prima strofa' : 'Seconda strofa'))}
-                        {!piece.labels && !repeatsChorus && verse.number === 2 && lesson.verses.length > 1 ? ' · da leggere' : ''}
                       </h3>
                       <p>{verse.text}</p>
                       {verse.source && <small>Fonte: {verse.source}</small>}
@@ -671,9 +669,10 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
               value={playing ? position : 0}
               max={playing ? total : fullScore?.totalSteps || 1}
             />
+            <p>{fullScore.spans.map(span => `${1 + span.first / barSteps}. ${span.title}`).join(' → ')}</p>
             <div className="pieces-player-layers">
               {['voce', 'voce2', 'xilo', 'orff', 'corpo'].map(id => FAMILIES[id]).filter(Boolean).map(family => (
-                <span key={family.label} className={`pieces-chip is-${family.tone}`} title={family.detail}>
+                <span key={family.label} className={`pieces-chip is-${family.tone}`}>
                   <span aria-hidden="true">{family.icon}</span> {family.label}
                 </span>
               ))}
@@ -697,7 +696,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
               <div className="pieces-part-score">
                 <p className="pieces-part-score-head">
                   <strong>Voce 2 · armonia</strong>
-                  <span>{songId === 'jingle' ? 'Ritornello finale · Do sul Fa maggiore' : 'una terza sotto la melodia'}</span>
+                  <span>{songId === 'jingle' ? 'Ritornello finale · Do sul Fa maggiore' : 'Coro B'}</span>
                 </p>
                 <ScorePreview
                   title={`Armonia · ${piece.song.title}`}

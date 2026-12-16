@@ -2,6 +2,12 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.15.0
+
+- **Brani completi**: accompagnamenti di corpo e Orff diversi per ciascun canto e stabili tra le strofe. Le lezioni preparano gli ingressi, lo strumentale e il finale a due voci.
+- **Twinkle, Twinkle, Little Star**: un giro di due battute con piede, legnetti, triangolo e mani. Il secondo coro canta solo Do alto, Si e Sol seguendo gli accordi.
+- **Partiture per la classe**: semiminime, minime e semibrevi senza punti di valore. Le lezioni individuali mantengono la progressione ritmica originale.
+
 ## RitmoLab 1.14.0
 
 - **Jingle Bells**: prima strofa e ritornello con coro e corpo, ripresa della strofa con coro e Orff, ritornello strumentale con corpo e xilofono, finale tutti insieme. La seconda voce resta sul Do sul Fa maggiore. Partitura, lezioni e karaoke aggiornati.

@@ -80,7 +80,11 @@ Dal pulsante **Strumentario** in alto a destra si apre un'area per suonare liber
 
 ## Brani completi
 
-La sezione **Brani completi** è una biblioteca di dodici canti. Il percorso di *Twinkle, Twinkle, Little Star* resta in 14 lezioni: prima corpo e voce, poi xilofono e strumentario Orff, quindi gli accoppiamenti e il montaggio fino al concerto. L'organico comprende Voce, Voce 2, Xilofono, Strumentario Orff (triangolo, legnetti, nacchere, tamburelli) e Body percussion (cosce, petto, clap, piedi). La scheda **Forma del brano e organico** mostra le 65 battute, gli ingressi di ogni gruppo e la checklist della performance; il player regola tempo e conteggio.
+La sezione **Brani completi** raccoglie dodici canti in versioni per l’insieme con semiminime, minime e semibrevi. Le lezioni dei percorsi individuali conservano la progressione ritmica originale.
+
+Ogni canto ha un accompagnamento riconoscibile. Il ritmo resta stabile tra le strofe: cambiano i gruppi che suonano. In *Jingle Bells* il ritornello ha un ritmo proprio.
+
+Il percorso di *Twinkle, Twinkle, Little Star* comprende 14 lezioni e un concerto di 65 battute. Su due battute il piede apre la frase e le mani la chiudono; legnetti e triangolo rispondono nel mezzo. Dopo la prima strofa con voce e corpo entrano Orff e xilofono. Segue una strofa strumentale, poi il tutti con il secondo coro su Do alto, Si e Sol. La coda riprende la prima strofa più piano.
 
 La scheda **Gli altri 11 canti** raccoglie *Rain, Rain, Go Away*, *Hot Cross Buns*, *Fra Martino*, *Row, Row, Row Your Boat*, *Cai, cai, balão*, *Na Bahia tem*, *Epo i tai tai e*, *Hei tama tū tama*, *Peixe Vivo*, *We Wish You a Merry Christmas* e *Jingle Bells*. Ogni canto ha la partitura completa (melodia, accordi e una seconda voce di armonia) e nove lezioni: ascolto e forma, parole in ritmo, ostinato di body percussion, melodia allo xilofono, seconda voce, prima strofa, seconda strofa con variazione, ritmo e armonia, concerto finale. Le parti usano gli stessi strumenti dei livelli e le stelle restano salvate in `ritmolab_pieces_progress_v1`.
 

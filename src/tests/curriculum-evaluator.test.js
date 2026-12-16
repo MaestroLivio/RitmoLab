@@ -6,7 +6,8 @@ import { REPERTOIRE } from '../data/repertoire.js';
 import { PERFORMANCES, PERFORMANCE_BREAKS } from '../data/performances.js';
 import { SONG_PIECES, buildSongFullScore, buildSongParts } from '../data/songPieces.js';
 import { levelArrangement } from '../data/repertoireLessons.js';
-import { LESSONS as COMPLETE_LESSONS, buildLessonParts as buildCompleteLessonParts } from '../data/completePieces.js';
+import { LESSONS as COMPLETE_LESSONS, buildLessonParts as buildCompleteLessonParts, buildFullScore } from '../data/completePieces.js';
+import { splitNotation } from '../engine/Notation.js';
 import { getMeter, toMidi } from '../engine/Transport.js';
 import { checkWrittenExercise, writtenModel } from '../engine/WrittenExercise.js';
 
@@ -67,12 +68,13 @@ assert.equal(wishNote(96).duration, 8, 'We Wish: Year è una minima');
 assert.equal(REPERTOIRE.wish.notes.at(-1).isRest, true, 'We Wish: la battuta finale chiude con una pausa di un quarto');
 const wishXiloPart = buildSongParts('wish', SONG_PIECES.wish.lessons.find(lesson => lesson.id === 'wish-L4'))
   .find(part => part.layerId === 'xilo');
-assert.equal(wishXiloPart.bars, 9, 'We Wish xilofono: 9 battute');
-assert.equal(wishXiloPart.targetNotes.some(note => note.step === 66), false, 'Lo xilofono lascia il Si bemolle alla voce');
+assert.equal(wishXiloPart.bars, 13, 'We Wish: edizione in quarti per il concerto');
+assert.equal(wishXiloPart.targetNotes.some(note => note.step === 96), false, 'Lo xilofono lascia il Si bemolle alla voce');
 const wishFull = buildSongFullScore('wish');
-const wishVoiceFlat = wishFull.tracks.find(track => track.id === 'voce1').notes.find(note => note.step === 66);
+const wishVoiceFlat = wishFull.tracks.find(track => track.id === 'voce1').notes.find(note => note.step === 96);
 assert.equal(wishVoiceFlat.accidental, -1, 'We Wish voce: il Si bemolle resta');
-const wishXiloFlatFull = wishFull.tracks.find(track => track.id === 'xilo').notes.find(note => note.step === 66);
+const wishSolo = wishFull.spans.find(span => span.id === 'solo');
+const wishXiloFlatFull = wishFull.tracks.find(track => track.id === 'xilo').notes.find(note => note.step === wishSolo.first + 96);
 assert.equal(wishXiloFlatFull.isRest, true, 'La partitura diatonica mostra una pausa al Si bemolle');
 const wishVoicePart = buildSongParts('wish', SONG_PIECES.wish.lessons.find(lesson => lesson.id === 'wish-L1'))
   .find(part => part.layerId === 'voce1');
@@ -139,15 +141,50 @@ for (const [songId, piece] of Object.entries(SONG_PIECES)) {
     `${piece.song.title}: sillabe del corpo e della voce sulla stessa griglia`,
   );
 }
-const rainPart = buildSongParts('rain', SONG_PIECES.rain.lessons[1]).find(part => part.layerId === 'corpoParole');
+const twinkle = buildFullScore();
+const counter = twinkle.tracks.find(track => track.layerId === 'voce2');
+assert.deepEqual(new Set(counter.notes.map(n => n.pitch)), new Set(['DO_HIGH', 'SI', 'SOL']));
+for (const note of counter.notes) {
+  assert([8, 16].includes(note.duration));
+  for (let step = note.step; step < note.step + note.duration; step += 8) {
+    const chord = twinkle.chords.findLast(c => c.step <= step);
+    assert(chord.midi.some(midi => midi % 12 === toMidi(note.pitch) % 12), `${note.pitch} su ${chord.symbol}`);
+  }
+}
+assert.equal(counter.notes.at(-1).pitch, 'DO_HIGH');
+const patterns = new Map();
+for (const span of twinkle.spans.filter(s => s.id !== 'intro')) {
+  const rhythm = twinkle.tracks.filter(t => t.sectionId === span.id && (t.layerId.startsWith('corpo') || t.layerId === 'orff'));
+  const attacks = rhythm.flatMap(t => t.notes.map(n => n.step));
+  assert.equal(new Set(attacks).size, attacks.length, `Twinkle ${span.id}: il corpo lascia spazio a Orff`);
+  for (const track of rhythm) {
+    assert.equal(track.notes.length, 12);
+    const pattern = track.notes.map(n => [n.step - span.first, n.sound]);
+    if (patterns.has(track.layerId)) assert.deepEqual(pattern, patterns.get(track.layerId));
+    patterns.set(track.layerId, pattern);
+  }
+}
+assert.equal(patterns.size, 2);
+for (const score of [twinkle, ...Object.keys(SONG_PIECES).map(buildSongFullScore)]) {
+  const { barSteps } = getMeter(score.timeSignature);
+  for (const track of score.tracks) {
+    for (const note of track.notes) {
+      assert.equal(note.step % 4, 0, track.id);
+      assert([4, 8, 16].includes(note.duration), track.id);
+      assert(splitNotation(note, barSteps).every(part => [4, 8, 16].includes(part.duration)), track.id);
+    }
+  }
+}
+// Negli esercizi singoli restano possibili colpi simultanei.
+const simultaneous = ['feet', 'clap'].map(sound => ({ step: 0, duration: 4, sound }));
 for (const feetFirst of [false, true]) {
   const game = new RhythmEvaluator();
-  game.loadScore(rainPart.targetNotes, rainPart.bpm);
+  game.loadScore(simultaneous, 84);
   game.start(1000);
   const events = [...game.expectedBeats];
-  if (feetFirst) events.sort((a, b) => a.step - b.step || Number(b.sound === 'feet') - Number(a.sound === 'feet'));
+  if (!feetFirst) events.reverse();
   for (const note of events) game.registerTap(1000 + note.timeMs, note.sound);
-  assert.equal(game.finish().accuracy, 100, 'Rain: mani e piedi simultanei in qualsiasi ordine');
+  assert.equal(game.finish().accuracy, 100, 'Mani e piedi simultanei in qualsiasi ordine');
 }
 for (const id of ['R1', 'R37']) {
   const level = ALL_LEVELS.find(item => item.id === id);
@@ -272,12 +309,44 @@ for (const level of ALL_LEVELS.filter(entry => entry.type === 'build')) {
   assert(checkWrittenExercise(level, []), `${level.id}: il foglio vuoto non è una risposta`);
   assert.equal(checkWrittenExercise(level, writtenModel(level)), null, `${level.id}: il modello è una risposta valida`);
 }
+const grooves = new Set();
 for (const [id, song] of Object.entries(SONG_PIECES)) {
   const score = buildSongFullScore(id);
+  assert.equal(song.totalSteps, score.totalSteps);
+  assert.equal(song.lessons.at(-1).play.bars, song.bars);
+  for (const lesson of song.lessons) {
+    const parts = buildSongParts(id, lesson);
+    assert.deepEqual(new Set(parts.map(p => p.layerId)), new Set(lesson.play.layers), lesson.id);
+    for (const part of parts) assert(part.targetNotes.every(n => n.step % 4 === 0 && [4, 8, 16].includes(n.duration)), part.id);
+  }
+  const sung = notes => notes.filter(n => !n.isRest).map(n => [n.pitch, n.accidental, n.lyric]);
+  assert.deepEqual(sung(song.song.notes), sung(REPERTOIRE[id].notes), `${id}: altezze e sillabe conservate`);
+  if (id !== 'jingle') {
+    const bySection = section => {
+      const { first, last } = score.spans.find(s => s.id === section);
+      return Object.fromEntries(score.tracks.map(t => [t.id, t.notes.filter(n => n.step >= first && n.step < last)
+        .map(n => [n.step - first, n.sound || n.lyric])]).filter(([, events]) => events.length));
+    };
+    const verse = bySection('verse'), answer = bySection('answer'), solo = bySection('solo'), finale = bySection('finale');
+    assert.deepEqual(Object.keys(verse).sort(), ['corpoOstinato', 'voce1']);
+    assert.deepEqual(Object.keys(answer).sort(), ['orff', 'voce1']);
+    assert.deepEqual(Object.keys(solo).sort(), ['corpoOstinato', 'orff', 'xilo']);
+    assert.equal(Object.keys(finale).length, 5);
+    assert.notDeepEqual(verse.voce1, answer.voce1);
+    for (const [layer, events] of [['orff', answer.orff], ['corpoOstinato', verse.corpoOstinato]]) {
+      assert.deepEqual(solo[layer], events.slice(0, solo[layer].length));
+      assert.deepEqual(finale[layer], events.slice(0, finale[layer].length));
+    }
+    grooves.add(JSON.stringify([verse.corpoOstinato.slice(0, 4), answer.orff.slice(0, 2)]));
+    const bodySteps = new Set(score.tracks.find(track => track.id === 'corpoOstinato').notes.map(n => n.step));
+    assert(score.tracks.find(track => track.id === 'orff').notes.every(n => !bodySteps.has(n.step)), id);
+    assert(!score.tracks.some(track => track.id === 'corpoParole'), `${id}: le mani sulle sillabe sono solo per lo studio`);
+  }
   assert(score.tracks.flatMap(track => track.notes).every(note => note.step + note.duration <= score.totalSteps), id);
   assert.equal(song.lessons.at(-1).steps.reduce((minutes, step) => minutes + step.minutes, 0), song.lessons.at(-1).minutes, id);
 }
 
+assert.equal(grooves.size, 10);
 // 4. Test LevelManager progression
 console.log('Testing LevelManager progression and export/import...');
 // Mock localStorage in Node environment

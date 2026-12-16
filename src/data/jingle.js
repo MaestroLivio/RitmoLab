@@ -1,8 +1,7 @@
 import { REPERTOIRE } from './repertoire.js';
 import { toMidi } from '../engine/Transport.js';
 
-const song = REPERTOIRE.jingle;
-const length = song.totalSteps / 2;
+const length = REPERTOIRE.jingle.totalSteps / 2;
 const sections = {
   verse: ['Prima strofa', 0, ['voce1', 'corpoOstinato']],
   chorus: ['Ritornello', length, ['voce1', 'corpoOstinato']],
@@ -14,7 +13,7 @@ export const JINGLE_FORM = ['verse', 'chorus', 'reprise', 'solo', 'finale'];
 
 // Sul Fa maggiore il coro B resta sul Do, anche sul Fa di passaggio
 // all’inizio della battuta successiva. Sul Sol7 passa a Re e Fa.
-function secondVoice(pitch, step) {
+function secondVoice(song, pitch, step) {
   const chord = song.chords.findLast(change => change.step <= step).symbol;
   if (chord === 'F') return 'DO';
   if (chord === 'G7') return pitch === 'RE' ? 'FA' : pitch === 'MI' ? 'SOL' : 'RE';
@@ -22,7 +21,7 @@ function secondVoice(pitch, step) {
   return ['DO', 'SOL'].includes(pitch) ? 'MI' : 'DO';
 }
 
-export function jingleScore(layers, form = JINGLE_FORM) {
+export function jingleScore(layers, form = JINGLE_FORM, song = REPERTOIRE.jingle) {
   const tracks = new Map();
   const chords = [];
   const notes = [];
@@ -33,6 +32,7 @@ export function jingleScore(layers, form = JINGLE_FORM) {
     const shift = event => ({ ...event, step: first + event.step - source });
     chords.push(...song.chords.filter(inSection).map(shift));
     const melody = song.notes.filter(inSection).map(note => {
+      if (note.isRest) return { ...shift(note), id: `${id}-${note.id}` };
       const pitch = note.referencePitch || note.pitch;
       return { ...shift(note), id: `${id}-${note.id}`, pitch, rowId: pitch, midi: toMidi(pitch),
         lyric: id === 'solo' ? undefined : note.lyric };
@@ -54,7 +54,8 @@ export function jingleScore(layers, form = JINGLE_FORM) {
         }
       } else {
         for (const note of melody) {
-          const pitch = layer === 'voce2' ? secondVoice(note.pitch, note.step - first + source) : note.pitch;
+          if (note.isRest) continue;
+          const pitch = layer === 'voce2' ? secondVoice(song, note.pitch, note.step - first + source) : note.pitch;
           track.push({ ...note, id: `${layer}-${note.id}`, pitch, rowId: pitch, midi: toMidi(pitch),
             instrument: layer === 'xilo' ? 'xylophone' : 'choir',
             velocity: layer === 'voce1' ? 80 : layer === 'xilo' && id === 'solo' ? 72 : 54 });

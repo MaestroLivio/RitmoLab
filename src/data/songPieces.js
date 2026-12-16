@@ -1,4 +1,5 @@
-import { REPERTOIRE } from './repertoire.js';
+import { CONCERT_SONGS } from './concertSongs.js';
+import { secondVerse } from './concertVerses.js';
 import { SONG_VERSES } from './songVerses.js';
 import { jingleScore, JINGLE_FORM } from './jingle.js';
 import { getMeter } from '../engine/Transport.js';
@@ -44,16 +45,16 @@ const PART_META = {
   },
   corpoParole: {
     section: 'rhythm', title: 'Body percussion · le parole',
-    description: 'Mani sulle nuove sillabe e piedi sul primo tempo. Potete dividervi in due gruppi.',
-    goal: 'Battere il ritmo del testo con i piedi che tengono la pulsazione.',
+    description: 'Solo mani sulle nuove sillabe.',
+    goal: 'Battere il ritmo del testo senza anticipare le parole.',
     count: 'Batti le mani quando inizia una sillaba. Non ribattere se la stessa vocale continua.',
     hint: 'Il clap resta leggero: la voce comanda.',
   },
   corpoOstinato: {
     section: 'rhythm', title: 'Body percussion · ostinato',
-    description: 'Piedi, cosce, petto, clap: un gesto per pulsazione.',
+    description: 'Ascolta la frase e alterna suono e silenzio.',
     goal: 'Tenere l’ostinato senza farlo cambiare quando la melodia si muove.',
-    count: 'Piedi, cosce, petto, clap. Poi ricomincia.',
+    count: 'Conta anche i tempi vuoti.',
     hint: 'Conta solo le prime due battute: dopo il gesto cammina da solo.',
   },
   voce2: {
@@ -65,14 +66,39 @@ const PART_META = {
   },
   orff: {
     section: 'rhythm', title: 'Strumentario Orff',
-    description: 'Tamburello sul primo tempo, legnetti e nacchere sui tempi forti, triangolo sulle frasi dispari.',
+    description: 'Rispondi ai gesti del corpo senza coprire il canto.',
     goal: 'Tenere la griglia ritmica senza coprire la melodia.',
-    count: 'Tamburello, legnetti, nacchere, legnetti.',
+    count: 'Ascolta il corpo e rispondi a tempo.',
     hint: 'Suona leggero: lo strumentario accompagna.',
   },
 };
 
-const OSTINATO = ['feet', 'thighs', 'chest', 'clap'];
+// Un carattere per quarto. Le due parti si rispondono, senza raddoppiare
+// gli stessi accenti. La barra separa le battute del giro.
+const GROOVES = {
+  rain:  { body: 'c.c.|s...', orff: '.l..|..t.', cue: 'Due gocce sulle cosce e un soffio di pioggia.', echo: true },
+  hot:   { body: 'p.p.|m...', orff: '.l.l|..t.', cue: 'Due passi e un clap su «buns».' },
+  fra:   { body: 'm...|..m.', orff: '..l.|t...', cue: 'Le due campane si rispondono da lontano.', echo: true },
+  row:   { body: 'c..|c..', orff: '..t|.l.', cue: 'Una remata sull’uno, poi lascia scivolare la barca.' },
+  cai:   { body: '.m.m|.m..', orff: 'b...|..l.', cue: 'Il tamburello dà la spinta, le mani fanno salire il palloncino.' },
+  bahia: { body: 'p..m|p...', orff: '..l.|.l..', cue: 'Il clap sul quattro prepara il passo successivo.', echo: true },
+  epo:   { body: 'c.mm|c...', orff: '.b..|..b.', cue: 'Due clap vicini come nel gioco di mani.' },
+  hei:   { body: 'p...|m.m.', orff: '..l.|.l..', cue: 'Il piede chiama e due clap rispondono.', echo: true },
+  wish:  { body: 'p.m|p..', orff: '.l.|..t', cue: 'Passo di valzer: appoggia il piede sul primo tempo.' },
+  peixe: { body: 'c..c|..m.', orff: '.l..|b...', cue: 'Due onde sulle cosce e una risposta delle mani.', echo: true },
+};
+const SOUNDS = {
+  p: ['feet', 'piedi'], c: ['thighs', 'cosce'], m: ['clap', 'mani'], s: ['shh', 'shh'],
+  t: ['triangle', 'triangolo'], b: ['tambourine', 'tamburello'], l: ['claves', 'legnetti'],
+};
+
+function countPattern(id, layer) {
+  const pattern = GROOVES[id]?.[layer === 'orff' ? 'orff' : 'body'];
+  if (!pattern) return '';
+  return pattern.split('|').map(bar => [...bar].map((key, index) =>
+    key === '.' ? '' : `${SOUNDS[key][1]} ${['sull’uno', 'sul due', 'sul tre', 'sul quattro'][index]}`)
+    .filter(Boolean).join(', ')).join('; poi ');
+}
 
 function meter(song) {
   return getMeter(song.timeSignature);
@@ -82,59 +108,33 @@ function melodyTrack(song) {
   return song.notes.map((note, index) => ({
     ...note,
     id: `voce-${index}`,
-    instrument: 'flute',
+    instrument: 'choir',
     velocity: note.isRest ? note.velocity : 78,
   }));
 }
 
 function wordsTrack(song) {
-  const notes = song.notes.filter(note => !note.isRest && note.lyric && note.lyric !== '_').map((note, index) => ({
-    id: `parole-${index}`, step: note.step, duration: 2, sound: 'clap', rowId: 'clap', velocity: 60,
+  return song.notes.filter(note => !note.isRest && note.lyric && note.lyric !== '_').map((note, index) => ({
+    id: `parole-${index}`, step: note.step, duration: note.duration, sound: 'clap', rowId: 'clap', velocity: 54,
     lyric: note.lyric,
   }));
-  const { barSteps } = meter(song);
-  for (let step = 0; step < song.totalSteps; step += barSteps) {
-    notes.push({ id: `piedi-${step}`, step, duration: 2, sound: 'feet', rowId: 'feet', velocity: 70 });
-  }
-  return notes.sort((a, b) => a.step - b.step);
 }
 
-function ostinatoTrack(song) {
-  const { barSteps, pulseSteps, pulses } = meter(song);
+function rhythmTrack(song, pattern, velocity) {
+  const beats = pattern.replaceAll('|', '');
   const notes = [];
-  for (let bar = 0; bar * barSteps < song.totalSteps; bar++) {
-    for (let pulse = 0; pulse < pulses; pulse++) {
-      const step = bar * barSteps + pulse * pulseSteps;
-      if (step >= song.totalSteps) continue;
-      const sound = OSTINATO[pulse % OSTINATO.length];
-      notes.push({ id: `ostinato-${step}`, step, duration: 2, sound, rowId: sound, velocity: 56 + pulse * 2 });
-    }
+  const { barSteps } = meter(song);
+  const first = song.notes.find(note => !note.isRest).step;
+  const start = first === barSteps - 4 ? barSteps : 0;
+  const last = song.notes.findLast(note => !note.isRest).step;
+  for (let step = start; step <= last; step += 4) {
+    const key = beats[((step - start) / 4) % beats.length];
+    if (key === '.') continue;
+    const [sound] = SOUNDS[key];
+    const accent = step % barSteps === 0 ? 4 : -3;
+    notes.push({ id: `${sound}-${step}`, step, duration: 4, sound, rowId: sound, velocity: velocity + accent });
   }
   return notes;
-}
-
-function orffTrack(song) {
-  const { barSteps, pulseSteps, pulses } = meter(song);
-  const notes = [];
-  for (let bar = 0; bar * barSteps < song.totalSteps; bar++) {
-    const base = bar * barSteps;
-    notes.push({ id: `tamb-${bar}`, step: base, duration: 2, sound: 'tambourine', rowId: 'tambourine', velocity: 54 });
-    if (pulses >= 2) {
-      notes.push({ id: `claves-${bar}-2`, step: base + pulseSteps, duration: 2, sound: 'claves', rowId: 'claves', velocity: 46 });
-    }
-    if (pulses >= 3) {
-      notes.push({ id: `nacchere-${bar}`, step: base + 2 * pulseSteps, duration: 2, sound: 'tick', rowId: 'tick', velocity: 42 });
-    }
-    if (pulses >= 4) {
-      notes.push({ id: `claves-${bar}-4`, step: base + 3 * pulseSteps, duration: 2, sound: 'claves', rowId: 'claves', velocity: 46 });
-    }
-    if (bar % 2 === 0) {
-      // Il triangolo va in levare, non sullo stesso colpo del tamburello.
-      notes.push({ id: `triangolo-${bar}`, step: base + 2, duration: 2, sound: 'triangle', rowId: 'triangle', velocity: 40 });
-    }
-  }
-  return notes.filter(note => note.step < song.totalSteps)
-    .map(note => ({ ...note, duration: Math.min(note.duration, song.totalSteps - note.step) }));
 }
 
 // Terze nella tessitura Do4–Do5: sopra Do/Re, sotto le altre altezze previste.
@@ -150,17 +150,19 @@ function harmonyTrack(song, songId) {
     // Let the first voice lead the replies; give the second group only
     // sustained cues and a short closing phrase over the C harmony.
     return [
-      { step: 0, duration: 8, pitch: 'DO' },
-      { step: 32, duration: 8, pitch: 'DO' },
-      { step: 48, duration: 4, pitch: 'SOL' },
-      { step: 56, duration: 8, pitch: 'DO' },
-    ].map(note => ({ ...note, id: `voce2-${note.step}`, velocity: 52 }));
+      { step: 0, duration: 16, pitch: 'DO' },
+      { step: 64, duration: 16, pitch: 'DO' },
+      { step: 96, duration: 8, pitch: 'SOL' },
+      { step: 112, duration: 16, pitch: 'DO' },
+    ].map(note => ({ ...note, instrument: 'choir', rowId: note.pitch, id: `voce2-${note.step}`, velocity: 52 }));
   }
   return song.notes.filter(note => !note.isRest && PITCH_BY_MIDI[THIRD_BELOW[note.midi]]).map((note, index) => ({
     id: `voce2-${index}`,
+    instrument: 'choir',
     step: note.step,
     duration: note.duration,
     pitch: PITCH_BY_MIDI[THIRD_BELOW[note.midi]],
+    rowId: PITCH_BY_MIDI[THIRD_BELOW[note.midi]],
     velocity: 52,
   }));
 }
@@ -180,29 +182,95 @@ function tracksOf(song, songId) {
     { id: 'voce2', layerId: 'voce2', notes: harmonyTrack(song, songId) },
     { id: 'xilo', layerId: 'xilo', notes: xiloTrack(song, songId) },
     { id: 'corpoParole', layerId: 'corpoParole', notes: wordsTrack(song) },
-    { id: 'corpoOstinato', layerId: 'corpoOstinato', notes: ostinatoTrack(song) },
-    { id: 'orff', layerId: 'orff', notes: orffTrack(song) },
+    { id: 'corpoOstinato', layerId: 'corpoOstinato', notes: rhythmTrack(song, GROOVES[songId].body, 54) },
+    { id: 'orff', layerId: 'orff', notes: rhythmTrack(song, GROOVES[songId].orff, 42) },
   ];
+}
+
+const TUTTI = ['voce1', 'voce2', 'xilo', 'corpoOstinato', 'orff'];
+const SECTIONS = {
+  verse: { title: 'Prima strofa', layers: ['voce1', 'corpoOstinato'] },
+  answer: { title: 'Seconda strofa', layers: ['voce1', 'orff'] },
+  solo: { title: 'Strumentale', layers: ['xilo', 'corpoOstinato', 'orff'] },
+  finale: { title: 'Ripresa · tutti', layers: TUTTI },
+};
+
+function concertForm(id) {
+  if (id === 'jingle') return JINGLE_FORM;
+  return GROOVES[id].echo ? ['verse', 'solo', 'answer', 'finale'] : ['verse', 'answer', 'solo', 'finale'];
+}
+
+function sectionSteps(id, section) {
+  const song = CONCERT_SONGS[id];
+  if (id === 'jingle') return song.totalSteps / 2;
+  // In Peixe Vivo basta la prima frase come interludio e l'ultima come ripresa.
+  if (id === 'peixe' && section === 'solo') return 11 * meter(song).barSteps;
+  if (id === 'peixe' && section === 'finale') return 11 * meter(song).barSteps;
+  return song.totalSteps;
+}
+
+function barsFor(id, form) {
+  const song = CONCERT_SONGS[id];
+  return (form ? form.reduce((sum, section) => sum + sectionSteps(id, section), 0) : song.totalSteps)
+    / meter(song).barSteps;
+}
+
+function concertScore(id, form) {
+  const song = CONCERT_SONGS[id];
+  const tracks = tracksOf(song, id);
+  const reply = secondVerse(id, tracks.find(t => t.id === 'voce1').notes);
+  const parts = new Map();
+  const notes = [];
+  const chords = [];
+  let totalSteps = 0;
+  const spans = form.map(section => {
+    const { title, layers } = SECTIONS[section];
+    const length = sectionSteps(id, section);
+    const source = section === 'finale' ? song.totalSteps - length : 0;
+    const first = totalSteps;
+    totalSteps += length;
+    const within = event => event.step >= source && event.step < source + length;
+    const at = event => first + event.step - source;
+    const changes = song.chords.filter(within);
+    if (changes[0]?.step !== source) chords.push({ ...song.chords.findLast(c => c.step <= source), step: first });
+    chords.push(...changes.map(c => ({ ...c, step: at(c) })));
+    for (const track of tracks.filter(t => layers.includes(t.id))) {
+      if (!parts.has(track.id)) parts.set(track.id, { ...track, notes: [] });
+      const material = section === 'answer' && track.id === 'voce1' ? reply : track.notes;
+      const isLead = track.id === (section === 'solo' ? 'xilo' : 'voce1');
+      const events = material.filter(within).map(note => ({
+        ...note, id: `${section}-${track.id}-${note.id}`, step: at(note),
+        lyric: track.id === 'voce1' ? note.lyric : undefined,
+        velocity: track.id === 'xilo' && !isLead ? 48 : note.velocity,
+      }));
+      parts.get(track.id).notes.push(...events);
+      if (isLead) notes.push(...events);
+    }
+    return { id: section, title, first, last: totalSteps, layers };
+  });
+  return { id, title: song.title, timeSignature: song.timeSignature, bpm: SONG_INFO[id].bpm,
+    totalSteps, tracks: [...parts.values()], chords, spans, notes };
 }
 
 export function buildSongScore(songId, layers = null, form) {
   if (songId === 'jingle') {
-    const score = jingleScore(layers, form);
+    const score = jingleScore(layers, form, CONCERT_SONGS.jingle);
     if (layers?.includes('corpoParole')) {
       score.tracks.push({ id: 'corpoParole', layerId: 'corpoParole', notes: wordsTrack(score) });
     }
     return score;
   }
-  const song = REPERTOIRE[songId];
+  const song = CONCERT_SONGS[songId];
   if (!song) return null;
-  const wanted = layers ? new Set(layers) : null;
+  if (form || !layers) return concertScore(songId, form || concertForm(songId));
+  const wanted = new Set(layers);
   return {
     id: songId,
     title: song.title,
     timeSignature: song.timeSignature,
     bpm: SONG_INFO[songId].bpm,
     totalSteps: song.totalSteps,
-    tracks: tracksOf(song, songId).filter(track => !wanted || wanted.has(track.layerId)),
+    tracks: tracksOf(song, songId).filter(track => wanted.has(track.layerId)),
     chords: song.chords,
     spans: [{ id: songId, title: song.title, first: 0, last: song.totalSteps }],
   };
@@ -242,16 +310,13 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
     ? (score.chords || []).filter(chord => chord.step >= offset && chord.step < offset + totalSteps)
       .map(chord => ({ ...chord, step: chord.step - offset }))
     : [];
-  const gestures = ['piedi', 'cosce', 'petto', 'mani'].slice(0, meter(score).pulses).join(', ');
-  const orffPulseNames = ['tamburello', 'legnetti', 'nacchere', 'legnetti'].slice(0, meter(score).pulses);
-  const orffCount = `Una pulsazione per strumento: ${orffPulseNames.join(', ')}. Il triangolo entra in levare ogni due battute.`;
   const jingleCount = songId === 'jingle' && {
     corpoOstinato: 'Strofa: piedi sull’uno e mani sul tre. Ritornello e strumentale: quattro semiminime, piedi, shh, shh, shh. Soffia tre «shh» brevi con la voce.',
     orff: 'Tamburo sull’uno, legnetti sul tre.',
     voce2: 'Solo nel ritornello finale. Resta sul Do quando l’accordo è Fa maggiore.',
   }[layerId];
-  const count = jingleCount || (layerId === 'corpoOstinato' ? `Un gesto per pulsazione: ${gestures}.`
-    : layerId === 'orff' ? orffCount : meta.count);
+  const count = jingleCount || (['corpoOstinato', 'orff'].includes(layerId)
+    ? `Due battute: ${countPattern(songId, layerId)}. Fermati sulla nota finale.` : meta.count);
   return {
     id: `${lesson.id}-${layerId}`,
     lessonId: lesson.id,
@@ -291,36 +356,21 @@ export function buildSongFullScore(songId) {
   return buildSongScore(songId);
 }
 
-export function buildSongMelodyScore(songId) {
-  if (songId === 'jingle') return jingleScore();
-  const song = REPERTOIRE[songId];
-  if (!song) return null;
-  return {
-    title: song.title,
-    timeSignature: song.timeSignature,
-    totalSteps: song.totalSteps,
-    notes: song.notes,
-    chords: song.chords,
-    dynamics: song.dynamics,
-  };
-}
-
 // ---------------------------------------------------------------------------
-// Cinque lezioni per canto
+// Nove lezioni per canto
 
 function lessonText(songId, stage, song) {
-  const bars = stage.form ? stage.form.length * 16 : Math.ceil(song.totalSteps / meter(song).barSteps);
-  const { pulses } = meter(song);
-  const gestures = songId === 'jingle' ? 'piedi, shh, shh, shh' : ['piedi', 'cosce', 'petto', 'mani'].slice(0, pulses).join(', ');
+  const bars = barsFor(songId, stage.form);
+  const gestures = songId === 'jingle' ? 'piedi, shh, shh, shh' : countPattern(songId, 'corpoOstinato');
   const info = SONG_INFO[songId];
   const title = song.title;
   const firstNotes = song.notes.filter(note => !note.isRest).slice(0, 8)
     .map(note => note.pitch.replace('_HIGH', '²').toLowerCase().replace(/^./, c => c.toUpperCase()))
     .join(' ');
-  const repeatsChorus = info.verses?.length > 1 && info.verses[0] === info.verses[1];
+  const orffCue = countPattern(songId, 'orff');
   const templates = {
     L1: {
-      goal: `Ascoltare ${title} per intero e riconoscere la forma: ${bars} battute e le frasi che tornano.`,
+      goal: `Ascoltare la melodia di ${title} e riconoscere le frasi che tornano nelle ${bars} battute.`,
       steps: [
         { title: 'Primo ascolto', minutes: 8, detail: 'Ascolta il brano senza parlare. Alza una mano quando torna la prima frase.' },
         { title: 'Le frasi', minutes: 12, detail: 'Conta le battute e segna con un cenno l’inizio di ogni frase. Non serve ancora cantare.' },
@@ -343,12 +393,12 @@ function lessonText(songId, stage, song) {
       ],
     },
     L3: {
-      goal: `Eseguire l’ostinato del corpo: ${gestures}, un gesto per pulsazione sotto la melodia.`,
+      goal: `Accompagnare il canto con il corpo: ${gestures}.`,
       steps: [
-        { title: 'Il cerchio', minutes: 10, detail: `${pulses} appoggi per battuta: ${gestures}. ${song.timeSignature === '6/8' ? 'Conta tre crome per ogni appoggio.' : 'Riparti dal primo gesto a ogni battuta.'}` },
+        { title: 'Il cerchio', minutes: 10, detail: `Due battute: ${gestures}. Conta anche i tempi vuoti.` },
         { title: 'Sotto la voce', minutes: 12, detail: 'Il maestro canta, la classe suona. Poi si scambiano.' },
         { title: 'Le parole non comandano', minutes: 10, detail: 'L’ostinato resta uguale anche quando la melodia si muove.' },
-        { title: `Un giro · ${bars} battute`, minutes: 13, detail: 'Ostinato e voce. Chi perde il gesto rientra al battito dei piedi.' },
+        { title: `Un giro · ${bars} battute`, minutes: 13, detail: 'Ostinato e voce. Chi perde il gesto rientra al giro successivo.' },
       ],
       groups: [
         { name: 'Body percussion', who: '8–10 allievi', task: 'Ostinato, prima da solo, poi sotto il canto.' },
@@ -361,7 +411,7 @@ function lessonText(songId, stage, song) {
         { title: 'La tecnica', minutes: 10, detail: 'Bacchette alternate, rimbalzo sul legno, colpo al centro della barra.' },
         { title: 'Una frase', minutes: 12, detail: 'Suona la prima frase, due battute per volta. Canta la nota mentre la suoni.' },
         { title: 'Tutta la melodia', minutes: 15, detail: 'Unisci le frasi. Rallenta nei passaggi difficili e riprendi a tempo.' },
-        { title: 'Con il corpo', minutes: 8, detail: 'La base contiene solo lo xilofono. Un gruppo aggiunge dal vivo il ritmo delle parole. Se lo xilofono diatonico incontra una pausa al posto di un’alterazione, lascia quella nota alla voce.' },
+        { title: 'Con il corpo', minutes: 8, detail: `Accompagnate lo xilofono dal vivo: ${gestures}. Lasciate alla voce le note alterate.` },
       ],
       groups: [
         { name: 'Xilofono', who: '1–2 allievi', task: 'Melodia, due battute per volta.' },
@@ -382,41 +432,28 @@ function lessonText(songId, stage, song) {
       ],
     },
     L6: {
-      goal: repeatsChorus
-        ? `Cantare il coro di ${title} con testo e corpo. La seconda strofa ripete il coro: serve a consolidare il testo e il finale.`
-        : `Cantare la prima strofa di ${title} con testo e corpo. La seconda strofa ha lo stesso ritmo e un testo nuovo.`,
+      goal: `Aprire ${title} con la voce e il corpo. ${GROOVES[songId]?.cue || ''}`,
       steps: [
         { title: 'La prima strofa', minutes: 10, detail: 'Leggi la strofa qui sotto, una frase per volta. Poi canta il testo sulla melodia.' },
-        { title: 'Testo e piedi', minutes: 12, detail: 'Le parole vanno con il clap; i piedi tengono la pulsazione.' },
-        { title: 'Le due strofe', minutes: 12, detail: repeatsChorus
-          ? 'Leggi anche la seconda strofa: ripete lo stesso testo. Il testo resta uguale, la melodia resta uguale.'
-          : 'Leggi anche la seconda strofa e confrontala con la prima: cambia il testo, resta la melodia. La seconda strofa si canta nella lezione 7.' },
-        { title: 'Prova di strofa', minutes: 11, detail: 'Canta la prima strofa due volte, senza fermarti. Chi sbaglia rientra al battito dei piedi.' },
+        { title: 'Il giro', minutes: 12, detail: gestures },
+        { title: 'A gruppi', minutes: 12, detail: 'Metà classe canta, metà accompagna. Scambiatevi i ruoli mantenendo lo stesso giro.' },
+        { title: 'Prova di strofa', minutes: 11, detail: 'Canta la prima strofa due volte, senza fermarti. Rientra alla frase successiva.' },
       ],
       groups: [
         { name: 'Coro', who: 'classe intera', task: 'Canta la prima strofa con testo.' },
-        { name: 'Body percussion', who: '8–10 allievi', task: 'Tiene il ritmo delle parole e la pulsazione.' },
+        { name: 'Body percussion', who: '8–10 allievi', task: gestures },
       ],
     },
     L7: {
-      goal: repeatsChorus
-        ? `Cantare il coro di ${title} una seconda volta: la ripresa consolida il testo e il finale. La variazione strumentale accompagna il canto.`
-        : `Cantare la seconda strofa di ${title}: il testo cambia, la melodia resta. La variazione strumentale accompagna il canto.`,
+      goal: `Cantare la seconda strofa di ${title} con Orff al posto del corpo.`,
       steps: [
-        { title: 'La seconda strofa', minutes: 10, detail: repeatsChorus
-          ? 'Rileggi il coro qui sotto. Poi cantalo una seconda volta sulla stessa melodia.'
-          : 'Leggi la strofa qui sotto. Dilla, poi cantala sulla stessa melodia della prima.' },
-        { title: 'Xilofono e strumentario', minutes: 12, detail: 'Xilofono sulla melodia, strumentario sul ritmo. La voce ascolta.' },
-        { title: 'Entra la voce', minutes: 12, detail: repeatsChorus
-          ? 'La voce canta di nuovo il coro sopra la base strumentale.'
-          : 'La voce canta il nuovo testo sopra la base strumentale.' },
-        { title: 'Le due strofe di fila', minutes: 11, detail: repeatsChorus
-          ? 'Canta il coro due volte senza fermarti. Il testo resta uguale, il tempo resta.'
-          : 'Canta la prima e la seconda strofa senza fermarti. Il testo cambia, il tempo resta.' },
+        { title: 'La seconda strofa', minutes: 10, detail: 'Recita il nuovo testo e ascolta dove ripetere una nota per le sillabe in più.' },
+        { title: 'Due battute', minutes: 12, detail: orffCue },
+        { title: 'Entra la voce', minutes: 12, detail: 'Il corpo ascolta. Canta sopra lo strumentario, una frase alla volta.' },
+        { title: 'La risposta', minutes: 11, detail: 'Ripeti la strofa intera e chiudi con il coro.' },
       ],
       groups: [
-        { name: 'Xilofono', who: '1–2 allievi', task: 'Melodia della seconda strofa.' },
-        { name: 'Strumentario', who: '4–5 allievi', task: 'Ritmo della seconda strofa.' },
+        { name: 'Strumentario', who: '4–5 allievi', task: orffCue },
         { name: 'Coro', who: 'classe intera', task: 'Canta la seconda strofa.' },
       ],
     },
@@ -449,6 +486,21 @@ function lessonText(songId, stage, song) {
     },
   };
   const text = templates[stage.id];
+  if (songId !== 'jingle') {
+    if (stage.id === 'L3') text.goal = `${GROOVES[songId].cue} ${text.goal}`;
+    if (stage.id === 'L8') {
+      text.goal = 'Prova i due passaggi più ricchi: prima lo xilofono con corpo e Orff, poi il finale con i due cori.';
+      text.steps[0].detail = `Corpo: ${gestures}. Orff: ${orffCue}. Aggiungi la melodia allo xilofono.`;
+      text.groups[2].task = gestures;
+      text.groups.push({ name: 'Orff', who: '2 allievi', task: orffCue },
+        { name: 'Xilofono', who: '1–2 allievi', task: 'Guida lo strumentale, poi suona piano sotto i cori.' });
+    }
+    if (stage.id === 'L9') {
+      text.goal = stage.form.map(id => SECTIONS[id].title).join(' → ') + '.';
+      text.steps[0].detail = 'Strofa 1: canta con il corpo. Strofa 2: canta con Orff. Prova gli attacchi separatamente.';
+      text.steps[1].detail = 'Durante lo strumentale il coro tace. Nel finale lo xilofono si alleggerisce ed entra la seconda voce.';
+    }
+  }
   if (songId === 'jingle') {
     if (stage.id === 'L1') text.goal = `Ascolta le cinque sezioni. ${info.verseNote}`;
     if (stage.id === 'L3') text.steps[0].detail = 'Piedi sull’uno. Sui tempi 2, 3 e 4 fai tre «shh» leggeri con la voce, come sonagli.';
@@ -473,19 +525,18 @@ function lessonText(songId, stage, song) {
 }
 
 export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
-  const song = REPERTOIRE[songId];
+  const song = CONCERT_SONGS[songId];
   const info = SONG_INFO[songId];
-  const totalSteps = songId === 'jingle' ? JINGLE_FORM.length * song.totalSteps / 2 : song.totalSteps;
-  const bars = Math.ceil(totalSteps / meter(song).barSteps);
-  const repeatsChorus = info.verses?.length > 1 && info.verses[0] === info.verses[1];
+  const bars = barsFor(songId, concertForm(songId));
+  const totalSteps = bars * meter(song).barSteps;
   const stages = [
     { id: 'L1', phase: 'Fondamenta', title: 'Ascolto e forma', focus: 'Riconoscere il brano', minutes: 40, layers: ['voce1'] },
     { id: 'L2', phase: 'Fondamenta', title: 'Le parole in ritmo', focus: 'Testo e pulsazione', minutes: 45, layers: ['voce1', 'corpoParole'] },
     { id: 'L3', phase: 'Strumenti', title: 'Il corpo in ostinato', focus: `Ostinato in ${song.timeSignature}`, minutes: 45, layers: ['voce1', 'corpoOstinato'] },
     { id: 'L4', phase: 'Strumenti', title: 'La melodia allo xilofono', focus: 'Melodia alle bacchette', minutes: 45, layers: ['xilo'] },
     { id: 'L5', phase: 'Voci', title: 'La seconda voce', focus: 'Armonia sotto la melodia', minutes: 45, layers: ['voce1', 'voce2'] },
-    { id: 'L6', phase: 'Voci', title: repeatsChorus ? 'Il coro' : 'Prima strofa', focus: 'Testo, corpo e pulsazione', minutes: 45, layers: ['voce1', 'corpoParole'], verseIndexes: [0, 1] },
-    { id: 'L7', phase: 'Montaggio', title: repeatsChorus ? 'Ripresa del coro' : 'Seconda strofa', focus: repeatsChorus ? 'Il coro una seconda volta' : 'Nuovo testo e variazione', minutes: 45, layers: ['voce1', 'xilo', 'orff'], verseIndexes: [1] },
+    { id: 'L6', phase: 'Voci', title: 'Prima strofa', focus: 'Voce e corpo', minutes: 45, layers: SECTIONS.verse.layers, form: ['verse'], verseIndexes: [0] },
+    { id: 'L7', phase: 'Montaggio', title: 'Seconda strofa', focus: 'Voce e Orff', minutes: 45, layers: SECTIONS.answer.layers, form: ['answer'], verseIndexes: [1] },
     { id: 'L8', phase: 'Montaggio', title: 'Ritmo e armonia', focus: 'Armonia e ostinato', minutes: 45, layers: ['voce2', 'corpoOstinato', 'orff'] },
     { id: 'L9', phase: 'Concerto', title: 'Tutti insieme', focus: 'Il brano completo', minutes: info.minutes, layers: ['voce1', 'voce2', 'xilo', 'corpoOstinato', 'orff'] },
   ];
@@ -499,6 +550,9 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
     Object.assign(stages[6], { title: 'Ripresa della prima strofa', focus: 'Voce e Orff', layers: ['voce1', 'orff'], verseIndexes: [0] });
     stages[7].layers.unshift('voce1');
     stages[8].verseIndexes = [0, 1];
+  } else {
+    Object.assign(stages[7], { title: 'Strumentale e finale', focus: 'Dallo xilofono ai due cori', layers: TUTTI, form: ['solo', 'finale'] });
+    Object.assign(stages[8], { form: concertForm(songId), verseIndexes: [0, 1] });
   }
   const lessons = stages.map((stage, index) => {
     const text = lessonText(songId, stage, song);
@@ -519,7 +573,7 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
       minutes: stage.minutes,
       bpm: info.bpm,
       play: { layers: stage.layers, form: stage.form,
-        bars: stage.form ? stage.form.length * 16 : bars },
+        bars: barsFor(songId, stage.form) },
       goal: text.goal,
       steps,
       groups: text.groups,
@@ -549,7 +603,7 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
     timeSignature: song.timeSignature,
     verses: info.verses || null,
     verseSources: info.verseSources || null,
-    verseNote: info.verseNote || '',
+    verseNote: songId === 'wish' ? 'Il concerto usa le prime due strofe. Le altre due sono disponibili per il canto in classe.' : info.verseNote || '',
     lessons,
   }];
 }));

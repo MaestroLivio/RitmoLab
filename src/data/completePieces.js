@@ -52,39 +52,19 @@ function melodicNotes(material, instrument, velocity) {
   }));
 }
 
-// Body percussion · ritmo delle parole: clap sul ritmo della melodia e piedi
-// sul primo tempo. È il primo strato, quello della strofa essenziale.
-function bodyWordRhythm() {
-  const notes = MELODY.filter(note => !note.isRest).map((note, index) => ({
-    id: `parole-clap-${index}`, step: note.step, duration: 2, sound: 'clap', velocity: 60,
-    lyric: note.lyric,
-  }));
-  for (let bar = 0; bar < SONG_BARS; bar++) {
-    notes.push({ id: `parole-piedi-${bar}`, step: bar * BAR, duration: 2, sound: 'feet', velocity: 70 });
-  }
-  return notes.sort((a, b) => a.step - b.step);
-}
+// Ogni frase ha otto pulsazioni. Sul 7 la voce si posa sulla minima
+// («star», «are»…); l'8 resta libero per il respiro.
+const BODY = [[1, 'feet'], [7, 'clap']];
+const ORFF = [[3, 'claves'], [5, 'triangle']];
+const BODY_CUE = 'Piede sull’uno della prima battuta, mani sul tre della seconda («star»).';
+const ORFF_CUE = 'Legnetti sul tre della prima battuta, triangolo sull’uno della seconda.';
 
-// Body percussion · ostinato: tutti e quattro i suoni del corpo, uno per tempo.
-const OSTINATO = [
-  { beat: 0, sound: 'feet', velocity: 68 },   // piedi
-  { beat: 1, sound: 'thighs', velocity: 54 }, // cosce
-  { beat: 2, sound: 'chest', velocity: 58 },  // petto
-  { beat: 3, sound: 'clap', velocity: 64 },   // clap
-];
-
-function bodyOstinato() {
-  const notes = [];
-  for (let bar = 0; bar < SONG_BARS; bar++) {
-    OSTINATO.forEach((hit, index) => notes.push({
-      id: `ostinato-${bar}-${index}`,
-      step: bar * BAR + hit.beat * 4,
-      duration: 2,
-      sound: hit.sound,
-      velocity: hit.velocity,
+function phraseRhythm(pattern, velocity) {
+  return REPERTOIRE.twinkle.phraseStarts.flatMap(start =>
+    pattern.map(([beat, sound]) => {
+      const step = start + (beat - 1) * 4;
+      return { id: `${sound}-${step}`, step, duration: beat === 7 ? 8 : 4, sound, velocity };
     }));
-  }
-  return notes;
 }
 
 // Xilofono. È l'unico strumento intonato: cambia ruolo secondo la sezione.
@@ -113,81 +93,47 @@ function xiloIntro() {
 
 function xiloFinale() {
   return [
-    { id: 'xilo-fin-do', step: SONG_STEPS, duration: 16, pitch: 'C5', instrument: 'xylophone', velocity: 78 },
-    { id: 'xilo-fin-mi', step: SONG_STEPS + 2, duration: 14, pitch: 'E5', instrument: 'xylophone', velocity: 70 },
-    { id: 'xilo-fin-sol', step: SONG_STEPS + 4, duration: 12, pitch: 'G5', instrument: 'xylophone', velocity: 66 },
+    { id: 'xilo-fin-do', step: SONG_STEPS, duration: 4, pitch: 'DO', instrument: 'xylophone', velocity: 68 },
+    { id: 'xilo-fin-mi', step: SONG_STEPS + 4, duration: 4, pitch: 'MI', instrument: 'xylophone', velocity: 60 },
+    { id: 'xilo-fin-sol', step: SONG_STEPS + 8, duration: 8, pitch: 'SOL', instrument: 'xylophone', velocity: 54 },
   ];
 }
 
 function xiloPart(sectionId) {
   if (sectionId === 'intro') return xiloIntro();
   if (sectionId === 'v2') return xiloBordone();
-  if (sectionId === 'v3' || sectionId === 'v4') return melodicNotes(MELODY, 'xylophone', 74);
+  if (sectionId === 'v3' || sectionId === 'v4') return melodicNotes(MELODY, 'xylophone', sectionId === 'v3' ? 74 : 48);
   if (sectionId === 'coda') return xiloFinale();
   return [];
-}
-
-// Strumentario Orff: triangolo, legnetti, nacchere, tamburelli.
-// Tamburelli sul primo tempo, nacchere sul terzo, legnetti sul due e sul quattro,
-// triangolo all'inizio delle frasi dispari.
-function orffPart() {
-  const notes = [];
-  for (let bar = 0; bar < SONG_BARS; bar++) {
-    notes.push({ id: `tamb-${bar}`, step: bar * BAR, duration: 2, sound: 'tambourine', velocity: 54 });
-    notes.push({ id: `nacchere-${bar}`, step: bar * BAR + 8, duration: 2, sound: 'tick', velocity: 40 });
-    notes.push({ id: `legnetti-${bar}-2`, step: bar * BAR + 4, duration: 2, sound: 'claves', velocity: 46 });
-    notes.push({ id: `legnetti-${bar}-4`, step: bar * BAR + 12, duration: 2, sound: 'claves', velocity: 46 });
-    if (bar % 2 === 0) {
-      // Il triangolo va in levare, non sullo stesso colpo del tamburello.
-      notes.push({ id: `triangolo-${bar}`, step: bar * BAR + 2, duration: 2, sound: 'triangle', velocity: 40 });
-    }
-  }
-  return notes;
 }
 
 // Introduzione: solo triangolo che sale verso l'entrata del coro.
 function introTriangle() {
   return [
-    [32, 30], [36, 32], [40, 36], [44, 40], [48, 46], [56, 52],
+    [32, 38], [48, 48],
   ].map(([step, velocity], index) => ({
-    id: `intro-triangolo-${index}`, step, duration: 2, sound: 'triangle', velocity,
+    id: `intro-triangolo-${index}`, step, duration: BAR, sound: 'triangle', velocity,
   }));
 }
 
-// Voce 2: controcanto di note lunghe. Si muove per gradi vicini, tocca la
-// mediante e la settima solo dove l'accordo le sostiene, e chiude sulla quinta.
-const COUNTER_LINE = [
-  [0, 0, 16, 'MI'], [1, 0, 16, 'DO_HIGH'],
-  [2, 0, 16, 'DO_HIGH'],
-  [3, 0, 8, 'SI'], [3, 2, 8, 'SOL'],
-  [4, 0, 16, 'DO_HIGH'],
-  [5, 0, 8, 'SOL'], [5, 2, 8, 'SI'],
-  [6, 0, 16, 'DO_HIGH'],
-  [7, 0, 8, 'SOL'], [7, 2, 8, 'SI'],
-  [8, 0, 16, 'DO_HIGH'],
-  [9, 0, 16, 'DO_HIGH'],
-  [10, 0, 16, 'DO_HIGH'],
-  [11, 0, 8, 'SI'], [11, 2, 8, 'SOL'],
-];
-
+// Do alto è comune a Do e Fa. Nelle due frasi centrali Sol–Si
+// prepara il ritorno al Do; nelle cadenze il Si risolve sul Do alto.
 function counterVoice() {
-  return COUNTER_LINE.map(([bar, beat, duration, pitch], index) => ({
-    id: `voce2-${index}`, step: bar * BAR + beat * 4, duration, pitch,
-    instrument: 'flute', velocity: 56,
-  }));
-}
-
-function voiceOne(sectionId) {
-  const notes = melodicNotes(MELODY, 'flute', 78);
-  if (sectionId === 'coda') {
-    notes.push({ id: 'voce-fin', step: SONG_STEPS, duration: 16, pitch: 'DO', instrument: 'flute', velocity: 62 });
+  const notes = [];
+  for (const [i, { step, symbol }] of VERSE_CHORDS.entries()) {
+    const pitch = symbol === 'G7' ? 'SI'
+      : symbol === 'C' && step % BAR === 0 && VERSE_CHORDS[i + 1]?.symbol === 'G7' ? 'SOL' : 'DO_HIGH';
+    if (step % BAR && notes.at(-1)?.pitch === pitch) notes.at(-1).duration = BAR;
+    else notes.push({ id: `voce2-${step}`, step, duration: HALF_BAR, pitch, instrument: 'choir', velocity: 52 });
   }
   return notes;
 }
 
-function wordsInCoda() {
-  const notes = bodyWordRhythm();
-  notes.push({ id: 'parole-fin', step: SONG_STEPS, duration: 2, sound: 'clap', velocity: 66 });
+function voiceOne(sectionId) {
+  const notes = melodicNotes(MELODY, 'choir', sectionId === 'coda' ? 62 : 78);
+  if (sectionId === 'coda') {
+    notes.push({ id: 'voce-fin', step: SONG_STEPS, duration: 16, pitch: 'DO', instrument: 'choir', velocity: 56 });
+  }
   return notes;
 }
 
@@ -196,9 +142,11 @@ function layerNotes(layerId, sectionId) {
     case 'voce1': return voiceOne(sectionId);
     case 'voce2': return counterVoice();
     case 'xilo': return xiloPart(sectionId);
-    case 'orff': return sectionId === 'intro' ? introTriangle() : orffPart();
-    case 'corpoParole': return sectionId === 'coda' ? wordsInCoda() : bodyWordRhythm();
-    case 'corpoOstinato': return bodyOstinato();
+    case 'orff': return sectionId === 'intro' ? introTriangle() : phraseRhythm(ORFF, 42);
+    case 'corpoParole': return MELODY.map(({ step, duration, lyric }) => ({
+      id: `parole-${step}`, step, duration, lyric, sound: 'clap', velocity: 50,
+    }));
+    case 'corpoOstinato': return phraseRhythm(BODY, sectionId === 'coda' ? 42 : 54);
     default: return [];
   }
 }
@@ -210,8 +158,8 @@ export const FAMILIES = {
   voce: { label: 'Voce', detail: 'melodia all’unisono', tone: 'voce', icon: '🎤' },
   voce2: { label: 'Voce 2', detail: 'controcanto delle stelle', tone: 'voce', icon: '🎶' },
   xilo: { label: 'Xilofono', detail: 'melodia, bordone e arpeggio finale', tone: 'orff', icon: '🎼' },
-  orff: { label: 'Strumentario Orff', detail: 'triangolo · legnetti · nacchere · tamburelli', tone: 'percussioni', icon: '🔔' },
-  corpo: { label: 'Body percussion', detail: 'cosce · petto · clap · piedi', tone: 'corpo', icon: '👏' },
+  orff: { label: 'Strumentario Orff', detail: 'triangolo · legnetti', tone: 'percussioni', icon: '🔔' },
+  corpo: { label: 'Body percussion', detail: 'mani · piedi', tone: 'corpo', icon: '👏' },
 };
 
 export const FAMILY_ORDER = ['voce', 'voce2', 'xilo', 'orff', 'corpo'];
@@ -220,9 +168,9 @@ export const LAYERS = {
   voce1: { label: 'Voce', short: 'Voce', family: 'voce', who: 'Coro A' },
   voce2: { label: 'Voce 2', short: 'Voce 2', family: 'voce2', who: 'Coro B' },
   xilo: { label: 'Xilofono', short: 'Xilofono', family: 'xilo', who: 'Xilofono' },
-  orff: { label: 'Strumentario Orff', short: 'Orff', family: 'orff', who: 'Triangolo · legnetti · nacchere · tamburelli' },
-  corpoParole: { label: 'Ritmo delle parole', short: 'Parole', family: 'corpo', who: 'Clap e piedi' },
-  corpoOstinato: { label: 'Ostinato 1-2-3-4', short: 'Ostinato', family: 'corpo', who: 'Piedi, cosce, petto, clap' },
+  orff: { label: 'Strumentario Orff', short: 'Orff', family: 'orff', who: 'Gruppo Orff' },
+  corpoParole: { label: 'Gesti e parole', short: 'Parole', family: 'corpo', who: 'Gruppo corpo' },
+  corpoOstinato: { label: 'Ostinato a due battute', short: 'Ostinato', family: 'corpo', who: 'Gruppo corpo' },
 };
 
 export const COMPLETE_PIECE = {
@@ -247,7 +195,7 @@ export const FORM = [
     bars: 4,
     layers: ['xilo', 'orff'],
     text: 'Lo xilofono espone il motivo della stella, poi il triangolo sale e prepara il respiro. Il coro aspetta in silenzio: è il sipario che si apre.',
-    changes: 'Entra lo xilofono. Nessuna voce, nessun altro strumento.',
+    changes: 'Lo xilofono chiama, il triangolo risponde. Il coro aspetta.',
   },
   {
     id: 'v1',
@@ -255,19 +203,19 @@ export const FORM = [
     title: 'Strofa 1 · Essenziale',
     kicker: 'Dodici battute · voce e corpo',
     bars: 12,
-    layers: ['voce1', 'corpoParole'],
-    text: 'Voce all’unisono, piedi sul primo tempo, clap sul ritmo delle parole. Nessuno strumento: la melodia è nuda e ogni parola arriva.',
+    layers: ['voce1', 'corpoOstinato'],
+    text: 'Il piede apre ogni frase. Le mani rispondono sulla parola lunga, come «star» o «are».',
     changes: 'Nasce la forma. Il pubblico sente il brano per la prima volta.',
   },
   {
     id: 'v2',
     number: 2,
     title: 'Strofa 2 · Media',
-    kicker: 'Dodici battute · corpo, Orff e xilofono',
+    kicker: 'Dodici battute · voce, Orff e xilofono',
     bars: 12,
-    layers: ['voce1', 'corpoOstinato', 'xilo', 'orff'],
-    text: 'La stessa melodia, ma le mani si liberano: ostinato piedi–cosce–petto–clap, xilofono al bordone, legnetti, nacchere, tamburelli e triangolo.',
-    changes: 'Si aggiungono il pavimento armonico dello xilofono e il ritmo indipendente del corpo. Il suono si allarga, il tempo non cambia.',
+    layers: ['voce1', 'xilo', 'orff'],
+    text: `Lo xilofono tiene il bordone sotto la voce. ${ORFF_CUE}`,
+    changes: 'Il corpo si ferma. Entrano Orff e xilofono.',
   },
   {
     id: 'v3',
@@ -276,7 +224,7 @@ export const FORM = [
     kicker: 'Dodici battute · solo strumenti e corpo',
     bars: 12,
     layers: ['xilo', 'orff', 'corpoOstinato'],
-    text: 'Il coro tace. Lo xilofono canta la melodia, lo strumentario Orff tiene la griglia ritmica, il corpo sostiene l’ostinato.',
+    text: 'Lo xilofono canta. Torna il corpo e si incastra con Orff: piede, legnetti, triangolo, mani.',
     changes: 'Escono le voci, lo xilofono passa alla melodia. È il momento in cui si ascolta il lavoro dello strumentario.',
   },
   {
@@ -286,7 +234,7 @@ export const FORM = [
     kicker: 'Dodici battute · tutti',
     bars: 12,
     layers: ['voce1', 'voce2', 'xilo', 'orff', 'corpoOstinato'],
-    text: 'Tutti gli strati insieme: due cori, xilofono, strumentario Orff completo e body percussion. Lo xilofono raddoppia la voce, la seconda voce tiene il controcanto delle stelle.',
+    text: 'Entrano i due cori. Sotto il canto continuano lo xilofono e lo stesso giro di due battute.',
     changes: 'La strofa del tutti: il culmine della forma, con la doppia voce.',
   },
   {
@@ -295,8 +243,8 @@ export const FORM = [
     title: 'Coda · Ritorno essenziale',
     kicker: 'Tredici battute · voce e corpo, poi l’arpeggio',
     bars: 13,
-    layers: ['voce1', 'corpoParole', 'xilo'],
-    text: 'Si torna all’inizio: voce e mani, la stessa leggerezza della strofa 1. Nell’ultima battuta lo xilofono disegna l’arpeggio di Do e tutti battono l’ultimo clap.',
+    layers: ['voce1', 'corpoOstinato', 'xilo'],
+    text: 'Voce e corpo come nella prima strofa, più piano. Lo xilofono chiude con Do, Mi, Sol.',
     changes: 'Si spengono gli strumenti, resta la memoria dell’inizio. Poi l’arpeggio finale.',
   },
 ];
@@ -360,15 +308,15 @@ export const LESSONS = [
     focus: 'Body percussion 1 e canto',
     minutes: 50,
     bpm: 78,
-    play: { sequence: ['v1'], layers: ['voce1', 'corpoParole'], bars: 12 },
-    goal: 'Eseguire il primo strato completo: piedi sul primo tempo, clap sul ritmo delle parole, voce all’unisono. È la materia della strofa essenziale.',
+    play: { sequence: ['v1'], layers: ['voce1', 'corpoOstinato'], bars: 12 },
+    goal: 'Apri ogni frase con il piede e rispondi con le mani sulla nota lunga. Il coro canta all’unisono.',
     groups: [
       { name: 'Gruppo Corpo', who: '8–10 allievi', task: 'Piedi e clap, poi anche la voce.' },
       { name: 'Gruppo Voci', who: '10–12 allievi', task: 'Canta e ascolta il gesto dell’altro gruppo.' },
     ],
     steps: [
-      { title: 'Piedi soli', minutes: 8, detail: 'Piedi sul primo tempo di ogni battuta. Il resto del corpo resta fermo e leggero: niente spalle che salgono.' },
-      { title: 'Mani sopra i piedi', minutes: 10, detail: 'Aggiungi il clap sul ritmo delle parole. Prima solo mani, poi piedi e mani insieme, poi la voce.' },
+      { title: 'Piedi soli', minutes: 8, detail: 'Piedi sul primo tempo delle battute dispari. Aspetta due battute prima di ricominciare.' },
+      { title: 'La risposta', minutes: 10, detail: 'Batti le mani sul tre della seconda battuta, quando canti «star». Ripeti alla fine di ogni frase.' },
       { title: 'Due gruppi', minutes: 12, detail: 'Metà classe fa body percussion, metà canta. Poi si scambiano. Chi suona ascolta la voce, chi canta ascolta il gesto.' },
       { title: 'Tutti insieme', minutes: 12, detail: 'Tutta la classe: piedi, mani e voce per dodici battute.' },
       { title: 'Prova di concerto', minutes: 8, detail: 'Ingresso dopo quattro tempi contati, uscita sull’ultima minima con le mani aperte. Si prova due volte.' },
@@ -406,47 +354,46 @@ export const LESSONS = [
     focus: 'La melodia allo xilofono',
     minutes: 50,
     bpm: 72,
-    play: { sequence: ['v3'], layers: ['xilo', 'corpoParole'], bars: 8 },
+    play: { sequence: ['v3'], layers: ['xilo', 'corpoOstinato'], bars: 8 },
     goal: 'Trasferire la melodia dalla voce allo xilofono: quattro battute, poi otto, con bacchette alternate e suono pieno. Lo strumento deve fraseggiare come la voce.',
     groups: [
       { name: 'Xilofono', who: '1–2 allievi', task: 'Melodia, due battute per volta.' },
-      { name: 'Corpo', who: '8–10 allievi', task: 'Batte il ritmo delle parole mentre lo xilofono suona.' },
+      { name: 'Corpo', who: '8–10 allievi', task: BODY_CUE },
       { name: 'Coro', who: 'resto della classe', task: 'Ascolta e riconosce le frasi; canta dentro, senza voce.' },
     ],
     steps: [
       { title: 'La tecnica', minutes: 10, detail: 'Bacchette alternate, rimbalzo sul legno, colpo al centro della barra. Prova su Do–Sol–La senza brano.' },
       { title: 'Quattro battute', minutes: 12, detail: 'Do Do Sol Sol | La La Sol. Prima a mani separate, poi alternate. Canta la nota mentre la suoni.' },
       { title: 'Otto battute', minutes: 12, detail: 'Aggiungi Fa Fa Mi Mi | Re Re Do. Il passaggio Fa–Mi è il più delicato: rallenta e ascolta il semitono.' },
-      { title: 'Con il corpo', minutes: 10, detail: 'Lo xilofono suona e il gruppo corpo batte il ritmo delle parole. Poi solo xilofono: si ascolta il fraseggio senza appoggio.' },
+      { title: 'Con il corpo', minutes: 10, detail: BODY_CUE },
       { title: 'Il fraseggio', minutes: 6, detail: 'Ogni due battute una respirazione: la bacchetta si alza, non si trascina da una nota all’altra.' },
     ],
-    success: 'Otto battute di melodia allo xilofono, a tempo, con il ritmo delle parole nelle mani.',
+    success: 'Otto battute di melodia allo xilofono con il giro di piedi e mani.',
     tip: 'Lo xilofono non deve correre: le bacchette seguono il respiro della frase, non il contrario.',
     adds: 'Quinto mattone: la melodia passa nelle mani. Il coro ascolta la propria parte suonata.',
   },
   {
     id: 'BC6', number: 6, phase: 'Strumenti',
-    title: 'Il ritmo indipendente',
-    focus: 'Ostinato di body percussion',
+    title: 'La risposta degli strumenti',
+    focus: 'Legnetti e triangolo',
     minutes: 50,
     bpm: 78,
-    play: { sequence: ['v2'], layers: ['corpoOstinato', 'voce1'], bars: 12 },
-    goal: 'Eseguire un ostinato che non coincide con la melodia: piedi 1, cosce 2, petto 3, clap 4. Le mani si liberano dalla parola e il corpo usa tutti i suoi quattro suoni.',
+    play: { sequence: ['v2'], layers: ['orff', 'voce1'], bars: 12 },
+    goal: ORFF_CUE,
     groups: [
-      { name: 'Body percussion', who: '8–10 allievi', task: 'Ostinato, prima da solo, poi sotto il canto.' },
-      { name: 'Voci', who: '10–12 allievi', task: 'Canta e non lascia che il gesto cambi il tempo.' },
-      { name: 'Strumentario Orff', who: '3–4 allievi', task: 'Legnetti sui tempi 2 e 4.' },
+      { name: 'Voci', who: '10–12 allievi', task: 'Canta e ascolta i due timbri.' },
+      { name: 'Strumentario Orff', who: '2 allievi', task: ORFF_CUE },
     ],
     steps: [
-      { title: 'Il cerchio', minutes: 10, detail: 'Piede, coscia, petto, clap. Quattro gesti che tornano: si impara a due battute, poi a quattro.' },
+      { title: 'Il cerchio', minutes: 10, detail: 'Conta due battute. I legnetti suonano sul secondo «twin», il triangolo su «lit».' },
       { title: 'Sotto la voce', minutes: 12, detail: 'Il maestro canta, la classe suona. Poi si scambiano: chi suonava canta e viceversa.' },
-      { title: 'Le parole non comandano', minutes: 10, detail: 'L’ostinato resta uguale anche quando la melodia si muove: la mano non segue «lit-tle star».' },
-      { title: 'Legnetti', minutes: 10, detail: 'Gruppo Orff: legnetti sul due e sul quattro, leggeri. Si aggiungono all’ostinato.' },
-      { title: 'Dodici battute', minutes: 8, detail: 'Ostinato, legnetti e voce. Chi perde il gesto rientra al battito dei piedi, senza fermarsi.' },
+      { title: 'Due timbri', minutes: 10, detail: ORFF_CUE },
+      { title: 'Scambio', minutes: 10, detail: 'Scambiatevi gli strumenti e ripetete il giro.' },
+      { title: 'Dodici battute', minutes: 8, detail: 'Canto e Orff. Lascia risuonare il triangolo fino alla fine della frase.' },
     ],
-    success: 'Dodici battute di ostinato sotto il canto, senza perdere il clap finale.',
+    success: 'Dodici battute di ostinato con il silenzio alla fine di ogni frase.',
     tip: 'Conta a voce alta «uno-due-tre-quattro» solo per le prime due battute; poi il gesto deve camminare da solo.',
-    adds: 'Sesto mattone: il corpo diventa indipendente dalla voce.',
+    adds: 'Entrano legnetti e triangolo. Il corpo ascolta.',
   },
   {
     id: 'BC7', number: 7, phase: 'Accoppiamenti',
@@ -455,17 +402,17 @@ export const LESSONS = [
     minutes: 50,
     bpm: 76,
     play: { sequence: ['v3'], layers: ['xilo', 'corpoOstinato', 'orff'], bars: 8 },
-    goal: 'Mettere insieme due piani che non si guardano: la melodia allo xilofono e l’ostinato del corpo. Poi aggiungere legnetti, nacchere, tamburelli e triangolo.',
+    goal: 'Unire i due giri già imparati sotto la melodia dello xilofono.',
     groups: [
       { name: 'Xilofono', who: '1–2 allievi', task: 'Melodia.' },
-      { name: 'Body percussion', who: '8–10 allievi', task: 'Ostinato 1-2-3-4.' },
-      { name: 'Strumentario Orff', who: '4–5 allievi', task: 'Tamburelli, nacchere, legnetti, triangolo.' },
+      { name: 'Body percussion', who: '8–10 allievi', task: BODY_CUE },
+      { name: 'Strumentario Orff', who: '2 allievi', task: ORFF_CUE },
     ],
     steps: [
       { title: 'Due piani separati', minutes: 10, detail: 'Xilofono da una parte, corpo dall’altra. Ognuno tiene il suo senza guardare l’altro.' },
       { title: 'Il primo incontro', minutes: 12, detail: 'Xilofono e corpo insieme per quattro battute. Il maestro tiene il tempo con la bacchetta.' },
-      { title: 'Aggiungi lo strumentario', minutes: 10, detail: 'Tamburelli sul primo tempo, legnetti sul due e sul quattro, triangolo all’inizio delle frasi dispari.' },
-      { title: 'Le nacchere', minutes: 8, detail: 'Un colpo secco sul terzo tempo: completa la griglia ritmica senza coprire la melodia.' },
+      { title: 'Aggiungi lo strumentario', minutes: 10, detail: ORFF_CUE },
+      { title: 'Il respiro', minutes: 8, detail: 'Dopo il clap lascia un tempo di silenzio prima del piede.' },
       { title: 'Otto battute di insieme', minutes: 10, detail: 'Tutti i piani, senza voce. Poi una volta con la voce del maestro.' },
     ],
     success: 'Otto battute con tre piani sovrapposti, senza fermarsi e senza accelerare.',
@@ -478,8 +425,8 @@ export const LESSONS = [
     focus: 'Montaggio della strofa 1',
     minutes: 50,
     bpm: 80,
-    play: { sequence: ['v1'], layers: ['voce1', 'corpoParole'], bars: 12 },
-    goal: 'Mettere in scena la strofa 1: voce all’unisono, piedi sul primo tempo, clap sul ritmo delle parole. Con conteggio d’ingresso, chiusa e inchino.',
+    play: { sequence: ['v1'], layers: ['voce1', 'corpoOstinato'], bars: 12 },
+    goal: 'Mettere in scena la strofa 1: coro all’unisono, piede a inizio frase e mani sulla nota lunga.',
     groups: [
       { name: 'Tutti', who: 'classe intera', task: 'Coro e corpo insieme, con la disposizione di concerto.' },
       { name: 'Maestro', who: 'conduce', task: 'Ingressi, respiri e chiusa con la bacchetta.' },
@@ -501,23 +448,22 @@ export const LESSONS = [
     focus: 'Montaggio della strofa 2',
     minutes: 55,
     bpm: 82,
-    play: { sequence: ['v2'], layers: ['voce1', 'corpoOstinato', 'xilo', 'orff'], bars: 12 },
-    goal: 'Costruire la strofa 2: la stessa melodia, ma con il corpo in ostinato, lo xilofono al bordone e lo strumentario Orff. Il suono si allarga senza cambiare tempo.',
+    play: { sequence: ['v2'], layers: ['voce1', 'xilo', 'orff'], bars: 12 },
+    goal: 'Cantare la stessa melodia con lo xilofono al bordone e lo strumentario Orff al posto del corpo.',
     groups: [
       { name: 'Voce', who: '10–12 allievi', task: 'Melodia.' },
-      { name: 'Body percussion', who: '8–10 allievi', task: 'Ostinato 1-2-3-4.' },
       { name: 'Xilofono', who: '1–2 allievi', task: 'Bordone a due suoni.' },
-      { name: 'Strumentario Orff', who: '4–5 allievi', task: 'Tamburelli, nacchere, legnetti, triangolo.' },
+      { name: 'Strumentario Orff', who: '2 allievi', task: ORFF_CUE },
     ],
     steps: [
-      { title: 'Il suono nuovo', minutes: 10, detail: 'Suona la strofa 2 senza voce: corpo, xilofono, strumentario. Ascolta cosa cambia rispetto alla strofa 1.' },
-      { title: 'Entra la voce', minutes: 12, detail: 'Aggiungi il coro. Le mani non seguono più le parole: restano sul cerchio.' },
+      { title: 'Il suono nuovo', minutes: 10, detail: 'Suona la strofa 2 senza voce: xilofono e Orff.' },
+      { title: 'Entra la voce', minutes: 12, detail: 'Aggiungi il coro. Il gruppo corpo ascolta e conta dentro.' },
       { title: 'Equilibrio', minutes: 12, detail: 'La voce deve restare in primo piano. Prova a suonare piano e ad alzare solo la voce.' },
       { title: 'Confronto A/B', minutes: 10, detail: 'Strofa 1, poi subito strofa 2. La differenza deve sentirsi senza cambiare velocità.' },
       { title: 'Prova di fila', minutes: 11, detail: 'Strofa 1 e strofa 2 attaccate, con il respiro del maestro in mezzo.' },
     ],
     success: 'Le due strofe si susseguono senza fermarsi e la voce resta udibile sopra gli strumenti.',
-    tip: 'Il passaggio tra le due strofe è un respiro, non una pausa: il piede non si ferma.',
+    tip: 'Dopo l’ultimo clap prepara il bordone senza fermare il tempo.',
     adds: 'Nono mattone: la strofa 2 risponde alla strofa 1 e la forma comincia a crescere.',
   },
   {
@@ -526,7 +472,7 @@ export const LESSONS = [
     focus: 'Introduzione, xilofono e triangolo',
     minutes: 50,
     bpm: 80,
-    play: { sequence: ['intro', 'v1'], layers: ['voce1', 'corpoParole', 'xilo'], bars: 12 },
+    play: { sequence: ['intro', 'v1'], layers: null, bars: 16 },
     goal: 'Aprire il concerto: quattro battute di xilofono e triangolo, poi l’ingresso del coro. Il motivo della stella dà l’intonazione e chiama l’entrata.',
     groups: [
       { name: 'Xilofono', who: '1–2 allievi', task: 'Motivo della stella con le prime due note all’ottava alta.' },
@@ -554,14 +500,14 @@ export const LESSONS = [
     goal: 'Suonare dodici battute senza voce: xilofono alla melodia, strumentario Orff completo, body percussion in ostinato. Le voci tacciono e ascoltano.',
     groups: [
       { name: 'Xilofono', who: '1–2 allievi', task: 'Melodia.' },
-      { name: 'Strumentario Orff', who: '4–5 allievi', task: 'Tamburelli, nacchere, legnetti, triangolo.' },
-      { name: 'Body percussion', who: '8–10 allievi', task: 'Ostinato 1-2-3-4.' },
+      { name: 'Strumentario Orff', who: '2 allievi', task: ORFF_CUE },
+      { name: 'Body percussion', who: '8–10 allievi', task: BODY_CUE },
       { name: 'Voce', who: '10–12 allievi', task: 'In silenzio, segna le frasi con la mano e canta dentro.' },
     ],
     steps: [
       { title: 'Per sezioni', minutes: 12, detail: 'Quattro battute per volta: xilofono, poi strumentario, poi corpo.' },
       { title: 'Senza voce, otto battute', minutes: 12, detail: 'Tutti gli strumenti. Il maestro conta quattro tempi e conduce i cambi di accordo.' },
-      { title: 'Dodici battute', minutes: 12, detail: 'Aggiungi il triangolo all’inizio delle frasi dispari e le nacchere sul terzo tempo.' },
+      { title: 'Dodici battute', minutes: 12, detail: 'Piede, legnetti, triangolo, mani. Sei volte sotto la melodia dello xilofono.' },
       { title: 'Il coro ascolta', minutes: 10, detail: 'Il coro segna con la mano l’inizio di ogni frase: sta studiando la propria entrata della strofa 4.' },
       { title: 'Prova di suono', minutes: 9, detail: 'Registra e ascolta: la melodia si sente? Lo strumentario copre? Il corpo è leggero?' },
     ],
@@ -576,20 +522,20 @@ export const LESSONS = [
     minutes: 55,
     bpm: 76,
     play: { sequence: ['v4'], layers: ['voce1', 'voce2'], bars: 8 },
-    goal: 'Insegnare il controcanto delle stelle: una linea di note lunghe (Mi, Sol, Do, Si) che si muove sotto la melodia. Due cori, nessun altro strato.',
+    goal: 'Cantare il controcanto con tre sole note lunghe: Do alto, Si e Sol. Il Do alto resta fermo anche sul Fa maggiore.',
     groups: [
       { name: 'Coro A', who: '10–12 allievi', task: 'Voce, melodia.' },
       { name: 'Coro B', who: '6–8 allievi', task: 'Voce 2, controcanto delle stelle.' },
     ],
     steps: [
-      { title: 'Le note lunghe', minutes: 12, detail: 'Coro B: Mi, Do5, Do5, Si–Sol, Do5… Si impara a memoria per frasi, non sul rigo.' },
+      { title: 'Le note lunghe', minutes: 12, detail: 'Coro B: Do alto per tre battute, poi Si–Do alto. Al centro ripeti due volte Do alto | Sol–Si.' },
       { title: 'Da soli con lo xilofono', minutes: 12, detail: 'Coro B canta sopra la melodia suonata dallo xilofono. Ascolta l’intervallo, non la propria nota.' },
       { title: 'Due cori', minutes: 15, detail: 'Coro A e Coro B insieme. Prima solo le due voci, poi con il maestro che suona la melodia al pianoforte o allo xilofono.' },
       { title: 'Scambio di ruoli', minutes: 8, detail: 'Chi canta la seconda voce canta per una frase la prima, e viceversa. Serve a sentire l’altra parte dall’interno.' },
       { title: 'Tenere l’intonazione', minutes: 8, detail: 'Prova a cantare la seconda voce mentre il maestro suona solo la prima. Poi insieme, per otto battute.' },
     ],
     success: 'Due voci insieme per otto battute, con la seconda voce che non scivola sulla melodia.',
-    tip: 'La seconda voce si costruisce dall’ultima nota (Sol) all’indietro: è più facile sentire dove si arriva che dove si parte.',
+    tip: 'Ascolta il Si sul Sol7 e lascialo salire al Do alto quando torna l’accordo di Do.',
     adds: 'Dodicesimo mattone: la doppia voce. Il coro diventa due colori.',
   },
   {
@@ -603,9 +549,9 @@ export const LESSONS = [
     groups: [
       { name: 'Voce', who: '10–12 allievi', task: 'Melodia.' },
       { name: 'Voce 2', who: '6–8 allievi', task: 'Controcanto.' },
-      { name: 'Body percussion', who: '8–10 allievi', task: 'Ostinato leggero.' },
+      { name: 'Body percussion', who: '8–10 allievi', task: BODY_CUE },
       { name: 'Xilofono', who: '1–2 allievi', task: 'Melodia, sotto la voce.' },
-      { name: 'Strumentario Orff', who: '4–5 allievi', task: 'Tamburelli, nacchere, legnetti, triangolo.' },
+      { name: 'Strumentario Orff', who: '2 allievi', task: ORFF_CUE },
     ],
     steps: [
       { title: 'La base', minutes: 12, detail: 'Xilofono, corpo e strumentario senza voci. Deve già essere musicale: se non lo è, aggiungere voci non aiuta.' },
@@ -624,7 +570,7 @@ export const LESSONS = [
     focus: 'Forma completa e prova generale',
     minutes: 60,
     bpm: 84,
-    play: { sequence: ['intro', 'v1', 'v2', 'v3', 'v4', 'coda'], layers: null, bars: 12 },
+    play: { sequence: FORM.map(section => section.id), layers: null, bars: FORM_TOTAL_BARS },
     goal: 'Unire introduzione, strofe 1–4 e coda in un’unica esecuzione di circa tre minuti, con ingressi, respiri, chiusa e inchino. È la performance matura.',
     groups: [
       { name: 'Tutti', who: 'classe intera', task: 'Con la disposizione di concerto: coro a sinistra, xilofono e strumentario davanti, body percussion ai lati.' },
@@ -633,7 +579,7 @@ export const LESSONS = [
       { title: 'La mappa', minutes: 8, detail: 'Alla lavagna: Intro 4 | S1 12 | S2 12 | S3 12 | S4 12 | Coda 13. Chi entra quando, chi tace quando.' },
       { title: 'Le sei entrate', minutes: 12, detail: 'Prova solo i passaggi: intro→S1, S1→S2, S2→S3, S3→S4, S4→coda, coda→arpeggio finale.' },
       { title: 'Prova di fila', minutes: 20, detail: 'Tutta la forma, senza fermarsi. Il maestro non parla: conduce con la bacchetta.' },
-      { title: 'Disposizione', minutes: 10, detail: 'Posizioni, bacchette, triangolo e tamburelli pronti. Ingresso e uscita di scena.' },
+      { title: 'Disposizione', minutes: 10, detail: 'Posizioni, bacchette, triangolo e legnetti pronti. Ingresso e uscita di scena.' },
       { title: 'Prova generale', minutes: 10, detail: 'Una sola esecuzione, come in concerto. Registra. Inchino sull’arpeggio finale, due secondi di silenzio.' },
     ],
     success: 'La forma completa scorre per circa tre minuti senza fermarsi, con ingressi puliti e finale insieme.',
@@ -650,11 +596,11 @@ export const PHASES = PHASE_ORDER.map(name => ({
 export const CONCERT_CHECKLIST = [
   'Posizioni: Coro A a sinistra, Coro B a destra, xilofono e strumentario davanti, body percussion ai lati.',
   'Bacchette: lo xilofono ha le sue, appoggiate sul telaio e non in aria.',
-  'Xilofono e triangolo: pronti prima dell’introduzione, non si suonano dopo.',
+  'Introduzione: xilofono nelle prime due battute, triangolo nelle due successive.',
   'Respiro: una frase, un respiro. Il segno del maestro è il respiro.',
-  'Ingressi delle strofe 2 e 3: il maestro conta due battute a vuoto.',
+  'Il maestro indica il cambio di strofa senza aggiungere battute vuote.',
   'Finale: arpeggio di Do, bacchetta in alto, due secondi di silenzio, poi l’inchino.',
-  'Se qualcuno sbaglia: non ci si ferma, si ascolta il battito dei piedi.',
+  'Se qualcuno sbaglia: si ascolta la melodia e si rientra alla frase successiva.',
   'Prima di entrare: sorriso. Il pubblico guarda le facce.',
 ];
 
@@ -744,9 +690,9 @@ const PART_ROLES = {
   voce2: {
     section: 'melody',
     title: 'Voce 2 · il controcanto',
-    description: 'La linea di note lunghe che sostiene la melodia: Mi, Do, Si, Sol, Do.',
-    goal: 'Tenere il controcanto sotto la melodia, senza scivolare sulla parte del Coro A.',
-    count: 'Una nota lunga per metà battuta: conta 1-2, 3-4 e cambia nota sul primo tempo.',
+    description: 'Do alto, Si e Sol. Il Do alto è comune agli accordi di Do e Fa.',
+    goal: 'Tenere il controcanto senza scivolare sulla parte del Coro A.',
+    count: 'Tieni il Do alto per quattro tempi. Nelle battute con due note conta due tempi per ciascuna.',
     hint: 'Impara la linea dall’ultima nota all’indietro: è più facile sentire dove si arriva.',
   },
   xilo: {
@@ -760,33 +706,37 @@ const PART_ROLES = {
   orff: {
     section: 'rhythm',
     title: 'Strumentario Orff',
-    description: 'Tamburelli sul primo tempo, legnetti sul due e sul quattro, nacchere sul tre, triangolo sulle frasi dispari.',
+    description: 'Uno o due interventi per frase, alternando gli strumenti.',
     goal: 'Tenere la griglia ritmica dello strumentario senza coprire la melodia.',
-    count: 'Conta 1 - 2 - 3 - 4 a voce alta: tamburello, legnetti, nacchere, legnetti.',
+    count: `Introduzione: triangolo nelle battute 3 e 4. ${ORFF_CUE}`,
     hint: 'Suona leggero: lo strumentario accompagna, non guida.',
   },
   corpoParole: {
     section: 'rhythm',
     title: 'Body percussion · ritmo delle parole',
-    description: 'Clap sul ritmo delle parole e piedi sul primo tempo di ogni battuta.',
-    goal: 'Battere il ritmo del testo con i piedi che tengono la pulsazione.',
-    count: 'Il clap segue le sillabe, i piedi battono solo l’uno: due velocità diverse insieme.',
+    description: 'Solo mani sul ritmo delle parole.',
+    goal: 'Seguire il testo.',
+    count: 'Un clap per sillaba. Sulla parola lunga aspetta due tempi.',
     hint: 'Il clap deve restare leggero: la voce comanda, le mani accompagnano.',
   },
   corpoOstinato: {
     section: 'rhythm',
     title: 'Body percussion · ostinato',
-    description: 'Piedi, cosce, petto, clap: un gesto per tempo, uguale sotto tutta la melodia.',
-    goal: 'Eseguire l’ostinato 1-2-3-4 senza farlo cambiare quando la melodia si muove.',
-    count: 'Piedi sul battito 1, cosce sul 2, petto sul 3, clap sul 4. Poi ricomincia.',
+    description: BODY_CUE,
+    goal: 'Riprendere lo stesso giro dopo la pausa della seconda strofa.',
+    count: BODY_CUE,
     hint: 'Conta a voce alta solo le prime due battute: dopo il gesto cammina da solo.',
   },
 };
 
 function buildPart(layerId, rawNotes, lesson, score) {
-  const meta = PART_ROLES[layerId];
+  let meta = PART_ROLES[layerId];
   const layer = LAYERS[layerId];
   if (!meta || !layer) return null;
+  const task = lesson.groups.find(group => group.name === layer.label || group.name === FAMILIES[layer.family].label)?.task;
+  if (task && ['orff', 'corpoOstinato'].includes(layerId)) {
+    meta = { ...meta, count: task, description: task };
+  }
   const sorted = [...rawNotes].sort((a, b) => a.step - b.step);
   const first = sorted[0].step;
   const last = Math.max(...sorted.map(note => note.step + note.duration));
