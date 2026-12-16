@@ -1,6 +1,36 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { scorePage } from '../engine/ScoreLayout.js';
+import { scorePage, ensembleNotes, fillScoreRests } from '../engine/ScoreLayout.js';
+import { getMeter } from '../engine/Transport.js';
+import { LESSONS, buildLessonScore, buildLessonParts } from '../data/completePieces.js';
+import { SONG_PIECES, buildSongScore, buildSongParts } from '../data/songPieces.js';
+
+test('each percussion line fills every measure and keeps the attacks of the playback score', () => {
+  function check(score, parts) {
+    const { barSteps } = getMeter(score.timeSignature);
+    for (const part of parts.filter(p => p.section === 'rhythm')) {
+      const actual = ensembleNotes(part, barSteps);
+      const playback = score.tracks.filter(t => t.layerId === part.layerId).flatMap(t => t.notes);
+      for (const sound of part.allowedSounds) {
+        const line = fillScoreRests(actual.filter(n => n.sound === sound), sound, barSteps, score.totalSteps);
+        const timing = n => [n.step, n.duration];
+        assert.deepEqual(line.filter(n => !n.isRest).map(timing), playback.filter(n => n.sound === sound).map(timing), part.id);
+        let step = 0;
+        for (const n of line) {
+          assert.equal(n.step, step, part.id);
+          assert.ok([4, 8, 16].includes(n.duration));
+          assert.ok(step % barSteps + n.duration <= barSteps, part.id);
+          step += n.duration;
+        }
+        assert.equal(step, score.totalSteps, part.id);
+      }
+    }
+  }
+  for (const lesson of LESSONS) check(buildLessonScore(lesson), buildLessonParts(lesson));
+  for (const { id, lessons } of Object.values(SONG_PIECES)) {
+    for (const lesson of lessons) check(buildSongScore(id, lesson.play.layers, lesson.play.form), buildSongParts(id, lesson));
+  }
+});
 
 test('complete measures fit each width and the final partial page retains its scale', () => {
   for (const width of [205, 440, 850, 1440]) {

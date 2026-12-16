@@ -37,14 +37,12 @@ import {
   buildFullScore,
   buildLessonParts,
   buildLessonScore,
-  buildPartScore,
   familiesOfLayers,
   layersOfFamily,
   sectionStartBars,
 } from '../data/completePieces';
 import RhythmTapGame from './RhythmTapGame';
-import { ScorePreview } from './RepertoireCard';
-import { ALL_RHYTHMIC_ROWS, PENTAGRAM_ROWS } from './StaffRenderer';
+import EnsembleScore from './EnsembleScore';
 
 const LESSON_TABS = [
   { id: 'piano', label: 'Il piano della lezione', icon: Flag },
@@ -86,11 +84,6 @@ function Stars({ stars = 0 }) {
       ))}
     </span>
   );
-}
-
-function rhythmicRows(part) {
-  const rows = ALL_RHYTHMIC_ROWS.filter(row => part.targetNotes.some(note => note.rowId === row.id));
-  return rows.length ? rows : ALL_RHYTHMIC_ROWS.filter(row => row.id === 'clap');
 }
 
 export default function CompletePieces() {
@@ -402,22 +395,8 @@ export default function CompletePieces() {
                 />
               </div>
 
-              <div className="pieces-scores">
-                {parts.map(part => (
-                  <div className="pieces-part-score" key={part.id}>
-                    <p className="pieces-part-score-head">
-                      <strong>{part.label}</strong>
-                      <span>{part.who} · dalla battuta {part.entryBar} · {part.bars} battute</span>
-                    </p>
-                    <ScorePreview
-                      title={`${part.label} · ${lesson.title}`}
-                      score={buildPartScore(part)}
-                      rows={part.section === 'melody' ? PENTAGRAM_ROWS : rhythmicRows(part)}
-                      treble={part.section === 'melody'}
-                    />
-                  </div>
-                ))}
-              </div>
+              <EnsembleScore key={lesson.id} parts={parts} score={lessonScore}
+                position={position} playing={playing === 'lesson'} onPlay={playLesson} />
             </div>
           )}
 

@@ -31,7 +31,8 @@ import {
 } from '../data/songPieces';
 import RhythmTapGame from './RhythmTapGame';
 import { ScorePreview } from './RepertoireCard';
-import { ALL_RHYTHMIC_ROWS, PENTAGRAM_ROWS } from './StaffRenderer';
+import { PENTAGRAM_ROWS } from './StaffRenderer';
+import EnsembleScore from './EnsembleScore';
 
 const LESSON_TABS = [
   { id: 'piano', label: 'Il piano della lezione', icon: Flag },
@@ -47,23 +48,6 @@ function Stars({ stars = 0 }) {
       ))}
     </span>
   );
-}
-
-function rhythmicRows(part) {
-  const rows = ALL_RHYTHMIC_ROWS.filter(row => part.targetNotes.some(note => note.rowId === row.id));
-  return rows.length ? rows : ALL_RHYTHMIC_ROWS.filter(row => row.id === 'clap');
-}
-
-function partScore(part) {
-  return {
-    title: part.title,
-    timeSignature: part.timeSignature,
-    totalSteps: part.totalSteps,
-    notes: part.targetNotes.map(note => note.referencePitch
-      ? { ...note, pitch: note.referencePitch, rowId: note.referencePitch } : note),
-    chords: part.chords,
-    bpm: part.bpm,
-  };
 }
 
 function SongCard({ piece, index, done, total, onOpen }) {
@@ -461,22 +445,8 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
                 />
               </div>
 
-              <div className="pieces-scores">
-                {parts.map(part => (
-                  <div className="pieces-part-score" key={part.id}>
-                    <p className="pieces-part-score-head">
-                      <strong>{part.label}</strong>
-                      <span>{part.who} · dalla battuta {part.entryBar} · {part.bars} battute</span>
-                    </p>
-                    <ScorePreview
-                      title={`${part.label} · ${piece.song.title}`}
-                      score={partScore(part)}
-                      rows={part.section === 'melody' ? PENTAGRAM_ROWS : rhythmicRows(part)}
-                      treble={part.section === 'melody'}
-                    />
-                  </div>
-                ))}
-              </div>
+              <EnsembleScore key={lesson.id} parts={parts} score={lessonScore} position={position}
+                playing={playing} onPlay={() => play(lessonScore)} />
             </div>
           )}
 

@@ -2,6 +2,11 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.15.1
+
+- **Partitura e ascolto**: ogni rigo delle percussioni mostra le pause necessarie a completare la battuta, anche prima dell’ingresso dello strumento.
+- **Partitura d’insieme**: voci, xilofono, corpo e Orff condividono la stessa griglia e scorrono insieme durante l’ascolto. Sono disponibili una vista compatta e una ingrandita.
+
 ## RitmoLab 1.15.0
 
 - **Brani completi**: accompagnamenti di corpo e Orff diversi per ciascun canto e stabili tra le strofe. Le lezioni preparano gli ingressi, lo strumentale e il finale a due voci.

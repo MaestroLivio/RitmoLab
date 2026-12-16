@@ -1242,6 +1242,44 @@ button { touch-action: manipulation; }
   background: #3f2d7a; border-color: #33246b; color: #fff; box-shadow: 0 3px 0 #2b1d5c;
 }
 .pieces-lesson-body { display: grid; gap: .8rem; align-content: start; min-inline-size: 0; }
+.ensemble { min-inline-size: 0; border: 1px solid #ded5ee; border-radius: .8rem; background: #fffefb; }
+.ensemble .repertoire-actions { padding: .45rem .65rem; }
+.ensemble-scroll {
+  --name: 7rem;
+  overflow: auto; max-height: 78dvh; overscroll-behavior-inline: contain;
+  border-radius: 0 0 .8rem .8rem; isolation: isolate;
+}
+.ensemble-scroll > div { position: relative; width: calc(var(--name) + var(--music)); }
+.ensemble-line { display: grid; grid-template-columns: var(--name) var(--music); border-top: 1px solid #e8e4ef; }
+.ensemble-name {
+  position: sticky; left: 0; z-index: 2; background: #f7f4fd; color: #38285e;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: .78rem; padding-left: .4rem; border-right: 1px solid #cec5de;
+}
+.ensemble-name:has(small) { flex-direction: column; align-items: start; justify-content: center; }
+.ensemble-name small { color: #625878; font-weight: 500; }
+.ensemble-name svg { background: transparent; overflow: visible; flex: none; }
+.ensemble-line:first-child { position: sticky; top: 0; z-index: 3; background: #f3effc; }
+.ensemble-meter { display: flex; color: #56496d; font-size: .72rem; text-align: center; }
+.ensemble-meter span { width: var(--beat); padding-top: .15rem; }
+.ensemble-meter .downbeat { background: #e4dcfa; font-weight: 800; color: #39266a; }
+.ensemble-meter small { font-size: .62rem; color: #625878; }
+.ensemble-meter b { display: block; min-height: 1.15rem; color: #37206a; font-size: .8rem; }
+.ensemble-music { position: relative; padding-block: 3px; }
+.ensemble-music > svg { display: block; margin-block: -3px; }
+.ensemble-music::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to left, #52487077 1px, transparent 1px) 0 0 / var(--bar) 100%,
+              linear-gradient(to left, #52487017 1px, transparent 1px) 0 0 / var(--beat) 100%;
+}
+.ensemble-cursor { position: absolute; inset-block: 0; width: var(--beat); background: #6030d324; border-left: 2px solid #5d36bd; pointer-events: none; }
+.ensemble-blocks { position: relative; height: 3.2rem; }
+.ensemble-blocks span { position: absolute; padding: 2px; background: #ece5ff; border: 1px solid #ac94da; border-radius: .3rem; text-align: center; font-size: .75rem; }
+@media (max-width: 520px) {
+  .ensemble-scroll { --name: 5.2rem; }
+  .ensemble-name { font-size: .7rem; padding-left: .15rem; }
+  .ensemble-name > span { display: none; }
+}
 .pieces-next-action { justify-self: start; }
 .pieces-scores { display: grid; gap: .6rem; }
 .pieces-part-score {

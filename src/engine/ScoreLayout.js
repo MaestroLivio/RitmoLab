@@ -1,3 +1,35 @@
+// Le parti per lo studio iniziano alla prima battuta suonata. Nella
+// partitura d'insieme ogni rigo usa invece il tempo dell'intera lezione.
+export function ensembleNotes(part, barSteps) {
+  const offset = (part.entryBar - 1) * barSteps;
+  return part.targetNotes.map(note => ({
+    ...note, step: note.step + offset,
+    ...(note.referencePitch ? { pitch: note.referencePitch, rowId: note.referencePitch } : {}),
+  }));
+}
+
+// Completa ogni rigo separatamente: un colpo di mani non riempie il
+// tempo mancante sul rigo dei piedi. Le pause servono solo alla lettura.
+export function fillScoreRests(notes, rowId, barSteps, totalSteps) {
+  const result = [];
+  let cursor = 0;
+  function restUntil(end) {
+    while (cursor < end) {
+      const duration = cursor % barSteps === 0 && end - cursor >= barSteps && barSteps === 16
+        ? 16 : Math.min(4, end - cursor);
+      result.push({ id: `rest-${rowId}-${cursor}`, rowId, step: cursor, duration, isRest: true });
+      cursor += duration;
+    }
+  }
+  for (const note of notes) {
+    restUntil(note.step);
+    result.push(note);
+    cursor = Math.max(cursor, note.step + note.duration);
+  }
+  restUntil(totalSteps);
+  return result;
+}
+
 export function scorePage({ width, indent, barSteps, bars, anchorStep, follow = false }) {
   const usable = Math.max(barSteps, width - indent);
   const barsPerPage = Math.max(1, Math.min(bars, Math.floor(usable / (barSteps * 22))));

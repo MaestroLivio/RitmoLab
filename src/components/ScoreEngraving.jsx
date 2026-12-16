@@ -41,13 +41,13 @@ export function ScoreStaff({ rows, rowHeight, stepWidth, indent, totalSteps, sta
 }
 
 export function ScoreNotes({ notes, rows, rowHeight, stepWidth, indent, totalSteps,
-  startStep = 0, visibleSteps = totalSteps, signature, selectedId }) {
+  startStep = 0, visibleSteps = totalSteps, signature, selectedId, beatCentered = false }) {
   const { barSteps } = getMeter(signature);
   const endStep = startStep + visibleSteps;
   const palette = settingsManager.get('noteColors');
   const colorNoteheads = settingsManager.get('colorNoteheads');
   const width = indent + visibleSteps * stepWidth;
-  const xAt = step => indent + (step - startStep + 0.5) * stepWidth;
+  const xAt = step => indent + (step - startStep + (beatCentered ? 2 : 0.5)) * stepWidth;
   const altered = new Map();
   const parts = [...notes].sort((a, b) => a.step - b.step).flatMap(note => {
     const row = rows.findIndex(candidate => candidate.id === note.rowId);
@@ -63,7 +63,8 @@ export function ScoreNotes({ notes, rows, rowHeight, stepWidth, indent, totalSte
     if (!Number.isInteger(note.step) || note.step < 0 || note.step >= totalSteps) return [];
     return splitNotation({ ...note, duration: Math.min(note.duration || 4, totalSteps - note.step) }, barSteps).map((part, i) => ({
       ...part, key: `${note.id}:${i}`, id: note.id, isRest: note.isRest,
-      x: xAt(part.step), y, ledger: meta.isLedger, ledgerAbove: meta.ledgerAbove,
+      x: xAt(part.step) + (beatCentered && note.isRest && part.duration === barSteps ? (barSteps / 2 - 2) * stepWidth : 0),
+      y, ledger: meta.isLedger, ledgerAbove: meta.ledgerAbove,
       headColor: colorNoteheads && meta.pitch && !note.isRest ? noteColor(note.pitch || meta.pitch, palette) : undefined,
       track: meta.pitch ? `voice${voice}` : note.rowId,
       stemUp: !meta.pitch || restRow < 0 || row > restRow,
