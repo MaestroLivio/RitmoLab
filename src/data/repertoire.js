@@ -142,8 +142,16 @@ export const REPERTOIRE = {
     [104, 'F'], [112, 'C'], [120, 'G7'], [128, 'F'], [132, 'C'], [136, 'F'], [144, 'C'],
     [152, 'G7'], [160, 'C'], [168, 'F'], [178, 'C'], [184, 'F'], [194, 'C'], [200, 'F'],
     [208, 'C'], [216, 'G7'], [224, 'F'], [228, 'C'], [232, 'F'], [240, 'C'], [248, 'G7'], [256, 'C']]),
-  jingle: song('Jingle Bells', 'Canto natalizio statunitense · James Lord Pierpont, 1857 · Versione in Do4–Sol4', ['eQ34DSTjsLQ', 'Canta il coro con le campanelle · Super Simple Songs'], '4/4', `
-    3:4:Jin- 3:4:gle 3:8:bells |
+  jingle: song('Jingle Bells', 'Canto natalizio statunitense · James Lord Pierpont, 1857 · Sol3–La4', ['eQ34DSTjsLQ', 'Canta il coro con le campanelle · Super Simple Songs'], '4/4', `
+    5:4:Dash-:G3 3:4:ing 2:4:through 1:4:the | 5:12:snow:G3
+    / 5:2:In:G3 5:2:a:G3 | 5:4:one:G3 3:4:horse 2:4:o- 1:4:pen | 6:16:sleigh,:A3
+    / 6:4:O’er:A3 4:4:the 3:4:fields 2:4:we | 7:16:go,:B3
+    / 5:4:Laugh- 5:4:ing 4:4:all 2:4:the | 3:16:way.
+    / 5:4:Bells:G3 3:4:on 2:4:bob- 1:4:tails | 5:16:ring,:G3
+    / 5:4:Mak-:G3 3:4:ing 2:4:spir- 1:4:its | 6:12:bright,:A3
+    / 6:4:What:A3 | 6:4:fun:A3 4:4:it 3:4:is 2:4:to | 5:4:ride 5:4:and 5:4:sing
+    / 5:4:A | 6:4:sleigh- 5:4:ing 4:4:song 2:4:to- | 1:12:night! 5:4:Oh!
+    / 3:4:Jin- 3:4:gle 3:8:bells |
     3:4:jin- 3:4:gle 3:8:bells |
     3:4:jin- 5:4:gle 1:6:all 2:2:the |
     3:16:way!
@@ -159,6 +167,7 @@ export const REPERTOIRE = {
     4:2:is 3:2:to 3:4:ride 3:4:in 3:4:a |
     5:4:one 5:4:horse 4:4:o- 2:4:pen |
     1:16:sleigh.
-  `, [[0, 'C'], [64, 'F'], [80, 'C'], [96, 'G7'], [128, 'C'],
-    [192, 'F'], [208, 'C'], [224, 'G7'], [240, 'C']]),
+  `, [[0, 'C'], [48, 'F'], [80, 'G7'], [112, 'C'], [176, 'F'], [208, 'G7'], [240, 'C'],
+    [256, 'C'], [320, 'F'], [336, 'C'], [352, 'G7'], [384, 'C'],
+    [448, 'F'], [464, 'C'], [480, 'G7'], [496, 'C']]),
 };

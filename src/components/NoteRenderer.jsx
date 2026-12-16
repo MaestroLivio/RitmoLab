@@ -14,6 +14,7 @@ export const SOUND_COLORS = {
   thighs: { bg: '#FBBF24', border: '#D97706', text: '#78350F', label: 'Cosce', icon: '🦵' },
   feet: { bg: '#34D399', border: '#059669', text: '#064E3B', label: 'Piedi', icon: '🦶' },
   snap: { bg: '#C084FC', border: '#9333EA', text: '#581C87', label: 'Dita', icon: '🫰' },
+  shh: { bg: '#67E8F9', border: '#0891B2', text: '#164E63', label: 'Shh', icon: '🤫' },
   claves: { bg: '#D97706', border: '#92400E', text: '#451A03', label: 'Legnetti', icon: '🥢' },
   tambourine: { bg: '#F472B6', border: '#DB2777', text: '#831843', label: 'Tamburello', icon: '🪘' },
   triangle: { bg: '#FDE047', border: '#CA8A04', text: '#713F12', label: 'Triangolo', icon: '📐' },

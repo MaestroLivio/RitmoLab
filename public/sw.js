@@ -5,6 +5,8 @@ const CACHE_NAME = 'ritmolab-shell-v1.13.0';
 const APP_SHELL = [
   './', './manifest.webmanifest', './icons/ritmolab.svg',
   './fonts/Bravura.woff2',
+  './samples/shh.mp3', './samples/choir-55.mp3', './samples/choir-60.mp3',
+  './samples/choir-64.mp3', './samples/choir-67.mp3',
   './samples/accent.mp3', './samples/bass-43.mp3', './samples/bass-48.mp3', './samples/bass-55.mp3',
   './samples/chest.mp3', './samples/clap.mp3', './samples/claves.mp3', './samples/cymbals.mp3',
   './samples/feet.mp3', './samples/flute-55.mp3', './samples/flute-60.mp3', './samples/flute-64.mp3',

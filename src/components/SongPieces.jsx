@@ -60,7 +60,8 @@ function partScore(part) {
     title: part.title,
     timeSignature: part.timeSignature,
     totalSteps: part.totalSteps,
-    notes: part.targetNotes,
+    notes: part.targetNotes.map(note => note.referencePitch
+      ? { ...note, pitch: note.referencePitch, rowId: note.referencePitch } : note),
     chords: part.chords,
     bpm: part.bpm,
   };
@@ -114,10 +115,14 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
   const harmonyScore = useMemo(() => {
     const track = fullScore?.tracks.find(item => item.id === 'voce2');
     if (!track || !melodyScore) return null;
-    return { ...melodyScore, title: `Armonia · ${melodyScore.title}`, notes: track.notes };
+    const offset = fullScore.spans.at(-1).first;
+    return { ...melodyScore, title: `Armonia · ${melodyScore.title}`,
+      totalSteps: fullScore.totalSteps - offset,
+      chords: fullScore.chords.filter(chord => chord.step >= offset).map(chord => ({ ...chord, step: chord.step - offset })),
+      notes: track.notes.map(note => ({ ...note, step: note.step - offset })) };
   }, [fullScore, melodyScore]);
   const lessonScore = useMemo(
-    () => (lesson ? buildSongScore(songId, lesson.play.layers) : null),
+    () => (lesson ? buildSongScore(songId, lesson.play.layers, lesson.play.form) : null),
     [songId, lesson],
   );
   const parts = useMemo(() => (lesson ? buildSongParts(songId, lesson) : []), [songId, lesson]);
@@ -370,10 +375,10 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
                     <section className="pieces-lesson-verse" key={verse.number} aria-labelledby={`lesson-verse-title-${verse.number}`}>
                       <h3 id={`lesson-verse-title-${verse.number}`}>
                         <Music2 size={15} aria-hidden="true" />
-                        {repeatsChorus
+                        {piece.labels?.[verse.number - 1] || (repeatsChorus
                           ? (verse.number === 1 ? 'Coro' : 'Ripresa del coro')
-                          : (verse.number === 1 ? 'Prima strofa' : 'Seconda strofa')}
-                        {!repeatsChorus && verse.number === 2 && lesson.verses.length > 1 ? ' · da leggere' : ''}
+                          : (verse.number === 1 ? 'Prima strofa' : 'Seconda strofa'))}
+                        {!piece.labels && !repeatsChorus && verse.number === 2 && lesson.verses.length > 1 ? ' · da leggere' : ''}
                       </h3>
                       <p>{verse.text}</p>
                       {verse.source && <small>Fonte: {verse.source}</small>}
@@ -430,7 +435,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
               <div className="pieces-player">
                 <div className="pieces-player-head">
                   <div>
-                    <p className="pieces-player-title">{playing ? 'In ascolto' : 'Ascolta la lezione'}</p>
+                    <p className="pieces-player-title">{playing ? lessonScore.spans.find(span => position >= span.first && position < span.last)?.title || 'In ascolto' : 'Ascolta la lezione'}</p>
                     <p className="pieces-player-sub" role="status">
                       {stateLabel}
                       {playing && <> · battuta {Math.min(Math.ceil(total / barSteps), Math.floor(position / barSteps) + 1)} di {Math.ceil(total / barSteps)}</>}
@@ -640,7 +645,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
           <div className="pieces-player">
             <div className="pieces-player-head">
               <div>
-                <p className="pieces-player-title">{playing ? 'In ascolto' : 'Ascolta il brano completo'}</p>
+                <p className="pieces-player-title">{playing ? fullScore.spans.find(span => position >= span.first && position < span.last)?.title || 'In ascolto' : 'Ascolta il brano completo'}</p>
                 <p className="pieces-player-sub" role="status">
                   {stateLabel}
                   {playing && <> · battuta {Math.min(Math.ceil(total / barSteps), Math.floor(position / barSteps) + 1)} di {Math.ceil(total / barSteps)}</>}
@@ -692,7 +697,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
               <div className="pieces-part-score">
                 <p className="pieces-part-score-head">
                   <strong>Voce 2 · armonia</strong>
-                  <span>una terza sotto la melodia</span>
+                  <span>{songId === 'jingle' ? 'Ritornello finale · Do sul Fa maggiore' : 'una terza sotto la melodia'}</span>
                 </p>
                 <ScorePreview
                   title={`Armonia · ${piece.song.title}`}
@@ -712,11 +717,11 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
 
           {piece.verses?.length > 0 && (
             <section className="pieces-verses" aria-labelledby="song-verses">
-              <h2 id="song-verses">{repeatsChorus ? 'Il coro' : 'Le strofe'}</h2>
+              <h2 id="song-verses">{piece.labels ? 'Strofa e ritornello' : repeatsChorus ? 'Il coro' : 'Le strofe'}</h2>
               <ol>
                 {piece.verses.map((verse, index) => (
                   <li key={index}>
-                    <strong>{repeatsChorus ? (index === 0 ? 'Coro' : 'Ripresa del coro') : `Strofa ${index + 1}`}</strong>
+                    <strong>{piece.labels?.[index] || (repeatsChorus ? (index === 0 ? 'Coro' : 'Ripresa del coro') : `Strofa ${index + 1}`)}</strong>
                     <p>{verse}</p>
                     {piece.verseSources?.[index] && <small>Fonte: {piece.verseSources[index]}</small>}
                   </li>

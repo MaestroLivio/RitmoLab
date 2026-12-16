@@ -35,6 +35,13 @@ export function LessonAnnotations({ chords = [], lyrics = [], dynamics = [], sta
 }
 
 export function ScorePreview({ title, score, position, playing, rows = PENTAGRAM_ROWS, treble = true }) {
+  if (treble && score.notes.some(note => ['G3', 'A3', 'B3'].includes(note.rowId))) {
+    rows = [...rows,
+      { id: 'B3', pitch: 'B3', ledgerAbove: [1] },
+      { id: 'A3', pitch: 'A3', isLedger: true, ledgerAbove: [2] },
+      { id: 'G3', pitch: 'G3', ledgerAbove: [1, 3] },
+    ];
+  }
   const container = useRef(null);
   const sheet = useRef(null);
   const [width, setWidth] = useState(0);
@@ -103,7 +110,7 @@ export function ScorePreview({ title, score, position, playing, rows = PENTAGRAM
              return <span key={note.id} style={{ left: indent + (visibleStart - start) * stepWidth,
                borderInlineStart: color ? `4px solid ${color}` : undefined,
               width: Math.max(10, (visibleEnd - visibleStart) * stepWidth - 2) }}>
-              {note.isRest ? 'Pausa' : `${note.pitch.replace('_HIGH', '↑')}${note.accidental === 1 ? '♯' : note.accidental === -1 ? '♭' : ''}`}
+              {note.isRest ? 'Pausa' : `${({ G3: 'SOL↓', A3: 'LA↓', B3: 'SI↓' })[note.pitch] || note.pitch.replace('_HIGH', '↑')}${note.accidental === 1 ? '♯' : note.accidental === -1 ? '♭' : ''}`}
             </span>;
           })}
         </div>}

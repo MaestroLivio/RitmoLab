@@ -1,5 +1,6 @@
 import { REPERTOIRE } from './repertoire.js';
 import { SONG_VERSES } from './songVerses.js';
+import { jingleScore } from './jingle.js';
 import { getMeter, toMidi } from '../engine/Transport.js';
 
 // Ogni brano esegue una passata della melodia per ogni strofa.
@@ -62,6 +63,36 @@ function textLines(text, offset, length, verseNumber) {
 export const PERFORMANCES = Object.fromEntries(Object.entries(REPERTOIRE).map(([id, song]) => {
   const verses = SONG_VERSES[id]?.verses || [null];
   const { barSteps, pulseSteps, pulses } = getMeter(song.timeSignature);
+  if (id === 'jingle') {
+    const score = jingleScore();
+    const track = name => score.tracks.find(item => item.id === name).notes;
+    const notes = [];
+    const lines = [];
+    const verseMarks = score.spans.map(({ first, last, source, title, id: section }, index) => {
+      const number = index + 1;
+      const text = section === 'solo' ? '' : verses[source ? 1 : 0];
+      if (text) {
+        const totalSteps = last - first;
+        const phraseStarts = song.phraseStarts.filter(step => step >= source && step < source + totalSteps)
+          .map(step => step - source);
+        const melody = track('voce1').filter(note => note.step >= first && note.step < last)
+          .map(note => ({ ...note, verse: number }));
+        notes.push(...melody);
+        lines.push(...scoreLines({ totalSteps, phraseStarts }, melody, first, number));
+      }
+      return { number, step: first, title, text };
+    });
+    const karaokeWords = lines.flatMap(line => line.words.map(word => ({
+      text: word.map(syllable => syllable.text).join(''), step: word[0].step,
+      end: word.at(-1).end, verse: line.verse,
+    })));
+    return [id, {
+      id, song, bpm: score.bpm, timeSignature: song.timeSignature, barSteps, pulseSteps,
+      totalSteps: score.totalSteps, notes, chords: score.chords, lines, karaokeWords, verseMarks,
+      body: track('corpoOstinato'), verseCount: verseMarks.length,
+      accompaniment: score.tracks.filter(item => ['xilo', 'orff', 'voce2'].includes(item.id)),
+    }];
+  }
   const gestures = pulses === 4
     ? ['feet', 'thighs', 'clap', 'thighs']
     : pulses === 3 ? ['feet', 'clap', 'feet'] : ['feet', 'clap'];

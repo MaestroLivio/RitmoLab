@@ -11,6 +11,7 @@ const BODY_PADS = [
   { id: 'chest', name: 'Petto', icon: '🫀', color: '#FB7185', key: 'C', code: 'KeyC' },
   { id: 'thighs', name: 'Cosce', icon: '🦵', color: '#FBBF24', key: 'X', code: 'KeyX' },
   { id: 'feet', name: 'Piedi', icon: '🦶', color: '#34D399', key: 'Z', code: 'KeyZ' },
+  { id: 'shh', name: 'Shh (voce)', icon: '🤫', color: '#67E8F9', key: 'Q', code: 'KeyQ' },
 ];
 
 const ORFF_PADS = [
@@ -236,7 +237,7 @@ export default function InstrumentariumModal({ isOpen, onClose }) {
               </div>
             ))}
             <p className="instrumentarium-pads-note">
-              Da tastiera: Z X C V B per il corpo, N M , . per lo strumentario.
+              Da tastiera: Z X C V B Q per il corpo, N M , . per lo strumentario.
             </p>
           </section>
 

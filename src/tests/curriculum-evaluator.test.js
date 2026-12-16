@@ -86,9 +86,34 @@ assert.deepEqual(
   wishVoicePart.targetNotes.filter(note => note.lyric && note.lyric !== '_').map(note => note.step),
   'We Wish parole e voce: stesse posizioni sulla griglia',
 );
-assert.equal(REPERTOIRE.jingle.totalSteps, 16 * getMeter('4/4').barSteps, 'Jingle Bells: 16 battute');
-assert.equal(PERFORMANCES.jingle.verseCount, 2, 'Jingle Bells karaoke: due riprese del coro');
-assert.equal(PERFORMANCES.jingle.totalSteps, 2 * 16 * getMeter('4/4').barSteps, 'Jingle Bells karaoke: 32 battute');
+const jingle = buildSongFullScore('jingle');
+const sectionLength = 16 * getMeter('4/4').barSteps;
+assert.equal(REPERTOIRE.jingle.totalSteps, 2 * sectionLength);
+assert.equal(jingle.totalSteps, 5 * sectionLength);
+assert.equal(PERFORMANCES.jingle.totalSteps, jingle.totalSteps);
+assert.equal(PERFORMANCES.jingle.karaokeWords[0].text, 'Dashing');
+assert.equal(PERFORMANCES.jingle.karaokeWords.some(word => word.verse === 4), false);
+assert.deepEqual(jingle.spans.map(({ first, last }) => jingle.tracks
+  .filter(track => track.notes.some(note => note.step >= first && note.step < last))
+  .map(track => track.id).sort()), [
+  ['corpoOstinato', 'voce1'], ['corpoOstinato', 'voce1'], ['orff', 'voce1'],
+  ['corpoOstinato', 'xilo'], ['corpoOstinato', 'orff', 'voce1', 'voce2', 'xilo'],
+]);
+for (const section of [1, 3, 4]) {
+  const start = section * sectionLength;
+  const rhythm = PERFORMANCES.jingle.body.filter(note => note.step >= start && note.step < start + sectionLength);
+  assert.deepEqual(rhythm.map(({ step, duration, sound }) => [step, duration, sound]),
+    Array.from({ length: 64 }, (_, i) => [start + i * 4, 4, i % 4 ? 'shh' : 'feet']));
+}
+const overF = jingle.tracks.find(track => track.id === 'voce2').notes
+  .filter(note => jingle.chords.findLast(chord => chord.step <= note.step).symbol === 'F');
+assert.deepEqual(overF.map(note => note.pitch), Array(8).fill('DO'));
+const jingleParts = number => buildSongParts('jingle', SONG_PIECES.jingle.lessons[number - 1]);
+assert.deepEqual(jingleParts(4).map(part => [part.layerId, part.bars, part.targetNotes[0].pitch]), [['xilo', 16, 'MI']]);
+assert.deepEqual(jingleParts(6).map(part => part.layerId), ['voce1', 'corpoOstinato']);
+assert.deepEqual(jingleParts(7).map(part => part.layerId), ['voce1', 'orff']);
+assert.deepEqual(jingleParts(9).map(part => [part.layerId, part.entryBar]),
+  [['voce1', 1], ['corpoOstinato', 1], ['orff', 33], ['xilo', 49], ['voce2', 65]]);
 assert.equal(SONG_PIECES.jingle.lessons.length, 9, 'Jingle Bells: nove lezioni');
 assert.equal(REPERTOIRE.jingle.notes.filter(note => !note.isRest).every(note => note.lyric), true,
   'Jingle Bells: ogni nota porta la sua sillaba');
@@ -110,7 +135,7 @@ for (const [songId, piece] of Object.entries(SONG_PIECES)) {
   assert(bodyPart.targetNotes.every(note => note.lyric !== '_'), `${piece.song.title}: niente colpi sui prolungamenti`);
   assert.deepEqual(
     bodyPart.targetNotes.filter(note => note.sound === 'clap' && note.lyric !== '_').map(note => note.step),
-    voicePart.targetNotes.filter(note => note.lyric && note.lyric !== '_').map(note => note.step),
+    voicePart.targetNotes.filter(note => note.step < bodyPart.totalSteps && note.lyric && note.lyric !== '_').map(note => note.step),
     `${piece.song.title}: sillabe del corpo e della voce sulla stessa griglia`,
   );
 }
@@ -167,6 +192,7 @@ for (const performance of Object.values(PERFORMANCES)) {
   const { song, notes, totalSteps, lines, body, pulseSteps, verseCount } = performance;
   assert.equal(notes.at(-1).step + notes.at(-1).duration, totalSteps, song.title);
   for (let verse = 1; verse <= verseCount; verse++) {
+    if (performance.verseMarks[verse - 1].title === 'Strumentale') continue;
     assert(lines.some(line => line.verse === verse), `${song.title}: strofa ${verse}`);
   }
   assert.deepEqual(
@@ -175,7 +201,7 @@ for (const performance of Object.values(PERFORMANCES)) {
     song.title,
   );
   assert(body.length && body.every(note => note.step % pulseSteps === 0 && note.step < totalSteps), song.title);
-  assert(body.every(note => ['feet', 'thighs', 'clap'].includes(note.sound)), `${song.title}: gesti del corpo validi`);
+  assert(body.every(note => ['feet', 'thighs', 'clap', 'shh'].includes(note.sound)), `${song.title}: gesti del corpo validi`);
 }
 assert.equal(PERFORMANCES.bahia.totalSteps, 2 * REPERTOIRE.bahia.totalSteps);
 assert.equal(PERFORMANCES.cai.lines[0].words[0][0].step, 6, 'Levare');

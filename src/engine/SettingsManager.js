@@ -39,6 +39,7 @@ export const DEFAULT_ENABLED_INSTRUMENTS = {
   thighs: true,    // Cosce
   chest: true,     // Petto
   snap: true,      // Dita
+  shh: true,       // Voce
   // Strumentario Orff & Melodici
   claves: true,     // Legnetti
   tambourine: true, // Tamburello

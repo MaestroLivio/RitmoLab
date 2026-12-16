@@ -63,7 +63,7 @@ export function ScoreNotes({ notes, rows, rowHeight, stepWidth, indent, totalSte
     if (!Number.isInteger(note.step) || note.step < 0 || note.step >= totalSteps) return [];
     return splitNotation({ ...note, duration: Math.min(note.duration || 4, totalSteps - note.step) }, barSteps).map((part, i) => ({
       ...part, key: `${note.id}:${i}`, id: note.id, isRest: note.isRest,
-      x: xAt(part.step), y, ledger: meta.isLedger,
+      x: xAt(part.step), y, ledger: meta.isLedger, ledgerAbove: meta.ledgerAbove,
       headColor: colorNoteheads && meta.pitch && !note.isRest ? noteColor(note.pitch || meta.pitch, palette) : undefined,
       track: meta.pitch ? `voice${voice}` : note.rowId,
       stemUp: !meta.pitch || restRow < 0 || row > restRow,
@@ -77,6 +77,8 @@ export function ScoreNotes({ notes, rows, rowHeight, stepWidth, indent, totalSte
     <svg className="absolute inset-0 overflow-visible pointer-events-none" aria-hidden="true"
       width={width} height={rows.length * rowHeight}>
       {parts.map(part => <g key={part.key}>
+        {part.ledgerAbove?.map(distance => <path key={distance}
+          d={`M${part.x - 12} ${part.y - distance * rowHeight}h24`} stroke={ink} strokeWidth="1.35" />)}
         <StaffGlyph x={part.x} y={part.y} duration={part.duration} ledger={part.ledger}
           stemUp={part.stemUp} accidental={part.accidental} rest={part.isRest} beamed={beamed.has(part.key)}
           headColor={part.headColor}

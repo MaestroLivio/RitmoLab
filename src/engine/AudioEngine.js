@@ -18,10 +18,11 @@ export const NOTE_FREQUENCIES = Object.fromEntries([3, 4, 5].flatMap(octave =>
   })));
 
 const DRUMS = ['clap', 'chest', 'thighs', 'feet', 'snap', 'claves', 'tambourine',
-  'triangle', 'cymbals', 'tick', 'accent', 'kick', 'hat'];
+  'triangle', 'cymbals', 'tick', 'accent', 'kick', 'hat', 'shh'];
 const ALIASES = { mani: 'clap', petto: 'chest', cosce: 'thighs', piedi: 'feet', dita: 'snap',
   legnetti: 'claves', tamburello: 'tambourine', triangolo: 'triangle', piatti: 'cymbals', nacchere: 'tick' };
 const ROOTS = {
+  choir: [55, 60, 64, 67],
   xylophone: [55, 60, 64, 67, 72, 77], glockenspiel: [55, 60, 64, 67, 72, 77],
   flute: [55, 60, 64, 67, 72, 77], piano: [48, 55, 60, 67, 72], bass: [43, 48, 55],
 };
@@ -304,7 +305,7 @@ export class AudioEngine {
         }
         if (step < 0) {
           if (onTime && step === -countSteps && score.reference) {
-            this.playReferencePitch(score.reference.pitch, countSteps * stepSeconds * 0.52, time,
+            this.playReferencePitch(score.reference.referencePitch || score.reference.pitch, countSteps * stepSeconds * 0.52, time,
               score.reference.accidental || 0);
           }
           continue;

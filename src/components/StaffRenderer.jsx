@@ -41,6 +41,7 @@ export const PERCUSSION_ROWS = [
   { id: 'chest', sound: 'chest', label: 'Petto (Chest)', icon: '🫀', color: '#FB7185' },
   { id: 'thighs', sound: 'thighs', label: 'Cosce (Thighs)', icon: '🦵', color: '#FBBF24' },
   { id: 'feet', sound: 'feet', label: 'Piedi (Feet)', icon: '🦶', color: '#34D399' },
+  { id: 'shh', sound: 'shh', label: 'Shh (voce)', icon: '🤫', color: '#67E8F9' },
 ];
 
 export const ORFF_ROWS = [

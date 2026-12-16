@@ -8,6 +8,7 @@ import { useMicrophone } from '../hooks/useMicrophone';
 const GESTURES = {
   feet: { label: 'Batti i piedi', icon: '👣' },
   thighs: { label: 'Batti sulle cosce', icon: '🤲' },
+  shh: { label: 'Fai «shh» con la voce', icon: '🤫' },
   clap: { label: 'Batti le mani', icon: '👏' },
 };
 
@@ -42,10 +43,11 @@ export default function KaraokePerformance({ songId, onSongChange }) {
     setPosition({ step: -1, count: 0 });
     let failed = false;
     audioEngine.startScorePlayback({
-      bpm, timeSignature, totalSteps, chords, backing: 'melody', countIn: true,
+      bpm, timeSignature, totalSteps, chords, backing: performance.accompaniment ? null : 'melody', countIn: true,
       reference: { pitch: notes.find(note => !note.isRest).pitch },
       tracks: [
-        ...(guide ? [{ notes: notes.map(note => ({ ...note, velocity: 66, instrument: 'flute' })) }] : []),
+        ...(performance.accompaniment || []),
+        ...(guide ? [{ notes: notes.map(note => ({ ...note, velocity: 66, instrument: note.instrument || 'flute' })) }] : []),
         ...(bodyAudio ? [{ notes: body }] : []),
       ],
     }, ({ step, count, elapsedMs }) => {
@@ -76,7 +78,7 @@ export default function KaraokePerformance({ songId, onSongChange }) {
   const nextGesture = playing ? body.find(event => event.step > step) : null;
   const status = {
     ready: 'Pronti a cantare?',
-    playing: step < 0 ? 'Preparati a entrare' : 'Canta e segui i gesti',
+    playing: step < 0 ? 'Preparati a entrare' : verseMarks.findLast(mark => mark.step <= step)?.title || 'Canta e segui i gesti',
     ended: 'Fine del brano!',
     error: 'Audio non disponibile. Riprova a far partire la base.',
   }[phase];
@@ -129,7 +131,7 @@ export default function KaraokePerformance({ songId, onSongChange }) {
           <div className="karaoke-track" style={trackStyle}>
             {verseMarks.map(mark => (
               <span className="karaoke-verse-mark" style={{ left: mark.step * PX_PER_STEP }} key={mark.number}>
-                {repeatChorus ? (mark.number === 1 ? 'Coro' : 'Ripresa del coro') : `Strofa ${mark.number}`}
+                {mark.title || (repeatChorus ? (mark.number === 1 ? 'Coro' : 'Ripresa del coro') : `Strofa ${mark.number}`)}
               </span>
             ))}
             {karaokeWords.map(word => (

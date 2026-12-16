@@ -52,6 +52,7 @@ const KEYBOARD_RHYTHM_MAP = {
   'KeyC': 'chest', 'Digit3': 'chest',
   'KeyV': 'clap', 'Digit4': 'clap',
   'KeyB': 'snap', 'Digit5': 'snap',
+  'KeyQ': 'shh',
   'KeyN': 'claves', 'Digit6': 'claves',
   'KeyM': 'tambourine', 'Digit7': 'tambourine',
   'Comma': 'triangle', 'Digit8': 'triangle',
@@ -461,7 +462,7 @@ export default function RhythmTapGame({
   const handlePlayReferencePitch = () => {
     if (gameState === 'playing' || gameState === 'counting') return;
     const note = level?.targetNotes?.find(n => !n.isRest && n.pitch);
-    audioEngine.playReferencePitch(note?.pitch || 'DO', 2.5, null, note?.accidental || 0);
+    audioEngine.playReferencePitch(note?.referencePitch || note?.pitch || 'DO', 2.5, null, note?.accidental || 0);
   };
 
   const interrupt = (message = '') => {
@@ -598,7 +599,8 @@ export default function RhythmTapGame({
       melody: notes,
       chords,
       tracks: [
-        { notes: isMelodic ? notes.map(note => ({ ...note, instrument: surface })) : notes },
+        { notes: isMelodic ? notes.map(note => ({ ...note, pitch: note.referencePitch || note.pitch,
+          instrument: note.instrument === 'choir' ? 'choir' : surface })) : notes },
         ...(track2Notes.length ? [{ notes: track2Notes }] : []),
         ...(!isMelodic && backing && guideNotes.length ? [{ notes: guideNotes.map(note => ({ ...note,
           instrument: 'flute', velocity: 34 })) }] : []),

@@ -13,6 +13,7 @@ export const SOUND_FAMILIES = {
   thighs: 'mid',
   clap: 'high',
   snap: 'high',
+  shh: 'high',
   claves: 'high',
   tambourine: 'high',
   tick: 'high',

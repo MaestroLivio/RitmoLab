@@ -284,6 +284,7 @@ export default function SettingsModal({ isOpen, onClose }) {
                   { id: 'thighs', label: 'Cosce', icon: '🦵' },
                   { id: 'chest', label: 'Petto', icon: '🫀' },
                   { id: 'snap', label: 'Dita', icon: '🫰' },
+                  { id: 'shh', label: 'Shh (voce)', icon: '🤫' },
                 ].map((item) => {
                   const isEnabled = settings.enabledInstruments?.[item.id] !== false;
                   return (

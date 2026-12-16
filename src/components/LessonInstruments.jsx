@@ -5,7 +5,7 @@ import { lessonInstrumentNotes } from '../engine/LessonInstrumentNotes';
 const SHORTCUTS = 'ASDFGHJK';
 const CHROMATIC_AFTER = new Set(['DO', 'RE', 'FA', 'SOL', 'LA']);
 const RHYTHM_SHORTCUTS = {
-  feet: 'Z', thighs: 'X', chest: 'C', clap: 'V', snap: 'B',
+  feet: 'Z', thighs: 'X', chest: 'C', clap: 'V', snap: 'B', shh: 'Q',
   claves: 'N', tambourine: 'M', triangle: ',', cymbals: '.', kick: 'L',
 };
 
@@ -56,6 +56,7 @@ export function MelodyInstrument({ surface, activeNotes, palette, pressed, onPla
 const ART = {
   feet: <><path d="M21 9c9 0 8 15 14 20l9 7c7 6 0 14-8 10L16 35c-7-4-8-12-4-18z" /><path d="M12 34l22 15c6 4 13 2 16-2" fill="none" /></>,
   thighs: <><path d="M13 8h32l-2 17-5 4-2 20H25l-1-21-5 21H9l2-23z" /><path d="M25 12v16M14 37l5 1m13-1 5 1" fill="none" /></>,
+  shh: <><path d="M5 27Q16 13 23 19Q30 13 38 27Q22 45 5 27Z" /><path d="M6 27H37M42 20l9-5M43 27h10M42 34l9 5" fill="none" /></>,
   chest: <><path d="m12 16 10-7c1 10 13 10 15 0l11 7 4 13-9 4-2-5v24H17V28l-3 5-9-4z" /><path d="M22 27q7 8 15 0" fill="none" /></>,
   clap: <><path d="m16 45-6-14q-2-7 4-5l7 8-4-22q1-5 6-3l5 17 2-16q3-4 7 0l-1 18 5-10q5-2 7 3l-5 17q-4 12-13 13z" /><path d="M9 8l4 5m32-5-4 5m9 0 5-4" fill="none" /></>,
   snap: <><path d="m14 48-3-15q0-6 5-5l8 7 7-8-10-9q-4-6 2-8l15 10 5-7q5-3 7 2l-6 24-13 12z" /><path d="M45 4v4M52 7l4-3m-3 10 5 1" fill="none" /></>,

@@ -1,5 +1,6 @@
 import { REPERTOIRE } from './repertoire.js';
 import { SONG_VERSES } from './songVerses.js';
+import { jingleScore, JINGLE_FORM } from './jingle.js';
 import { getMeter } from '../engine/Transport.js';
 import { practicePitch } from './completePieces.js';
 
@@ -184,7 +185,14 @@ function tracksOf(song, songId) {
   ];
 }
 
-export function buildSongScore(songId, layers = null) {
+export function buildSongScore(songId, layers = null, form) {
+  if (songId === 'jingle') {
+    const score = jingleScore(layers, form);
+    if (layers?.includes('corpoParole')) {
+      score.tracks.push({ id: 'corpoParole', layerId: 'corpoParole', notes: wordsTrack(score) });
+    }
+    return score;
+  }
   const song = REPERTOIRE[songId];
   if (!song) return null;
   const wanted = layers ? new Set(layers) : null;
@@ -224,6 +232,7 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
     if (meta.section === 'melody') {
       const pitch = practicePitch(note.pitch);
       return { ...base, pitch, rowId: pitch, accidental: note.accidental || 0,
+        ...(note.instrument === 'choir' ? { instrument: 'choir', referencePitch: note.referencePitch } : {}),
         ...(layerId === 'voce1' && note.lyric ? { lyric: note.lyric } : {}) };
     }
     return { ...base, sound: note.sound, rowId: note.sound,
@@ -236,8 +245,13 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
   const gestures = ['piedi', 'cosce', 'petto', 'mani'].slice(0, meter(score).pulses).join(', ');
   const orffPulseNames = ['tamburello', 'legnetti', 'nacchere', 'legnetti'].slice(0, meter(score).pulses);
   const orffCount = `Una pulsazione per strumento: ${orffPulseNames.join(', ')}. Il triangolo entra in levare ogni due battute.`;
-  const count = layerId === 'corpoOstinato' ? `Un gesto per pulsazione: ${gestures}.`
-    : layerId === 'orff' ? orffCount : meta.count;
+  const jingleCount = songId === 'jingle' && {
+    corpoOstinato: 'Strofa: piedi sull’uno e mani sul tre. Ritornello e strumentale: quattro semiminime, piedi, shh, shh, shh. Soffia tre «shh» brevi con la voce.',
+    orff: 'Tamburo sull’uno, legnetti sul tre.',
+    voce2: 'Solo nel ritornello finale. Resta sul Do quando l’accordo è Fa maggiore.',
+  }[layerId];
+  const count = jingleCount || (layerId === 'corpoOstinato' ? `Un gesto per pulsazione: ${gestures}.`
+    : layerId === 'orff' ? orffCount : meta.count);
   return {
     id: `${lesson.id}-${layerId}`,
     lessonId: lesson.id,
@@ -266,7 +280,7 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
 }
 
 export function buildSongParts(songId, lesson) {
-  const score = buildSongScore(songId, lesson.play.layers);
+  const score = buildSongScore(songId, lesson.play.layers, lesson.play.form);
   if (!score) return [];
   return score.tracks
     .map(track => buildPart(songId, track.layerId, track.notes, lesson, score))
@@ -278,6 +292,7 @@ export function buildSongFullScore(songId) {
 }
 
 export function buildSongMelodyScore(songId) {
+  if (songId === 'jingle') return jingleScore();
   const song = REPERTOIRE[songId];
   if (!song) return null;
   return {
@@ -294,9 +309,9 @@ export function buildSongMelodyScore(songId) {
 // Cinque lezioni per canto
 
 function lessonText(songId, stage, song) {
-  const bars = Math.ceil(song.totalSteps / meter(song).barSteps);
+  const bars = stage.form ? stage.form.length * 16 : Math.ceil(song.totalSteps / meter(song).barSteps);
   const { pulses } = meter(song);
-  const gestures = ['piedi', 'cosce', 'petto', 'mani'].slice(0, pulses).join(', ');
+  const gestures = songId === 'jingle' ? 'piedi, shh, shh, shh' : ['piedi', 'cosce', 'petto', 'mani'].slice(0, pulses).join(', ');
   const info = SONG_INFO[songId];
   const title = song.title;
   const firstNotes = song.notes.filter(note => !note.isRest).slice(0, 8)
@@ -433,13 +448,35 @@ function lessonText(songId, stage, song) {
       ],
     },
   };
-  return templates[stage.id];
+  const text = templates[stage.id];
+  if (songId === 'jingle') {
+    if (stage.id === 'L1') text.goal = `Ascolta le cinque sezioni. ${info.verseNote}`;
+    if (stage.id === 'L3') text.steps[0].detail = 'Piedi sull’uno. Sui tempi 2, 3 e 4 fai tre «shh» leggeri con la voce, come sonagli.';
+    if (stage.id === 'L4') text.steps[3].detail = 'Suona solo il ritornello. Un gruppo accompagna: piedi, shh, shh, shh.';
+    if (stage.id === 'L5') text.goal = 'Canta la seconda voce del ritornello finale. Sul Fa maggiore resta sul Do.';
+    if (stage.id === 'L6' || stage.id === 'L7') {
+      const orff = stage.id === 'L7';
+      const rhythm = orff ? 'Tamburo sull’uno, legnetti sul tre.' : 'Piedi sull’uno, mani sul tre.';
+      text.goal = `Cantare la prima strofa all’unisono. ${rhythm}`;
+      text.steps = [
+        { title: 'Il testo', minutes: 10, detail: 'Recita «Dashing through the snow» e continua una frase alla volta.' },
+        { title: 'L’accompagnamento', minutes: 12, detail: rhythm },
+        { title: 'Entra il coro', minutes: 12, detail: 'Canta la melodia sopra il ritmo e tieni le note lunghe.' },
+        { title: 'Il passaggio', minutes: 11, detail: orff ? 'Dopo «Oh!» lascia il posto allo xilofono e al corpo.' : 'Dopo «Oh!» entra nel ritornello con piedi, shh, shh, shh.' },
+      ];
+      text.groups = [{ name: 'Coro', who: 'Voci', task: 'Prima strofa all’unisono.' },
+        { name: orff ? 'Orff' : 'Body percussion', who: 'Accompagnamento', task: rhythm }];
+    }
+    if (stage.id === 'L9') text.goal = info.verseNote;
+  }
+  return text;
 }
 
 export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
   const song = REPERTOIRE[songId];
   const info = SONG_INFO[songId];
-  const bars = Math.ceil(song.totalSteps / meter(song).barSteps);
+  const totalSteps = songId === 'jingle' ? JINGLE_FORM.length * song.totalSteps / 2 : song.totalSteps;
+  const bars = Math.ceil(totalSteps / meter(song).barSteps);
   const repeatsChorus = info.verses?.length > 1 && info.verses[0] === info.verses[1];
   const stages = [
     { id: 'L1', phase: 'Fondamenta', title: 'Ascolto e forma', focus: 'Riconoscere il brano', minutes: 40, layers: ['voce1'] },
@@ -452,6 +489,17 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
     { id: 'L8', phase: 'Montaggio', title: 'Ritmo e armonia', focus: 'Armonia e ostinato', minutes: 45, layers: ['voce2', 'corpoOstinato', 'orff'] },
     { id: 'L9', phase: 'Concerto', title: 'Tutti insieme', focus: 'Il brano completo', minutes: info.minutes, layers: ['voce1', 'voce2', 'xilo', 'corpoOstinato', 'orff'] },
   ];
+  if (songId === 'jingle') {
+    const forms = [JINGLE_FORM, ['verse'], ['chorus'], ['solo'], ['finale'],
+      ['verse'], ['reprise'], ['finale'], JINGLE_FORM];
+    stages.forEach((stage, i) => { stage.form = forms[i]; });
+    stages[0].layers = stages[8].layers;
+    Object.assign(stages[3], { title: 'Il ritornello allo xilofono' });
+    Object.assign(stages[5], { layers: ['voce1', 'corpoOstinato'], verseIndexes: [0] });
+    Object.assign(stages[6], { title: 'Ripresa della prima strofa', focus: 'Voce e Orff', layers: ['voce1', 'orff'], verseIndexes: [0] });
+    stages[7].layers.unshift('voce1');
+    stages[8].verseIndexes = [0, 1];
+  }
   const lessons = stages.map((stage, index) => {
     const text = lessonText(songId, stage, song);
     const steps = stage.id === 'L9' ? text.steps.map((step, stepIndex) => ({
@@ -470,7 +518,8 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
       focus: stage.focus,
       minutes: stage.minutes,
       bpm: info.bpm,
-      play: { layers: stage.layers, bars },
+      play: { layers: stage.layers, form: stage.form,
+        bars: stage.form ? stage.form.length * 16 : bars },
       goal: text.goal,
       steps,
       groups: text.groups,
@@ -495,7 +544,8 @@ export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
     italian: info.italian,
     bpm: info.bpm,
     bars,
-    totalSteps: song.totalSteps,
+    totalSteps,
+    labels: info.labels,
     timeSignature: song.timeSignature,
     verses: info.verses || null,
     verseSources: info.verseSources || null,
