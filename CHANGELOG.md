@@ -2,6 +2,11 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.16.0
+
+- **Brani completi**: per ciascuno dei 12 canti puoi confrontare l’arrangiamento originale con tre nuovi accompagnamenti di body percussion e strumentario Orff: Passi leggeri, Botta e risposta e Danza in levare.
+- **Ascolto e preferiti**: ascolta le stesse quattro battute con le due voci e lo xilofono, spunta i preferiti e scegli «Usa nel brano» per l’esecuzione completa. Le scelte restano salvate sul dispositivo per ogni canto. Le lezioni conservano l’arrangiamento originale.
+
 ## RitmoLab 1.15.1
 
 - **Partitura e ascolto**: ogni rigo delle percussioni mostra le pause necessarie a completare la battuta, anche prima dell’ingresso dello strumento.

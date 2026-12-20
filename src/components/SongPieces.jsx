@@ -33,6 +33,8 @@ import RhythmTapGame from './RhythmTapGame';
 import { ScorePreview } from './RepertoireCard';
 import { PENTAGRAM_ROWS } from './StaffRenderer';
 import EnsembleScore from './EnsembleScore';
+import ArrangementChecklist, { useArrangement } from './ArrangementChecklist';
+import { arrange } from '../data/arrangements';
 
 const LESSON_TABS = [
   { id: 'piano', label: 'Il piano della lezione', icon: Flag },
@@ -94,6 +96,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
   const barSteps = piece ? getMeter(piece.song.timeSignature).barSteps : 16;
   const lesson = lessonId && piece ? piece.lessons.find(item => item.id === lessonId) || null : null;
   const fullScore = useMemo(() => (songId ? buildSongFullScore(songId) : null), [songId]);
+  const choice = useArrangement(songId);
   const melodyScore = fullScore;
   const harmonyScore = useMemo(() => {
     const track = fullScore?.tracks.find(item => item.id === 'voce2');
@@ -147,18 +150,18 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
 
   const play = score => {
     if (!score) return;
-    if (playing) {
+    if (playing === 'score' && !score.preview) {
       stopPlayback();
       return;
     }
     audioEngine.stopPlayback();
     owner.current = true;
     failed.current = false;
-    setPlaying(true);
+    setPlaying(score.preview || 'score');
     setStatus('playing');
     setTotal(score.totalSteps);
     setPosition(0);
-    audioEngine.startScorePlayback({ ...score, bpm: tempo, countIn: true }, ({ step }) => {
+    audioEngine.startScorePlayback({ ...score, bpm: tempo, countIn: !score.preview }, ({ step }) => {
       setPosition(Math.max(0, step));
     }, () => {
       owner.current = false;
@@ -547,13 +550,13 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
       <nav className="pieces-tabs" aria-label="Contenuti del brano">
         <button type="button" aria-pressed={tab === 'percorso'}
           className={tab === 'percorso' ? 'is-active' : ''}
-          onClick={() => setTab('percorso')}>
+          onClick={() => { stopPlayback(); setTab('percorso'); }}>
           <ListMusic size={15} aria-hidden="true" /> Percorso in {piece.lessons.length} lezioni
         </button>
         <button type="button" aria-pressed={tab === 'partitura'}
           className={tab === 'partitura' ? 'is-active' : ''}
           onClick={() => { stopPlayback(); setTab('partitura'); }}>
-          <Music2 size={15} aria-hidden="true" /> Partitura completa e ascolto
+          <Music2 size={15} aria-hidden="true" /> Partitura completa, arrangiamenti e ascolto
         </button>
       </nav>
 
@@ -613,7 +616,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
           <div className="pieces-player">
             <div className="pieces-player-head">
               <div>
-                <p className="pieces-player-title">{playing ? fullScore.spans.find(span => position >= span.first && position < span.last)?.title || 'In ascolto' : 'Ascolta il brano completo'}</p>
+                <p className="pieces-player-title">{playing === 'score' ? fullScore.spans.find(span => position >= span.first && position < span.last)?.title : playing ? 'Anteprima · tutti' : `Brano completo · ${choice.selected.name}`}</p>
                 <p className="pieces-player-sub" role="status">
                   {stateLabel}
                   {playing && <> · battuta {Math.min(Math.ceil(total / barSteps), Math.floor(position / barSteps) + 1)} di {Math.ceil(total / barSteps)}</>}
@@ -629,9 +632,9 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
                 />
                 <output>{tempo} BPM</output>
               </label>
-              <button type="button" className="pieces-play" onClick={() => play(fullScore)}>
-                {playing ? <Square size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
-                {playing ? 'Ferma' : 'Ascolta'}
+              <button type="button" className="pieces-play" onClick={() => play(arrange(fullScore, choice.selected.id))}>
+                {playing === 'score' ? <Square size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
+                {playing === 'score' ? 'Ferma' : 'Ascolta tutto'}
               </button>
             </div>
             <progress
@@ -649,6 +652,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter }) {
             </div>
           </div>
 
+          <ArrangementChecklist choice={choice} score={fullScore} playing={playing} onPreview={play} onStop={stopPlayback} />
           <div className="pieces-scores">
             <div className="pieces-part-score">
               <p className="pieces-part-score-head">

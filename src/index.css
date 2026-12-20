@@ -830,6 +830,22 @@ button { touch-action: manipulation; }
 /* Brani completi · percorso di classe                                 */
 /* ------------------------------------------------------------------ */
 .pieces-hub { display: grid; gap: .55rem; min-inline-size: 0; }
+.arrangements { display: grid; gap: .5rem; color: #38285f; }
+.arrangements h3 { font-weight: 850; font-size: 1.1rem; }
+.arrangements p { color: #544968; font-size: .9rem; line-height: 1.45; }
+.arrangements-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .6rem; }
+.arrangement {
+  display: grid; grid-template-rows: auto 1fr auto; gap: .45rem;
+  padding: .7rem; border: 1px solid #dcd0ee; border-radius: 1rem; background: white;
+}
+.arrangement.is-selected { border-color: #6946ac; background: #f5efff; }
+.arrangement label, .arrangement > div { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.arrangement label { font-weight: 850; min-height: 2.5rem; cursor: pointer; }
+.arrangement input { width: 1.2rem; height: 1.2rem; accent-color: #593499; }
+.arrangement button { flex: 1 0 auto; min-height: 2.65rem; font-size: .82rem; }
+.arrangement button:last-child { padding: .35rem; border-radius: .7rem; border: 1px solid #bcaadd; font-weight: 800; }
+.arrangement button:last-child:hover:not(:disabled) { background: #eee5ff; }
+.arrangement button:disabled { color: #493081; border-color: transparent; }
 .pieces-hub-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
   padding: .4rem .55rem; border: 1px solid #e4d9f3; border-radius: 1rem;

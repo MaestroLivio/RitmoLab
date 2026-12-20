@@ -43,6 +43,8 @@ import {
 } from '../data/completePieces';
 import RhythmTapGame from './RhythmTapGame';
 import EnsembleScore from './EnsembleScore';
+import ArrangementChecklist, { useArrangement } from './ArrangementChecklist';
+import { arrange } from '../data/arrangements';
 
 const LESSON_TABS = [
   { id: 'piano', label: 'Il piano della lezione', icon: Flag },
@@ -106,6 +108,7 @@ export default function CompletePieces() {
   const lessonScore = useMemo(() => (lesson ? buildLessonScore(lesson) : null), [lesson]);
   const parts = useMemo(() => (lesson ? buildLessonParts(lesson) : []), [lesson]);
   const fullScore = useMemo(() => buildFullScore(), []);
+  const choice = useArrangement(COMPLETE_PIECE.id);
   const sections = useMemo(() => sectionStartBars(), []);
   const summary = useMemo(
     () => (lesson ? piecesProgress.summarize(lesson.id, parts) : null),
@@ -155,7 +158,7 @@ export default function CompletePieces() {
     audioEngine.startScorePlayback({
       ...sourceScore,
       bpm,
-      countIn: true,
+      countIn: !sourceScore.preview,
     }, ({ step }) => {
       setPosition(Math.max(0, step));
     }, () => {
@@ -169,7 +172,7 @@ export default function CompletePieces() {
     if (!lessonScore) return;
     start('lesson', lessonScore);
   };
-  const playForm = () => start('form', fullScore);
+  const playForm = () => start('form', arrange(fullScore, choice.selected.id));
 
   const enterLesson = id => {
     const next = LESSONS.find(item => item.id === id);
@@ -479,13 +482,13 @@ export default function CompletePieces() {
       <nav className="pieces-tabs" aria-label="Contenuti del brano">
         <button type="button" aria-pressed={tab === 'percorso'}
           className={tab === 'percorso' ? 'is-active' : ''}
-          onClick={() => setTab('percorso')}>
+          onClick={() => { stopPlayback(); setTab('percorso'); }}>
           <ListMusic size={15} aria-hidden="true" /> Percorso in {LESSONS.length} lezioni
         </button>
         <button type="button" aria-pressed={tab === 'forma'}
           className={tab === 'forma' ? 'is-active' : ''}
           onClick={() => setTab('forma')}>
-          <Music2 size={15} aria-hidden="true" /> Forma del brano e organico
+          <Music2 size={15} aria-hidden="true" /> Forma del brano, arrangiamenti e organico
         </button>
       </nav>
 
@@ -540,7 +543,7 @@ export default function CompletePieces() {
         <div className="pieces-form">
           <div className="pieces-form-head">
             <div>
-              <h2>La forma del concerto</h2>
+              <h2>La forma del concerto · {choice.selected.name}</h2>
               <p>{COMPLETE_PIECE.outcome}</p>
             </div>
             <div className="pieces-form-actions">
@@ -555,19 +558,21 @@ export default function CompletePieces() {
           </div>
 
           <div className="pieces-form-status" role="status">
-            <span>{playing === 'form' ? currentSpan?.title || 'In esecuzione' : stateLabel}</span>
+            <span>{playing === 'form' ? currentSpan?.title : playing ? 'Anteprima · tutti' : stateLabel}</span>
             <progress
-              aria-label="Avanzamento della forma completa"
-              value={playing === 'form' ? position : 0}
-              max={fullScore.totalSteps}
+              aria-label="Avanzamento dell’ascolto"
+              value={playing ? position : 0}
+              max={playing ? total : fullScore.totalSteps}
             />
             <span className="pieces-form-clock">
-              battuta {playing === 'form' ? Math.min(FORM_TOTAL_BARS, bar) : 0} di {FORM_TOTAL_BARS}
+              battuta {playing ? Math.min(total / 16, bar) : 0} di {playing ? total / 16 : FORM_TOTAL_BARS}
             </span>
           </div>
 
+          <ArrangementChecklist choice={choice} score={fullScore} playing={playing}
+            onPreview={score => start(score.preview, score)} onStop={stopPlayback} />
           <section className="pieces-ensemble" aria-labelledby="ensemble-title">
-            <h3 id="ensemble-title">L’organico: cinque voci, nessun altro strumento</h3>
+            <h3 id="ensemble-title">Organico e forma dell’arrangiamento originale</h3>
             <ul>
               {FAMILY_ORDER.map(id => (
                 <li key={id} className={`pieces-ensemble-card is-${FAMILIES[id].tone}`}>

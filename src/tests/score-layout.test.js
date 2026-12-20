@@ -2,8 +2,31 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { scorePage, ensembleNotes, fillScoreRests } from '../engine/ScoreLayout.js';
 import { getMeter } from '../engine/Transport.js';
-import { LESSONS, buildLessonScore, buildLessonParts } from '../data/completePieces.js';
-import { SONG_PIECES, buildSongScore, buildSongParts } from '../data/songPieces.js';
+import { LESSONS, buildLessonScore, buildLessonParts, buildFullScore } from '../data/completePieces.js';
+import { SONG_PIECES, buildSongScore, buildSongParts, buildSongFullScore } from '../data/songPieces.js';
+import { arrangements, arrange, tuttiPreview } from '../data/arrangements.js';
+
+test('each concert offers distinct four-bar previews with all five parts', () => {
+  for (const score of [buildFullScore(), ...Object.keys(SONG_PIECES).map(buildSongFullScore)]) {
+    const rhythms = new Set();
+    const melodic = t => ['voce1', 'voce2', 'xilo'].includes(t.layerId);
+    for (const { id } of arrangements) {
+      const concert = arrange(score, id);
+      assert.deepEqual(concert.tracks.filter(melodic), score.tracks.filter(melodic));
+      const preview = tuttiPreview(score, id);
+      assert.equal(preview.totalSteps, 4 * getMeter(score.timeSignature).barSteps);
+      assert.deepEqual(preview.tracks.map(t => t.layerId).sort(), ['corpoOstinato', 'orff', 'voce1', 'voce2', 'xilo']);
+      for (const track of preview.tracks) {
+        assert.ok(track.notes.some(n => !n.isRest));
+        assert.ok(track.notes.every(n => n.step >= 0 && n.step + n.duration <= preview.totalSteps));
+      }
+      const hits = preview.tracks.filter(t => !melodic(t)).flatMap(t => t.notes);
+      if (id !== 'original') assert.equal(new Set(hits.map(n => n.step)).size, hits.length);
+      rhythms.add(JSON.stringify(hits.map(n => [n.step, n.sound])));
+    }
+    assert.equal(rhythms.size, arrangements.length);
+  }
+});
 
 test('each percussion line fills every measure and keeps the attacks of the playback score', () => {
   function check(score, parts) {
