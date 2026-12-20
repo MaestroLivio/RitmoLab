@@ -1,0 +1,146 @@
+.gym {
+  --tone:#453588; color:#202344; padding:clamp(.65rem,2vw,1.4rem); background:#fff;
+  border:2px solid #d6d4ef; border-radius:1.75rem; min-width:0; font-size:1rem;
+  box-shadow:0 6px 0 #e7e5f6; margin-bottom:1rem;
+}
+.gym h2,.gym h3{font-weight:900;color:var(--tone);font-size:clamp(1.2rem,2.4vw,2rem);line-height:1.12}
+.gym h2{flex:1}
+.gym button,.gym select,.gym input:not([type=checkbox]){
+  color:#262750;border-radius:1rem;padding:.54em .82em;background:#fff;
+  border:2px solid #cfcee6;font-weight:800;min-height:44px;max-width:100%;
+}
+.gym button{cursor:pointer;box-shadow:0 4px 0 #cecee6;touch-action:manipulation;transition:transform .15s,background .2s}
+.gym button:hover{border-color:var(--tone)}
+.gym button:active{transform:translateY(3px);box-shadow:none}
+.gym button[aria-pressed=true],.gym .gym-primary,.gym .chosen{background:var(--tone);border-color:var(--tone);color:white}
+.gym button:focus-visible,.gym :is(summary,select,input):focus-visible{outline:4px solid #007099;outline-offset:3px}
+.gym input[type=checkbox]{width:1.25rem;height:1.25rem;accent-color:var(--tone)}
+.gym label{display:flex;align-items:center;gap:.45rem;max-width:100%;font-weight:700;flex-wrap:wrap}
+.gym button:disabled{opacity:.6}
+.gym-tools{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;margin:.75rem 0}
+.gym-tools strong{flex:1 1 11rem}
+.gym-trails{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem}
+.gym-trails button,.gym-stage{display:flex;align-items:center;isolation:isolate;position:relative;overflow:hidden;padding:.6rem;gap:.65rem;border-radius:1.6rem;text-align:left}
+.gym-trails .gym-friend,.gym-stage .gym-friend{width:24%;max-width:7rem;flex:none}
+.gym-trails button span,.gym-stage>div{flex:1;min-width:0;background:#ffffffed;border-radius:1.2rem;padding:.7rem;font-size:.92rem}
+.gym-trails strong{font-size:1.25rem}
+.gym-trails progress{display:block;width:100%;margin:.3rem 0;accent-color:#51377e}
+.gym-stops{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;padding:.75rem 0 1.4rem}
+.gym-stops button{flex:1 1 5.2rem;max-width:10rem;padding:.55rem .18rem;border-radius:2rem;color:var(--tone)}
+.gym-stops button:nth-child(even){transform:translateY(.55rem)}
+.gym-stops small{display:block;font-size:.73rem}
+.gym-workshop{margin-block:1rem}
+.gym-ribbon{position:relative;margin:.5rem 0;height:2.7rem;border-radius:.5rem;background:repeating-linear-gradient(90deg,#aea6ce 0 2px,#e6e1f4 2px var(--measure))}
+.gym-ribbon span{position:absolute;inset-block:0;display:grid;place-items:center;overflow:hidden;border:1px solid white;color:white;font-size:clamp(.65rem,1.4vw,1.1rem);font-weight:850;border-radius:.4rem}
+.gym-ribbon i{position:absolute;top:-.25rem;bottom:-.25rem;border-left:4px solid #ffbe27;box-shadow:0 0 4px #473169}
+.gym-workshop [role=status]{font-weight:800;color:var(--tone);padding-top:.6rem}
+.gym:not(.gym-still) .gym-trails .gym-friend{animation:gym-bob 2s ease-in-out infinite alternate}
+.gym-tools .gym-friend,.gym-results .gym-friend{width:clamp(54px,7vw,100px)}
+.gym-options{padding:.75rem 0;border-top:1px solid #d6d4ef;margin-top:.85rem}
+.gym-options summary{font-weight:800;cursor:pointer;color:var(--tone)}
+.gym-options fieldset{display:flex;gap:.5rem;flex-wrap:wrap}
+.gym-map,.gym-road{position:relative;isolation:isolate;overflow:hidden;border-radius:1.5rem;display:flex;align-items:center;gap:1%;padding:1.6%;margin:1rem 0}
+.gym-map{background:linear-gradient(155deg,#423082,#346cc0 48%,#118da2);min-height:clamp(320px,31vw,440px)}
+.gym-map>svg,.gym-land{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.gym-map button{
+  position:relative;width:19.2%;display:grid;justify-items:center;align-content:end;overflow:hidden;isolation:isolate;
+  border-radius:50% 50% 24% 24% / 39% 39% 20% 20%;padding:0 0 .85rem;
+  border:4px solid white;box-shadow:0 8px 0 #24225266;line-height:1.18
+}
+.gym-map button:nth-of-type(odd){margin-bottom:9%}
+.gym-map button:nth-of-type(even){margin-top:9%}
+.gym-map button:hover{transform:translateY(-6px) scale(1.03)}
+.gym-map .gym-friend{width:70%;margin-top:5%}
+.gym-map strong,.gym-map span{background:var(--tone);color:white;width:100%;padding:.28rem .2rem}
+.gym-map strong{font-size:clamp(.9rem,1.4vw,1.25rem);min-height:3em;display:grid;place-items:center}
+.gym-map span{font-size:.84rem;margin-bottom:-.85rem;padding-bottom:1rem}
+.gym-road{flex-direction:column;gap:.9rem;padding:1.6rem;align-items:flex-end}
+.gym-road .gym-friend{width:32%;position:absolute;left:4%;top:12%;z-index:-1}
+.gym-road button{width:55%;font-size:clamp(.96rem,1.7vw,1.25rem);border-radius:3rem;padding:.72rem}
+.gym-road button:nth-of-type(even){margin-right:8%}
+.gym-road small{color:var(--tone)}
+.gym:not(.gym-still) :is(.gym-road,.gym-map) .gym-friend{animation:gym-bob 2.4s ease-in-out infinite alternate}
+.gym-map button:nth-of-type(2n) .gym-friend{animation-delay:-1s}
+@keyframes gym-bob{to{transform:translateY(-5px) rotate(4deg)}}
+.gym-levels{display:grid;grid-template-columns:repeat(10,1fr);gap:.6rem;margin-bottom:1.4rem}
+.gym-levels button{padding:.3rem 0}
+.gym-levels small,.gym-pads small{display:block;font-size:.7em}
+.gym-play{
+  position:fixed;inset:0;height:100dvh;background:#f2f2ff;z-index:10000;display:flex;flex-direction:column;
+  padding:max(.42rem,env(safe-area-inset-top)) max(.46rem,env(safe-area-inset-right)) max(.65rem,env(safe-area-inset-bottom)) max(.46rem,env(safe-area-inset-left));
+  gap:clamp(4px,1.1vh,14px);overscroll-behavior:contain;touch-action:none;user-select:none
+}
+body:has(.gym-play){overflow:hidden}
+body:has(.gym-play) .floating-mixer:not(.expanded){bottom:65%;right:0;font-size:.74rem;opacity:.85}
+.gym-play header,.gym-play footer,.gym-call{display:flex;gap:.5em;align-items:center;justify-content:center;line-height:1.1}
+.gym-play header strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.gym-play progress{width:100%;height:9px;accent-color:#953399}
+.gym-scene{flex:1;min-height:0;position:relative;isolation:isolate;overflow:hidden;border-radius:1.3rem}
+.gym-track{width:100%;height:100%;text-anchor:middle;font-weight:900;fill:#252650}
+.gym-track .music-glyph{text-anchor:start}
+.gym-avatar{width:clamp(40px,9vw,115px);position:absolute;left:1%;transform:translateY(-50%);transition:top .15s}
+.gym-pitch{position:absolute;left:.4rem;top:.3rem;color:#991249;background:#fff;border:2px solid currentColor;border-radius:1rem;padding:.15em .55em;font-size:clamp(.78rem,2.1vh,1.3rem);font-weight:850;font-variant-numeric:tabular-nums}
+.gym-star{box-shadow:inset 0 0 0 7px #f4bc28}
+.gym-special{position:absolute;top:3%;right:3%;padding:.4rem;background:#ffe069;border-radius:1rem}
+.gym-call{font-size:clamp(1rem,3.8vh,2rem);font-weight:900;color:var(--tone);min-height:1.5em}
+.gym-call button{font-size:.76em}
+.gym-stations{display:flex;gap:1rem}
+.gym-pads{flex:1;min-width:0;display:flex;gap:clamp(5px,1vw,14px);flex-wrap:wrap;justify-content:center}
+.gym-pads>b{flex-basis:100%;text-align:center}
+.gym-stations:has(.gym-pads:nth-child(2)) .gym-pads button{min-height:8vh;font-size:clamp(.85rem,1.65vw,1.6rem);overflow-wrap:anywhere;flex-basis:13%}
+.gym-pads button{
+  min-width:0;flex:1 0 7%;max-width:28rem;min-height:clamp(54px,13vh,150px);padding:.18rem;
+  font-size:clamp(1rem,2.2vw,2rem);border:3px solid var(--ink);color:var(--ink);line-height:1.2;touch-action:none
+}
+.gym-pads svg{margin:auto;max-height:10vh;max-width:100%}
+.gym-pads button:active,.gym-pads button.chosen{color:white;background:var(--ink)}
+.gym-overlay{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:1rem;background:#f3f5ffed}
+.gym-upper{text-transform:uppercase}
+.gym-big,.gym-lim{font-size:clamp(1.1rem,2vw,2rem)}
+.gym-big .gym-pads button,.gym-lim .gym-pads button{min-height:16vh;font-size:clamp(1.15rem,3vw,3rem)}
+.gym-contrast :is(button,input,select){border-color:#101021}
+.gym-contrast .gym-pads button:not(.chosen){color:#101021}
+.gym-still *{animation:none!important;transition:none!important}
+@media(max-width:760px){
+  .gym-map{flex-wrap:wrap;justify-content:center;padding:.7rem;gap:.7rem}
+  .gym-map button:nth-of-type(n){margin:0;width:calc(50% - .5rem);max-width:180px}
+  .gym-map .gym-friend{width:52%}
+  .gym-road{padding:.8rem}
+  .gym-road button{width:73%}
+  .gym-road .gym-friend{left:0;width:24%}
+  .gym-levels{grid-template-columns:repeat(5,1fr)}
+  .gym-play header,.gym-play footer{font-size:.82rem}
+  .gym-play :is(header,footer) :is(button,select){padding:.22rem}
+  .gym-play header strong{font-size:.83rem}
+  .gym-pads button{flex-basis:15%;font-size:.9rem;overflow-wrap:anywhere;min-height:9vh}
+  .gym-pads small{display:none}
+  .gym-tools label{font-size:.9rem}
+  .gym-play header{display:grid;grid-template-columns:auto 1fr auto auto}
+  .gym-play header strong{grid-row:1;grid-column:1/-1;text-align:center}
+  .gym-play header b{text-align:center}
+  .gym-play header button:last-child{grid-column:4}
+  .gym-play .gym-pads button{font-size:clamp(.83rem,3.8vw,1.1rem);min-height:clamp(44px,11vh,90px)}
+  .gym-play .gym-pads button:has(svg){flex-basis:15%}
+  body:has(.gym-play) .floating-mixer:not(.expanded){bottom:auto;top:21%;font-size:.6rem}
+}
+.gym .microphone-panel{color:#202344;margin:.75rem 0}
+.gym .microphone-panel h3{font-size:clamp(.9rem,1.8vw,1.2rem)}
+.gym .microphone-panel input[type=range]{border:0;padding:0;min-height:26px;background:transparent;box-shadow:none;accent-color:#51377e}
+.gym .microphone-panel .percussion-mic-toggle{background:#5b3fb0;border:1px solid #b9a5ea;color:#fff;box-shadow:none}
+.gym .microphone-panel .percussion-mic-toggle.is-on{background:#be123c}
+.gym .microphone-panel .editor-icon,.gym .percussion-midi-panel button{box-shadow:none}
+.gym .percussion-midi-panel{margin:.75rem 0;font-size:1rem}
+.gym .percussion-midi-panel > summary{font-size:clamp(.82rem,1.7vw,1rem)}
+.gym .percussion-midi-panel button{min-height:36px;padding:.3em .6em;font-size:.8rem}
+.gym .percussion-midi-row{background:#fff}
+@media(max-height:500px){
+  .gym-play{gap:4px;padding:.3rem .45rem .55rem}
+  .gym-play header,.gym-play footer,.gym-pads button{font-size:.9rem}
+  .gym-play :is(button,select){padding:.15rem;min-height:34px}
+  .gym-play progress,.gym-pads small{display:none}
+  .gym-play .gym-pads button{min-height:44px;flex-basis:7%}
+  .gym-play header{display:flex}
+  .gym-play header strong{font-size:.8rem}
+  .gym-play .gym-pads button:has(svg){flex-basis:7%}
+  .gym-play .gym-call button{font-size:.75rem}
+}

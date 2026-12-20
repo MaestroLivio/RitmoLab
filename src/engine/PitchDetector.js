@@ -34,12 +34,20 @@ const SOLFEGE_LABELS = {
 const PITCH_GATE = 0.015;
 const DEFAULT_HIT_THRESHOLD = 0.025;
 const HIT_REFRACTORY_MS = 100;
+export const MIC_GAIN_MIN = 0.25;
+export const MIC_GAIN_MAX = 4;
+export const MIC_THRESHOLD_MIN = 0.006;
+export const MIC_THRESHOLD_MAX = 0.2;
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export class PitchDetector {
   constructor() {
     this.audioCtx = null;
     this.mediaStream = null;
     this.sourceNode = null;
+    this.gainNode = null;
+    this.gain = 1;
     this.analyser = null;
     this.buffer = null;
     this.frequencyData = null;
@@ -67,15 +75,25 @@ export class PitchDetector {
   setThreshold(value) {
     const next = Number(value);
     if (!Number.isFinite(next)) return this.threshold;
-    this.threshold = Math.min(0.2, Math.max(0.006, next));
+    this.threshold = clamp(next, MIC_THRESHOLD_MIN, MIC_THRESHOLD_MAX);
     if (this.latestLevel) this.latestLevel.threshold = this.threshold;
     return this.threshold;
+  }
+
+  setGain(value) {
+    const next = Number(value);
+    if (!Number.isFinite(next)) return this.gain;
+    this.gain = clamp(next, MIC_GAIN_MIN, MIC_GAIN_MAX);
+    if (this.gainNode) this.gainNode.gain.value = this.gain;
+    if (this.latestLevel) this.latestLevel.gain = this.gain;
+    return this.gain;
   }
 
   async start(onPitch, options = {}) {
     const mode = options.mode === 'percussion' ? 'percussion' : 'pitch';
     if (this.isListening && this.mode === mode) {
       if (options.threshold != null) this.setThreshold(options.threshold);
+      if (options.gain != null) this.setGain(options.gain);
       if (onPitch) this.unsubscribeSession = this.subscribe(onPitch);
       return true;
     }
@@ -84,6 +102,7 @@ export class PitchDetector {
     const request = ++this.requestId;
     this.mode = mode;
     if (options.threshold != null) this.setThreshold(options.threshold);
+    if (options.gain != null) this.setGain(options.gain);
 
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -111,8 +130,13 @@ export class PitchDetector {
       this.frequencyData = new Float32Array(this.analyser.frequencyBinCount);
       this.peakSpectrum = new Float32Array(this.analyser.frequencyBinCount);
 
-      // Connect source to analyser ONLY (do NOT connect to destination to avoid feedback!)
-      this.sourceNode.connect(this.analyser);
+      // Manual input gain sits before the analyser, so pitch, levels and
+      // percussion hits all share the same amplified signal. Never connect the
+      // microphone chain to the destination: that would cause feedback.
+      this.gainNode = this.audioCtx.createGain();
+      this.gainNode.gain.value = this.gain;
+      this.sourceNode.connect(this.gainNode);
+      this.gainNode.connect(this.analyser);
 
       this.isListening = true;
       this.armed = true;
@@ -120,7 +144,7 @@ export class PitchDetector {
       this.pendingOnset = null;
       this.latestHit = null;
       this.latestLevel = {
-        rms: 0, peak: 0, threshold: this.threshold, family: null,
+        rms: 0, peak: 0, threshold: this.threshold, gain: this.gain, family: null,
         centroid: null, at: performance.now(),
       };
       if (onPitch) this.unsubscribeSession = this.subscribe(onPitch);
@@ -152,6 +176,11 @@ export class PitchDetector {
     if (this.sourceNode) {
       this.sourceNode.disconnect();
       this.sourceNode = null;
+    }
+
+    if (this.gainNode) {
+      this.gainNode.disconnect();
+      this.gainNode = null;
     }
 
     if (this.analyser) {
@@ -187,7 +216,7 @@ export class PitchDetector {
   getLevel() {
     return this.latestLevel
       ? { ...this.latestLevel }
-      : { rms: 0, peak: 0, threshold: this.threshold, family: null, centroid: null, at: 0 };
+      : { rms: 0, peak: 0, threshold: this.threshold, gain: this.gain, family: null, centroid: null, at: 0 };
   }
 
   notify(pitchData) {
@@ -230,6 +259,7 @@ export class PitchDetector {
       rms,
       peak,
       threshold: this.threshold,
+      gain: this.gain,
       family: null,
       centroid: null,
       at: performance.now(),
@@ -284,6 +314,7 @@ export class PitchDetector {
         isSilent: false,
         isConfident: true,
         frequency: Math.round(detected.frequency),
+        exactFrequency: detected.frequency,
         midi: detected.midi,
         cents: detected.cents,
         noteName: detected.noteName,

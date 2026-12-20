@@ -1,19 +1,12 @@
 import React from 'react';
+import Gym from '../gym/Gym';
 import {
-  Activity, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Headphones, Home,
-  Layers, Music, Play, Settings2,
+  ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Headphones, Home,
+  Layers, Play, Settings2,
   Sparkles, Star, Trophy, Volume2,
 } from 'lucide-react';
 import { levelManager } from '../engine/LevelManager';
-import {
-  areaLabel, areaShortTitle, groupPathAreas, LEARNING_PATHS, lessonActionLabel,
-} from '../data/learningPaths';
-
-function PathIcon({ pathId, className = 'w-5 h-5' }) {
-  return pathId === 'rhythm'
-    ? <Activity className={className} aria-hidden="true" />
-    : <Music className={className} aria-hidden="true" />;
-}
+import { lessonActionLabel } from '../data/learningPaths';
 
 function MenuCard({ icon, eyebrow, title, description, meta, action, onClick, tone = 'default' }) {
   return (
@@ -33,50 +26,6 @@ function MenuCard({ icon, eyebrow, title, description, meta, action, onClick, to
   );
 }
 
-function PathCard({ path, onOpenLessons }) {
-  const areas = groupPathAreas(path.levels);
-  const completed = path.levels.filter(level => levelManager.getLevelStatus(level.id).completed).length;
-  return (
-    <section className={`home-path home-path-${path.accent}`} aria-labelledby={`path-${path.id}-title`}>
-      <header>
-        <span className="home-path-icon" aria-hidden="true">
-          <PathIcon pathId={path.id} />
-        </span>
-        <div>
-          <span className="home-card-eyebrow">{path.shortTitle}</span>
-          <h2 id={`path-${path.id}-title`}>{path.title}</h2>
-          <p>{path.description}</p>
-        </div>
-        <span className="home-path-count">{path.levels.length} missioni</span>
-      </header>
-      <progress max={path.levels.length} value={completed}
-        aria-label={`Missioni completate nel percorso ${path.shortTitle}`} />
-      <p className="home-path-progress">{completed} di {path.levels.length} completate</p>
-      <div className="home-area-list">
-        {areas.map(area => {
-          const done = area.levels.filter(level => levelManager.getLevelStatus(level.id).completed).length;
-          return (
-            <button type="button" key={`${path.id}-${area.areaNumber}`} className="home-area-button"
-              onClick={() => onOpenLessons(path.id, area.areaNumber)}>
-              <span className="home-area-number">{areaLabel(area)}</span>
-              <span className="home-area-name">{areaShortTitle(area.areaTitle)}</span>
-              <span className="home-area-done">
-                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                {done}/{area.levels.length}
-              </span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
-          );
-        })}
-      </div>
-      <button type="button" className="home-path-all" onClick={() => onOpenLessons(path.id)}>
-        <Layers className="w-4 h-4" aria-hidden="true" />
-        Apri tutte le lezioni di {path.shortTitle.toLowerCase()}
-      </button>
-    </section>
-  );
-}
-
 export default function HomeMenu({
   section = 'main',
   onSectionChange,
@@ -84,6 +33,9 @@ export default function HomeMenu({
   stats,
   showResume = false,
   onOpenLessons,
+  onOpenLesson,
+  onMissionComplete,
+  classMode,
   onResume,
   onOpenPieces,
   onOpenSandbox,
@@ -110,34 +62,7 @@ export default function HomeMenu({
           </span>
         </nav>
 
-        <header className="home-hero home-hero-learn">
-          <div>
-            <span className="home-kicker">Scegli la tipologia di lezione</span>
-            <h1>Ritmo o melodia?</h1>
-            <p>
-              Scegli il percorso, poi l’area e la missione. Le lezioni avanzate sono
-              sempre apribili: riceverai solo un avviso.
-            </p>
-          </div>
-          <div className="home-hero-stats">
-            <span><Trophy className="w-4 h-4" aria-hidden="true" /> {stats?.completedLevels || 0}/88 completate</span>
-            <span><Star className="w-4 h-4" aria-hidden="true" /> {stats?.totalStarsEarned || 0} stelle</span>
-          </div>
-        </header>
-
-        <div className="home-path-grid">
-          {LEARNING_PATHS.map(path => (
-            <PathCard key={path.id} path={path} onOpenLessons={onOpenLessons} />
-          ))}
-        </div>
-
-        <aside className="home-skip-note">
-          <Sparkles className="w-5 h-5" aria-hidden="true" />
-          <p>
-            <strong>Vuoi saltare avanti?</strong> Apri comunque una lezione bloccata:
-            mostreremo un avviso, ma potrai svolgere l’attività e completarla.
-          </p>
-        </aside>
+        <Gym {...{onOpenLessons,onOpenLesson,onMissionComplete,classMode}} />
 
         <div className="home-footer-actions">
           <button type="button" className="editor-icon" onClick={onOpenInstrumentarium}>
@@ -200,8 +125,8 @@ export default function HomeMenu({
           <MenuCard
             icon={<BookOpen className="w-6 h-6" />}
             eyebrow="Apprendimento guidato"
-            title="Scegli una lezione"
-            description="88 missioni divise tra ritmo, body percussion, melodia e dettato. Scegli tu il punto di partenza."
+            title="Palestra musicale e lezioni"
+            description="Esplora cinque mondi musicali. Scegli una lezione tra le 88 missioni di ritmo e melodia."
             meta={`${stats?.completedLevels || 0} missioni completate`}
             action="Ritmo o melodia"
             onClick={() => onSectionChange('learn')}

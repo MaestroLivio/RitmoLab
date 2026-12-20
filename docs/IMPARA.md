@@ -1,0 +1,98 @@
+# Impara · piano e stato
+
+- [x] 1–2. Inventario: HomeMenu → App, 48 missioni di ritmo e 40 di melodia, AudioEngine con campioni e bus, PitchDetector, MidiManager, StaffGlyph, colori, cache PWA.
+- [x] 3–4. Architettura: registro e sequenze deterministiche indipendenti da React, trasporto in pulsazioni, scena SVG e comandi HTML. Nessun secondo contesto audio di riproduzione o motore grafico esterno.
+- [x] 5. Clock, programmazione, finestre e analisi di intonazione in `src/gym/performance.js`.
+- [x] 6. Scena SVG, otto fasi selezionabili, suddivisione e raggruppamento con Notation.js. Chiave di basso opzionale in Pentagramma e Pianista.
+- [x] 7–9. Registro, cinque percorsi e varianti. Primo controllo dei bersagli su 600 configurazioni; collaudo funzionale in corso.
+- [x] 10–12. Mappa, progressi, profili, adattamento tra sessioni e preferenze locali.
+- [x] 13–14. Classe, LIM, modalità a 30 fps e asset inclusi nella shell esistente. Resta il collaudo su LIM fisica.
+- [x] 15–17. Test automatici, manuale, build Vite e prova nel browser. Ampliare i collaudi come indicato sotto.
+
+## Manuale rapido
+
+1. Apri **Impara**. Scegli un profilo numerato da 1 a 30. Non è necessario indicare il nome del bambino. Il profilo vale solo per la palestra e viene salvato in questo browser o nell'app locale. Cancellare i dati dell'app elimina anche i progressi.
+2. Scegli **Ritmo** o **Melodia** per un percorso guidato, oppure un mondo per trovare i suoi capitoli e i sei giochi da 20 livelli ciascuno. Ogni quinto livello propone una missione estesa, il ventesimo è il finale.
+3. Usa **Mostrami come** per vedere e ascoltare i primi eventi. Con **Gioca**, aspetta il conto e segui la linea o l'anello. Suona sui pulsanti, con i tasti indicati oppure con una tastiera MIDI collegata. Per le prove a un tasto puoi usare la barra spaziatrice. In Salta a tempo tieni premuto sulle piattaforme lunghe.
+4. Con **Pausa** o Esc puoi ripartire con il conto dalla battuta corrente. Con **Ripeti battuta** riprovi dal suo inizio. Le risposte già date nella battuta vengono azzerate solo se la ripeti. Alla fine puoi rigiocare con lo stesso seed o passare al livello consigliato.
+5. In **Medagliere e progressi** tocca un premio disponibile per attivarlo. Le stelle conservano il risultato migliore di ogni livello. Il conteggio delle serie riparte dopo un errore, i punti già ottenuti restano. Venti colpi riusciti caricano Superstar per quattro battute dalla prossima stanghetta.
+6. Dopo **Il compositore fantastico** o **Costruisci la melodia**, apri **Il mio studio**: cambia note, timbri, durate e pause, ascolta e salva. La mappa riapre l'ultima creazione del profilo. Un nuovo salvataggio sostituisce la precedente. Lo studio della palestra è distinto dal registratore multitraccia.
+
+### I due viaggi guidati
+
+Le 48 missioni di Ritmo e le 40 di Melodia conservano l'ordine originale in 8 e 5 capitoli. La mappa propone la prima missione incompleta. Usa il menu del capitolo e i pulsanti numerati per saltare a una prova o rigiocarla.
+
+- **Esegui**: segui i bersagli come negli altri giochi. La partitura stabilisce metro, note e durate. Nei brani a due voci scegli la tua parte: ascolterai l'altra come accompagnamento.
+- **Ricostruisci**: ascolta il modello, scegli la figura e poi il gesto o la nota. In M32 inserisci le due note della seconda voce nelle posizioni proposte. **Annulla** toglie l'ultimo inserimento della parte attiva.
+- **Ascolta e trova**: ascolta tutta la frase prima di scegliere una delle tre risposte.
+- **Inventa**: riempi le battute con suoni e pause, riascolta e verifica. In M40 completa entrambe le voci. Puoi riaprire l'ultima composizione riuscita.
+
+La soglia iniziale per l'esecuzione è 80%. Allenamento, Zen e Classe non salvano le missioni. Il profilo 1 condivide progressi e stelle con le lezioni complete, gli altri profili hanno risultati separati. Le prove scritte riuscite si salvano nella palestra senza sostituire i lavori nell'editor. **Apri lezione completa** porta all'attività originale con il registro comune.
+
+### Memorizzare la tonalità
+
+Prima di giocare, tocca una nota per sentirla oppure **Ascolta e ripeti** per ascoltare le note disponibili e tornare alla prima. Canta la risposta, poi prova senza guida. La calibrazione può spostare il modello vocale di un’ottava senza cambiare le note da imparare.
+
+| Livelli dei giochi melodici | Obiettivo |
+|---|---|
+| 1–2 | Do–Mi: distinguere la terza e ritrovare Do. |
+| 3–5 | Do–Mi–Sol: cantare la triade, invertire la direzione e provare il salto Do–Sol. |
+| 6–7 | Inserire Re tra Do e Mi. |
+| 8–10 | Aggiungere La per formare la pentatonica Do–Re–Mi–Sol–La. |
+| 11–12 | Inserire Fa fra Mi e Sol. |
+| 13–14 | Sentire il semitono Si–Do acuto e completare la scala. |
+| 15–18 | Percorrere la scala nei due sensi, alternando passi e salti sempre più liberi. |
+| 19–20 | Superare l’ottava fino al Mi acuto. |
+
+Le frasi iniziali presentano i nuovi suoni; le successive introducono variazioni e ritorni al Do. La selezione manuale delle note dell’insegnante ha la precedenza nei giochi generati. Per ripristinare il percorso scegli **Progressione automatica**.
+
+Nel viaggio guidato, M1–M2 lavorano su Do e Mi, M3–M9 sulla triade. Questi studi mantengono ritmi e identificativi delle lezioni. **Apri lezione completa** conserva le versioni originali. Dal Re di M10 si passa ai brani pentatonici, poi al Fa di M18 e al Si–Do acuto di M19.
+
+### Mondi
+
+Tutti i giochi sono in **Do maggiore**. Gli esercizi usano le sette note naturali anche dopo la calibrazione del canto e nei livelli avanzati. Nel Ponte delle melodie, «Un grado sopra» indica la nota naturale successiva (per esempio Mi → Fa).
+
+| Mondo | Attività |
+|---|---|
+| Isola · Pip | Caccia con Do di riferimento, confronto di altezze, eco, timbri, completamento di frasi e confronto di due motivi. |
+| Valle · Luna | Anelli, barre cantate, domanda e risposta, note tenute, profili continui, canto con guida. |
+| Giungla · Bongo | Pulsazione, salti, gesti, corsie simultanee, durate mancanti e imitazione. Nel treno le cifre indicano pulsazioni. |
+| Città · Sol | Note in caduta, lettura orizzontale, consegna sul rigo, asteroidi, ricostruzione e piano. |
+| Festival · Leo | Direzione, band, avventura, composizione, prove del maestro e concerto. Nei giochi misti il nome della prova cambia con la sezione. |
+
+### Voce, ascolto e accessibilità
+
+- **Ottava libera** in tutti i giochi di canto: puoi cantare la stessa nota più in alto o più in basso, anche cambiando ottava durante la frase. Scia e punteggio seguono la nota richiesta; l’etichetta mostra la nota e la frequenza reali. Restano valide le tolleranze di intonazione e le durate.
+
+- Il microfono è facoltativo e non parte da solo: prima di ogni attività con microfono (giochi e missioni, lezioni di ritmo e melodia, guida al concerto) compare la scheda **Microfono** con **Guadagno (gain)**, **Soglia del rumore** (o **Soglia di attacco** per la percussione), misuratore e **Calibra il rumore**. Regola il gain, resta in silenzio e calibra, prova una voce o un colpo, poi premi **Attiva microfono**. Senza attivazione esplicita **Gioca** o **Suona a tempo** chiedono di completare la preparazione e non aprono il microfono. Gain e soglia restano salvati sul dispositivo. Il gain amplifica solo il segnale in ingresso; la calibrazione misura il rumore di fondo e imposta una soglia sopra di esso. Usa le cuffie se tieni attiva la base di accompagnamento.
+- Canta una nota comoda e seleziona **Nota comoda**, poi prova una nota un poco più alta e una più bassa. Se il segnale non è affidabile, usa i tasti. Nei giochi di percussione abilitati il microfono valuta gli attacchi, senza identificare il gesto. La palestra non salva audio né traiettorie vocali. La registrazione esplicita dal mixer è separata.
+- **Tastiera MIDI per le percussioni**: nella schermata di preparazione degli esercizi di ritmo, corpo e percussione della palestra e delle lezioni, apri **Tastiera MIDI per le percussioni**. Ogni percussione ha una nota predefinita; premi **Assegna** e poi il tasto fisico per cambiarla. Le note sono uniche: se ne assegni una già usata, viene tolta alla percussione precedente. **×** rimuove l’assegnazione, **Note predefinite** ripristina la mappa. La mappa viene salvata nelle impostazioni del dispositivo e usata durante l’esercizio al posto dei pad. Le percussioni non presenti nella prova restano configurate.
+- Mappa predefinita (le note naturali di Do): Piedi Do3 · 48, Cosce Re3 · 50, Petto Mi3 · 52, Mani Fa3 · 53, Dita Sol3 · 55, Shh La3 · 57, Cassa/Tamburo Si3 · 59, Legnetti Do4 · 60, Tamburello Re4 · 62, Nacchere Mi4 · 64, Triangolo Fa4 · 65, Piatti Sol4 · 67, Rullante La4 · 69, Hi-hat Si4 · 71, Conga Do5 · 72, Djembe Re5 · 74.
+- **Allenamento** e **Zen** non aggiornano la progressione. **Zen** e **Passo dopo passo** attendono la risposta. Il trattino nel risultato temporale indica che il tempo non è stato valutato. **Adattiva** considera fino alle ultime quattro partite, con almeno due tentativi, e propone il livello successivo, una variazione, la ripetizione, più aiuti o un livello più semplice.
+- **Solo visuale** esclude i suoni del gioco. **Solo ascolto** nasconde i bersagli e aggiunge la guida sonora. **Concerto** segue il flusso continuo. In **Accessibilità e calibrazione** puoi attivare bassa stimolazione, lettura vocale se disponibile, comandi grandi, tasti personalizzati o scansione automatica con spazio. I colori sono quelli delle impostazioni generali di RitmoLab.
+- Per calibrare il ritardo avvia i 10 battiti e tocca **Batti qui** a tempo oppure usa Invio sullo stesso pulsante. Dopo quattro colpi il sistema salva la mediana. Un valore positivo sottrae il ritardo alla risposta. Dopo un cambio di casse o cuffie ripeti la prova. Schermo, MIDI e microfono si regolano manualmente in millisecondi.
+
+### Insegnante e LIM
+
+Apri il gioco scelto, espandi **Insegnante · Classe e LIM** e risolvi l'operazione. È una protezione dai tocchi involontari, non un'autenticazione. Seleziona classe o età, durata indicativa, numero massimo di eventi, BPM, metro, note, intervallo, ritmo, finestre, obiettivo e seed. In **Classe** età e classe impostano BPM e tolleranza predefiniti. Alcuni parametri si applicano solo alle attività pertinenti. **Impostazioni iniziali** ripristina le preferenze del profilo senza cancellare i risultati.
+
+Con **Due squadre** il turno cambia a ogni battuta. **Due postazioni cooperative** divide i comandi di una LIM multitocco in due gruppi: entrambi devono rispondere allo stesso bersaglio. **Orchestra** sostituisce l'esercizio con quattro corsie strumentali per esecuzioni collettive, senza punteggio. Scegli gli strumenti, avvia, tocca un gruppo per isolarlo e aggiungi altri gruppi toccandoli. Deseleziona tutti per il tutti. Puoi rallentare, ripetere ciclicamente la battuta e tornare al flusso normale con **Prosegui**.
+
+## Guida tecnica e ripresa del lavoro
+
+- `src/gym/music.js` contiene registro, parametri e generatore. `generate(game, level, seed, options)` produce eventi e suggerimenti in pulsazioni. Un evento contiene attacco `at`, durata `duration`, risposte `keys`, obiettivo `target`, tipo `kind` e attributi facoltativi per pausa, tenuta, glissato e scelta libera. Nel 6/8 una pulsazione corrisponde a tre crome. Per riprodurre una prova servono anche le stesse opzioni e la medesima calibrazione. `toneSet` e `tonalPath` definiscono la progressione da Do–Mi alla scala completa.
+- `performance.js` usa il tempo assoluto del contesto audio, l'orario d'uscita e una finestra di programmazione di 160 ms. `Session.jsx` gestisce input, pausa, ripresa e avanzamento. `Scene.jsx` e `Score.jsx` proiettano gli eventi in SVG; `Gym.jsx` gestisce il percorso e la chiave locale `ritmolab.gym.1`. `lessons.js` e `Missions.jsx` integrano le 88 missioni guidate.
+- `PitchDetector.js` inserisce un nodo di guadagno regolabile prima dell'analisi, senza collegare il microfono all'uscita audio. `useMicrophoneCalibration.js` condivide attivazione esplicita, calibrazione, gain, soglia e misura del livello tra palestra, lezioni e guida al concerto. `MicrophonePanel.jsx` mostra i comandi. `useMicrophone.js` rimanda allo stesso flusso.
+- `PercussionMidi.js` gestisce la mappa modificabile delle sedici percussioni, l'unicità delle note, la persistenza e il blocco della cattura mentre si assegna un tasto. `PercussionMidiPanel.jsx` è la scheda di assegnazione; `Session.jsx` e `RhythmTapGame.jsx` traducono la nota MIDI nel suono mappato. `App.jsx` sospende il pianoforte MIDI globale durante la cattura e negli esercizi di percussione.
+- Disegni, motivi e sintesi aggiuntivi sono originali. Bravura e i campioni locali sono quelli già distribuiti con RitmoLab. Chitarra, violino, tromba, clarinetto, sax, arpa, marimba, rullante, conga e djembe usano sintesi additiva semplificata sul bus piano. Non sono registrazioni acustiche. Non sono stati aggiunti servizi esterni o dipendenze.
+- `npm test` include `src/tests/gym.test.js` e `src/tests/microphone-midi.test.js`: 63 test complessivi, con 600 configurazioni a seed fisso, bersagli, riproducibilità, metri, ritardi, frame rate simulati, punteggi, soglie, frequenze sintetiche, catena del gain del microfono, unicità e riassegnazione delle note MIDI per percussione. `npm run build` genera `dist/`; `npm run preview` permette di provarla. L'avviso sulla dimensione del bundle resta aperto.
+- [x] 88 missioni integrate: test su ordine, assegnazione ai mondi, tempi, parti selezionabili, note naturali, soluzioni con le tessere disponibili e unicità delle risposte dei dettati.
+- [x] Tonalità e progressione: test sui 600 livelli per verificare che bersagli, suggerimenti e accompagnamenti rispettino le note introdotte fino alla scala completa; verifica delle prime nove missioni melodiche.
+- [x] Browser: aperti i 30 giochi, provati tamburo, lettura guidata con correzione, compositore con salvataggio e riascolto, comandi dell'orchestra, ricostruzione R8 ed esecuzione M1. Verificato l'ingombro dei comandi a 320×568, 375×667, 640×320 e 844×390 su una selezione di scene.
+- [x] Browser: verificate le schede microfono in gioco, lezione di ritmo, lezione di melodia e guida al concerto; gain e soglia si aggiornano e restano salvati. Con un flusso audio simulato, attivazione, calibrazione del rumore e spegnimento funzionano nel browser; la partita non parte senza attivazione esplicita. Verificate cattura di una nota MIDI dalla scheda e riproduzione del gesto mappato nel banco di prova. Non equivale ad aver provato tutte le combinazioni di gioco o microfoni e tastiere fisici.
+
+## Verifiche e sviluppi ancora aperti
+
+- [ ] Con bambini e insegnanti: comprensione delle figure senza lettura, comodità del registro, respirazione, tempi di anticipo, tolleranze, qualità delle trasposizioni e utilità degli aiuti. Confrontare i timbri sintetici con strumenti reali prima di usarli per la valutazione.
+- [ ] Su hardware: microfoni in ambiente rumoroso, MIDI, Bluetooth, LIM multitocco, uso offline dopo riavvio e prestazioni misurate su hardware scolastico. Le simulazioni di clock non misurano il frame rate reale.
+- [ ] Verificare con musicisti le varianti avanzate di canto, trasposizione e famiglie strumentali. Alcuni giochi condividono lo stesso schema di risposta a pulsanti. Ampliare le transizioni fra notazioni e le animazioni dei personaggi. Verificare l'incisione di tutte le combinazioni di ritmo, registro e tonalità.

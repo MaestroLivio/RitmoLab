@@ -28,7 +28,10 @@ import KodalyHandSign from './KodalyHandSign';
 import { StaffGlyph } from './StaffGlyph';
 import { ALL_RHYTHMIC_ROWS, BIGRAM_ROWS, TRIGRAM_ROWS } from './StaffRenderer';
 import RepertoireCard from './RepertoireCard';
-import PercussionMicPanel from './PercussionMicPanel';
+import MicrophonePanel from './MicrophonePanel';
+import PercussionMidiPanel from './PercussionMidiPanel';
+import { soundForMidiNote, isMidiCaptureActive } from '../engine/PercussionMidi';
+import { useMicrophoneCalibration } from '../hooks/useMicrophoneCalibration';
 import { ExerciseChords, ExerciseLyrics, HIT_LINE_X } from './ExerciseScoreCues';
 import { InstrumentChoice, MelodyInstrument, RhythmPads } from './LessonInstruments';
 import ExerciseDiagnostics from './ExerciseDiagnostics';
@@ -91,17 +94,12 @@ export default function RhythmTapGame({
 }) {
   const [gameState, setGameState] = useState('ready'); // 'ready' | 'counting' | 'playing' | 'finished'
   const [inputMode, setInputMode] = useState('tap'); // 'tap' | 'singing' | 'percussion'
-  const [micActive, setMicActive] = useState(false);
-  const [livePitch, setLivePitch] = useState(null);
-  const [micThreshold, setMicThreshold] = useState(() => {
-    const saved = Number(settingsManager.get('microphoneThreshold'));
-    return Number.isFinite(saved) && saved > 0 ? saved : 0.025;
-  });
-  const [micLevel, setMicLevel] = useState(0);
-  const [lastMicHit, setLastMicHit] = useState(null);
-  const [calibrating, setCalibrating] = useState(false);
-  const [calibrationMessage, setCalibrationMessage] = useState('');
-  const [micError, setMicError] = useState('');
+  const isMelodic = level?.section === 'melody';
+  const mic = useMicrophoneCalibration({ mode: isMelodic ? 'pitch' : 'percussion' });
+  const {
+    micActive, livePitch, threshold: micThreshold, gain: micGain, level: micLevel,
+    lastHit: lastMicHit, calibrating, message: calibrationMessage, error: micError,
+  } = mic;
 
   const [countInBeat, setCountInBeat] = useState(0);
   const [backing, setBacking] = useState(() => settingsManager.get('exerciseBacking') !== false);
@@ -133,7 +131,6 @@ export default function RhythmTapGame({
   const micActiveRef = useRef(micActive);
   micActiveRef.current = micActive;
   const percussionMicRef = useRef(false);
-  const micLevelRef = useRef({ value: 0, at: 0 });
 
   const evaluatorRef = useRef(null);
   const timelineRef = useRef(null);
@@ -157,7 +154,6 @@ export default function RhythmTapGame({
   }, []);
   const pixelsPerStep = Math.min(48, Math.max(22, (railWidth - 110) / 12));
 
-  const isMelodic = level?.section === 'melody';
   const isSinging = isMelodic && inputMode === 'singing';
   const isPercussionMic = !isMelodic && inputMode === 'percussion';
   percussionMicRef.current = isPercussionMic;
@@ -337,8 +333,12 @@ export default function RhythmTapGame({
   // External MIDI Keyboard listener
   useEffect(() => {
     const unsubMidi = midiManager.onNote((noteData) => {
+      if (isMidiCaptureActive()) return;
       if (isMelodic) {
         handlePitchTap({ midi: noteData.midiNote, label: noteData.label }, noteData.timestamp);
+      } else if (!classMode && inputModeRef.current === 'tap') {
+        const sound = soundForMidiNote(noteData.midiNote);
+        if (sound) handlePitchTap(sound, noteData.timestamp);
       }
     });
 
@@ -350,115 +350,31 @@ export default function RhythmTapGame({
       unsubMidi();
       unsubMidiStatus();
     };
-  }, [gameState, handlePitchTap, isMelodic]);
+  }, [gameState, handlePitchTap, isMelodic, classMode]);
 
-  // Microphone toggle & cleanup
-  const stopMicrophone = useCallback(() => {
-    pitchDetector.stop();
-    setMicActive(false);
-    setLivePitch(null);
-    setMicLevel(0);
-    setLastMicHit(null);
-    micLevelRef.current = { value: 0, at: 0 };
-  }, []);
-
-  const toggleMicrophone = async () => {
-    if (micActive) {
-      stopMicrophone();
-      return;
-    }
-    try {
-      const started = await pitchDetector.start((pitch) => {
-        setLivePitch(pitch);
-        if (!isMelodic) {
-          const value = pitch?.volume ?? 0;
-          const last = micLevelRef.current;
-          const at = performance.now();
-          // The meter does not need 60 fps: throttling keeps the exercise
-          // timeline smooth while the attack detector runs on every frame.
-          if (at - last.at > 80 || Math.abs(value - last.value) > 0.004) {
-            micLevelRef.current = { value, at };
-            setMicLevel(value);
-          }
-        }
-      }, { mode: isMelodic ? 'pitch' : 'percussion', threshold: micThreshold });
-      if (started) {
-        setMicActive(true);
-        setMicError('');
-        setLastMicHit(null);
-      }
-    } catch (err) {
-      setMicError('Microfono non disponibile. Controlla i permessi del sistema.');
-    }
-  };
-
-  const changeMicThreshold = value => {
-    const next = Math.min(0.12, Math.max(0.008, Number(value)));
-    setMicThreshold(next);
-    settingsManager.set('microphoneThreshold', next);
-    pitchDetector.setThreshold(next);
-    setCalibrationMessage('');
-  };
-
-  const calibrateMicrophone = async () => {
-    setMicError('');
-    setCalibrationMessage('');
-    if (!pitchDetector.isListening) {
-      await toggleMicrophone();
-      if (!pitchDetector.isListening) return;
-    }
-    setCalibrating(true);
-    const samples = [];
-    const startedAt = performance.now();
-    await new Promise(resolve => {
-      const timer = setInterval(() => {
-        samples.push(pitchDetector.getLevel()?.rms ?? 0);
-        if (performance.now() - startedAt >= 1400) {
-          clearInterval(timer);
-          resolve();
-        }
-      }, 60);
-    });
-    setCalibrating(false);
-    const sorted = [...samples].sort((a, b) => a - b);
-    const noise = sorted[Math.floor(sorted.length * 0.9)] ?? 0;
-    const proposed = Math.round(Math.min(0.12, Math.max(0.012, noise * 2.4)) * 1000) / 1000;
-    changeMicThreshold(proposed);
-    setCalibrationMessage(`Rumore di fondo ${noise.toFixed(3)} · soglia impostata a ${proposed.toFixed(3)}. Batti un colpo per provarla.`);
-  };
+  // Compatibility aliases keep existing controls bound to the shared hook.
+  const stopMicrophone = mic.stop;
+  const toggleMicrophone = mic.toggle;
+  const changeMicThreshold = mic.changeThreshold;
+  const calibrateMicrophone = mic.calibrate;
 
   const selectInputMode = mode => {
     if (mode === inputMode) return;
     if (micActive) stopMicrophone();
     setSessionError('');
-    setMicError('');
-    setCalibrationMessage('');
-    setLastMicHit(null);
     setInputMode(mode);
   };
 
   useEffect(() => {
     setInputMode('tap');
-    setCalibrationMessage('');
-    setMicError('');
-    setLastMicHit(null);
     if (pitchDetector.isListening) stopMicrophone();
-  }, [level?.id]);
+  }, [level?.id, stopMicrophone]);
 
   // Microphone percussion hits are scored as soon as they are detected.
   useEffect(() => {
-    if (!isPercussionMic || !micActive) return undefined;
-    return pitchDetector.subscribeHits(hit => {
-      setLastMicHit(hit);
-      evaluatorRef.current?.registerPercussionHit(audioEngine.audibleTime(hit.at) * 1000, hit.family);
-    });
-  }, [isPercussionMic, micActive]);
-
-  useEffect(() => {
-    return () => {
-      pitchDetector.stop();
-    };
-  }, []);
+    if (!isPercussionMic || !micActive || !lastMicHit) return;
+    evaluatorRef.current?.registerPercussionHit(audioEngine.audibleTime(lastMicHit.at) * 1000, lastMicHit.family);
+  }, [isPercussionMic, micActive, lastMicHit]);
 
   const handlePlayReferencePitch = () => {
     if (gameState === 'playing' || gameState === 'counting') return;
@@ -490,21 +406,17 @@ export default function RhythmTapGame({
     setResult(null);
     setCombo(0);
     setRecentTapFeedback(null);
-    setLastMicHit(null);
-    setCalibrationMessage('');
 
     try {
       const singing = !classMode && isSinging;
       const listening = !classMode && isPercussionMic;
       const needsMicrophone = singing || listening;
-      const audioReady = audioEngine.prepare();
-      if (needsMicrophone && !pitchDetector.isListening) await Promise.all([audioReady, toggleMicrophone()]);
-      else await audioReady;
+      await audioEngine.prepare();
       if (session !== sessionRef.current) return;
-      if (needsMicrophone && !pitchDetector.isListening) {
+      if (needsMicrophone && !(micActiveRef.current && pitchDetector.isListening)) {
         throw new Error(listening
-          ? 'Attiva il microfono nella scheda di calibrazione o scegli i pad.'
-          : 'Attiva il microfono o scegli la modalità Tasti.');
+          ? 'Regola gain e rumore nella scheda del microfono e premi Attiva microfono, oppure scegli i pad.'
+          : 'Regola gain e rumore nella scheda del microfono e premi Attiva microfono, oppure scegli i Tasti.');
       }
       const beats = evaluatorRef.current;
       const melody = sliceNotes(level.targetNotes);
@@ -629,7 +541,8 @@ export default function RhythmTapGame({
     </div>;
 
   return (
-    <div className={`studio-panel exercise-panel flex flex-col select-none${running ? ' exercise-running' : ''}`}>
+    <div className={`studio-panel exercise-panel flex flex-col select-none${running ? ' exercise-running' : ''}`}
+      data-midi-percussion={!isMelodic && !classMode ? 'true' : undefined}>
       {/* Header */}
       <div className="exercise-header">
         <div>
@@ -764,21 +677,25 @@ export default function RhythmTapGame({
               </div>
             )}
 
-            {isPercussionMic && (
-              <PercussionMicPanel
+            {(isPercussionMic || isSinging) && (
+              <MicrophonePanel
+                mode={isPercussionMic ? 'percussion' : 'pitch'}
                 micActive={micActive}
                 onToggle={toggleMicrophone}
                 threshold={micThreshold}
                 onThresholdChange={changeMicThreshold}
+                gain={micGain}
+                onGainChange={mic.changeGain}
                 level={micLevel}
                 lastHit={lastMicHit}
-                expectedSounds={visibleSounds}
+                expectedSounds={isPercussionMic ? visibleSounds : []}
                 onCalibrate={calibrateMicrophone}
                 calibrating={calibrating}
                 calibrationMessage={calibrationMessage}
                 error={micError}
               />
             )}
+            {!isMelodic && !classMode && <PercussionMidiPanel activeSounds={(visibleSounds || []).map(row => row.sound)} />}
 
             {/* Prendi l'Intonazione Cue Box (Melodic exercises) */}
             {isMelodic && (

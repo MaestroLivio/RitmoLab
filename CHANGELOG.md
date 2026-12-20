@@ -2,6 +2,14 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.20.0
+
+- **Impara diventa una palestra musicale**: cinque mondi, 30 giochi e 600 livelli procedurali in Do maggiore, con scena animata, notazione progressiva, mascotte, combo, Superstar e modalità adattiva. Le 88 lezioni di ritmo e melodia sono integrate in 13 capitoli guidati.
+- **Progressione musicale graduale**: si parte da Do–Mi, poi la triade Do–Mi–Sol, quindi Re, La, Fa e Si fino alla scala completa e oltre l’ottava. I giochi e gli accompagnamenti rispettano le note già introdotte; il canto accetta qualsiasi ottava.
+- **Microfono pronto prima di iniziare**: in giochi, lezioni e guida al concerto regoli gain e soglia del rumore, calibri l’aula, controlli il livello e attivi il microfono solo dopo la preparazione. Il microfono non parte più automaticamente.
+- **Percussioni sulla tastiera MIDI**: ogni gesto e strumento ha una nota MIDI predefinita. Puoi riassegnarla premendo **Assegna** e un tasto sulla tastiera; la mappa è unica, modificabile e salvata sul dispositivo.
+- **Profilo 1 e nuovi profili**: le missioni guidate riuscite aggiornano progressi e stelle; restano disponibili il compositore della palestra e gli editor completi delle lezioni.
+
 ## RitmoLab 1.19.0
 
 - **Personalizza concerto**: parti dall’ordine proposto e sposta, ripeti, aggiungi o rimuovi sezioni. Per ogni ripetizione scegli in quali battute intervengono melodia, seconda voce, xilofono, corpo e Orff.

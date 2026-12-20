@@ -171,6 +171,10 @@ export class AudioEngine {
     this.#midi(instrument, toMidi(pitch, accidental), duration, time ?? null, volume);
   }
 
+  playPitch(midi, duration, time, volume, instrument) {
+    this.#midi(instrument, midi, duration, time, volume);
+  }
+
   selectedInstrument() {
     const instrument = settingsManager.get('melodicInstrument');
     return Object.hasOwn(ROOTS, instrument) ? instrument : 'xylophone';

@@ -66,6 +66,7 @@ export class SettingsManager {
       colorNoteheads: true,
       exerciseBacking: true,
       microphoneThreshold: 0.025,
+      microphoneGain: 1,
       midiEnabled: true,
       midiDeviceName: null,
       midiInputId: null,

@@ -73,7 +73,7 @@ try {
   await js(`window.findButton = (match) => [...document.querySelectorAll('button')].find(b => b.innerText.includes(match));
     window.press = (match) => window.findButton(match)?.click();`);
   await waitFor(() => js(`!!document.querySelector('.home-menu')`), 'menu principale all’avvio');
-  assert.ok(await js(`!!findButton('Scegli una lezione')`), 'scelta della lezione dal menu principale');
+  assert.ok(await js(`!!findButton('Palestra musicale e lezioni')`), 'accesso a Impara dal menu principale');
   assert.ok(await js(`!document.querySelector('.exercise-panel')`), 'nessun esercizio avviato automaticamente');
   if (process.env.RITMOLAB_RESPONSIVE === '1') {
     await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: false });
@@ -285,6 +285,8 @@ try {
     'scheda microfono per la percussione');
   assert.ok(await js(`findButton('Attiva microfono') != null`), 'attivazione microfono per la percussione');
   assert.ok(await js(`!!document.querySelector('.percussion-mic-meter')`), 'misuratore del livello del microfono');
+  assert.ok(await js(`!!document.querySelector('.percussion-mic-gain input[type="range"]')`), 'regolazione del gain del microfono');
+  assert.ok(await js(`!!document.querySelector('.percussion-midi-panel')`), 'mappatura MIDI delle percussioni');
   if (process.env.RITMOLAB_RESPONSIVE === '1') {
     await viewport([320, 640, 200]);
     assert.deepEqual(await noHorizontalOverflow(), [], 'scheda microfono a 320×640');

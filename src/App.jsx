@@ -40,6 +40,7 @@ import { levelManager } from './engine/LevelManager';
 import { settingsManager } from './engine/SettingsManager';
 import { audioEngine } from './engine/AudioEngine';
 import { midiManager } from './engine/MidiManager';
+import { isMidiCaptureActive } from './engine/PercussionMidi';
 import { ALL_LEVELS } from './data/curriculum';
 import { arrangementNotes, levelArrangement } from './data/repertoireLessons';
 import { CONCERT_BREAKS } from './data/concertLyrics';
@@ -90,7 +91,10 @@ export default function App() {
 
   useEffect(() => {
     const unsubMidiStatus = midiManager.onStatusChange((devices) => setMidiDevices(devices));
-    const unsubscribe = midiManager.onEvent(event => audioEngine.playMidiKey(event));
+    const unsubscribe = midiManager.onEvent(event => {
+      if (isMidiCaptureActive()) return;
+      if (event.type === 'off' || !document.querySelector('.gym-play, [data-midi-percussion="true"]')) audioEngine.playMidiKey(event);
+    });
     const unlockAudio = () => {
       window.removeEventListener('click', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
@@ -198,9 +202,9 @@ export default function App() {
     if (previous) requestLevelOpen(previous.id);
   };
 
-  const handleLevelComplete = ({ levelId, stars, accuracy, perfect = false, autoAdvance = true }) => {
+  const handleLevelComplete = ({ levelId, stars, accuracy, perfect = false, autoAdvance = true, savedNotes = userScoreNotes }) => {
     if (classMode) return;
-    levelManager.recordLevelCompletion(levelId, { stars, accuracy, savedNotes: userScoreNotes });
+    levelManager.recordLevelCompletion(levelId, { stars, accuracy, savedNotes });
     setStats(levelManager.getOverallStatistics());
     try {
       badgesManager.evaluate({
@@ -544,6 +548,9 @@ export default function App() {
             stats={stats}
             showResume={hasChosenLevel || (stats.completedLevels || 0) > 0}
             onOpenLessons={openLessons}
+            onOpenLesson={requestLevelOpen}
+            onMissionComplete={handleLevelComplete}
+            classMode={classMode}
             onResume={() => openLevel(currentLevelId)}
             onOpenPieces={() => openPieces()}
             onOpenSandbox={() => { setAppMode('sandbox'); setHomeSection('main'); }}

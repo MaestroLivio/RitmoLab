@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { concertWords } from '../data/concertLyrics';
 import { pitchDetector } from '../engine/PitchDetector';
 import { toMidi } from '../engine/Transport';
-import { useMicrophone } from '../hooks/useMicrophone';
+import { useMicrophoneCalibration } from '../hooks/useMicrophoneCalibration';
+import MicrophonePanel from './MicrophonePanel';
 
 const gestures = { feet: '👣 Piedi', clap: '👏 Mani', thighs: '🤲 Cosce', shh: '🤫 Shh' };
 const pitches = ['DO', 'DO_SHARP', 'RE', 'RE_SHARP', 'MI', 'FA', 'FA_SHARP', 'SOL', 'SOL_SHARP', 'LA', 'LA_SHARP', 'SI'];
 
 export default function ConcertGuide({ score, title, step, count, playing, fontSize, expanded }) {
-  const { micActive, livePitch, micError, toggleMic } = useMicrophone();
+  const mic = useMicrophoneCalibration({ mode: 'pitch' });
+  const [showSetup, setShowSetup] = useState(false);
+  const { micActive, livePitch } = mic;
   const lane = useRef(null);
   const sections = useMemo(() => concertWords(score), [score]);
   const { voice, body } = useMemo(() => {
@@ -44,17 +47,38 @@ export default function ConcertGuide({ score, title, step, count, playing, fontS
       <strong>{title}{section.title !== title && ` · ${section.title}`}</strong>
       <span>{count > 0 ? `Preparati · ${count}` : gesture ? gestures[gesture.sound] : ''}
         {next && `  →  ${gestures[next.sound]}`}</span>
-      {voice.length > 0 && <button type="button" aria-pressed={micActive} onClick={toggleMic}>
-        {micActive ? 'Spegni microfono' : 'Canta con microfono'}
+      {voice.length > 0 && <button type="button" aria-pressed={micActive} aria-expanded={showSetup}
+        onClick={() => {
+          if (showSetup && micActive) mic.stop();
+          setShowSetup(open => !open);
+        }}>
+        {showSetup ? (micActive ? 'Chiudi microfono' : 'Chiudi regolazioni') : micActive ? 'Spegni microfono' : 'Canta con microfono'}
       </button>}
     </div>
+    {voice.length > 0 && showSetup && <div className="concert-mic-setup">
+      <MicrophonePanel
+        mode="pitch"
+        title="Microfono per il canto"
+        description="Prima di cantare regola gain e soglia del rumore. Misura il silenzio, prova una nota e poi attiva il microfono."
+        micActive={mic.micActive}
+        onToggle={mic.toggle}
+        threshold={mic.threshold}
+        onThresholdChange={mic.changeThreshold}
+        gain={mic.gain}
+        onGainChange={mic.changeGain}
+        level={mic.level}
+        onCalibrate={mic.calibrate}
+        calibrating={mic.calibrating}
+        calibrationMessage={mic.message}
+        error={mic.error}
+      />
+    </div>}
     <div className="concert-words" ref={lane} aria-label="Testo sincronizzato" style={{ fontSize }}>
       {words.length ? words.map((w, index) =>
         <span key={w.step} aria-current={index === active ? 'true' : undefined}>{w.text}</span>
       ) : <span>♫ {section.title === title ? 'Strumentale' : section.title}</span>}
     </div>
-    {micError && <p role="status">Microfono non disponibile. Controlla i permessi e riprova.</p>}
-    {micActive && <p>Nota attesa: {target ? target.replace('_SHARP', '♯') : '—'} · {livePitch?.isConfident
+    {micActive && !showSetup && <p>Nota attesa: {target ? target.replace('_SHARP', '♯') : '—'} · {livePitch?.isConfident
       ? `Canti: ${livePitch.solfegeLabel} · ${match?.isMatch ? 'Intonato!' : match?.feedback ?? ''}` : 'In ascolto…'}</p>}
   </div>;
 }

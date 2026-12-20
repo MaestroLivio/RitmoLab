@@ -51,39 +51,45 @@ export function detectPitch(buffer, sampleRate, options = {}) {
   const maxPeriod = Math.min(Math.floor(sampleRate / minHz), Math.floor(size / 2));
   if (maxPeriod <= minPeriod) return null;
 
-  // Start after the first negative zero crossing to avoid the trivial lag 0.
-  let firstZero = 0;
-  while (firstZero < maxPeriod && buffer[firstZero] >= 0) firstZero++;
-  const searchStart = Math.max(minPeriod, firstZero);
-
+  // Compare only local peaks, not the descending side of the zero-lag peak.
+  // Normalize both overlapping windows so quiet and loud voices use the
+  // same scale, including when a low note has few periods in the buffer.
+  const searchStart = minPeriod;
+  const correlations = new Float64Array(maxPeriod+2);
+  let leftEnergy=energy, rightEnergy=energy;
+  for(let i=0;i<searchStart-1;i++){
+    leftEnergy-=buffer[size-1-i]**2;
+    rightEnergy-=buffer[i]**2;
+  }
+  for(let period=searchStart-1;period<=maxPeriod+1;period++){
+    let sum=0;
+    const end=size-period;
+    for(let i=0;i<end;i++)sum+=buffer[i]*buffer[i+period];
+    if(leftEnergy>energy*.05 && rightEnergy>energy*.05)
+      correlations[period]=sum/Math.sqrt(leftEnergy*rightEnergy);
+    leftEnergy-=buffer[end-1]**2;
+    rightEnergy-=buffer[period]**2;
+  }
   let bestPeriod = -1;
   let bestCorrelation = -Infinity;
   for (let period = searchStart; period <= maxPeriod; period++) {
-    let correlation = 0;
-    const end = size - period;
-    for (let i = 0; i < end; i++) correlation += buffer[i] * buffer[i + period];
-    if (correlation > bestCorrelation) {
+    const correlation=correlations[period];
+    if(correlation<correlations[period-1]||correlation<correlations[period+1])continue;
+    // Prefer the fundamental over almost identical peaks at its multiples.
+    if (correlation > bestCorrelation+.015) {
       bestCorrelation = correlation;
       bestPeriod = period;
     }
   }
   if (bestPeriod < 0 || !Number.isFinite(bestCorrelation)) return null;
 
-  const confidence = bestCorrelation / energy;
+  const confidence = bestCorrelation;
   if (!Number.isFinite(confidence) || confidence < minConfidence) return null;
 
   let delta = 0;
-  if (bestPeriod > searchStart && bestPeriod < maxPeriod) {
-    let left = 0;
-    let right = 0;
-    // The right-hand correlation must stop one sample earlier: index
-    // `i + bestPeriod + 1` would otherwise read past the buffer and turn
-    // the whole result into NaN (the bug that broke singing scores).
-    const end = size - bestPeriod - 1;
-    for (let i = 0; i < end; i++) {
-      left += buffer[i] * buffer[i + (bestPeriod - 1)];
-      right += buffer[i] * buffer[i + (bestPeriod + 1)];
-    }
+  if (bestPeriod >= searchStart && bestPeriod <= maxPeriod) {
+    const left=correlations[bestPeriod-1];
+    const right=correlations[bestPeriod+1];
     const denominator = 2 * (left - 2 * bestCorrelation + right);
     if (Number.isFinite(denominator) && Math.abs(denominator) > 1e-9) {
       delta = (left - right) / denominator;
