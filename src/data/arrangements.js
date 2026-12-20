@@ -25,7 +25,7 @@ export const arrangements = [
 export const difficulties = [
   { id: 'base', name: 'Base', rhythm: 'Suona il ritmo originale dell’arrangiamento.', voice: 'Mantieni la seconda voce originale.' },
   { id: 'medium', name: 'Intermedio', rhythm: 'Suddividi il primo colpo di ogni battuta. Ripeti lo stesso gesto più piano.', voice: 'Canta con gli stessi attacchi della prima voce, su note diverse.' },
-  { id: 'advanced', name: 'Avanzato', rhythm: 'Suddividi ogni colpo e alterna i gesti. Accenta il primo suono.', voice: 'Segui gli accordi con un ritmo autonomo. Ascolta il movimento contrario e le risposte in levare.' },
+  { id: 'advanced', name: 'Avanzato', rhythm: 'Alterna accenti, risposte in levare e pause. Ogni quattro battute chiudi la frase con un richiamo.', voice: 'Segui gli accordi con un ritmo autonomo. Ascolta il movimento contrario, i respiri e le cadenze.' },
 ];
 
 const scale = new Map([[60, 'DO'], [62, 'RE'], [64, 'MI'], [65, 'FA'], [67, 'SOL'], [69, 'LA'], [71, 'SI'], [72, 'DO_HIGH']]);
@@ -41,12 +41,19 @@ function secondVoice(score, track, advanced) {
     if (!lead.length) return original;
     const notes = [];
     let previous = 64;
+    let previousLead = null;
     let heldUntil = span.first;
     for (const [index, n] of lead.entries()) {
       const melody = toMidi(n.referencePitch || n.pitch, n.accidental || 0);
       const end = Math.min(span.last, n.step + n.duration);
       for (let step = Math.max(heldUntil, n.step); step < end;) {
         const beat = step % barSteps;
+        const bar = Math.floor((step - span.first) / barSteps);
+        const cadence = index === lead.length - 1 || (bar % 4 === 3 && beat >= barSteps - pulseSteps);
+        if (advanced && bar % 4 === 2 && beat < 2) {
+          step += 2 - beat;
+          continue;
+        }
         const chord = score.chords.findLast(c => c.step <= step)?.midi ?? [60, 64, 67];
         const candidates = [...scale.keys()].filter(m => [0, 3, 4, 5, 7, 8, 9].includes(Math.abs(m - melody) % 12));
         const cost = m => {
@@ -55,20 +62,25 @@ function secondVoice(score, track, advanced) {
           const distance = Math.abs(previous - m);
           if (!advanced) return Math.abs(interval - 4) + (m < melody ? 2 : 0)
             + (harmonic ? 0 : 1) + Math.max(0, distance - 4);
-          return (harmonic ? 0 : 5) + Math.abs(m - (132 - melody)) * .6 + distance * .5
-            + Math.max(0, distance - 5) * 2 + (previous === m ? 7 : 0) + (interval === 0 ? 4 : 0);
+          const contrary = previousLead != null && (melody - previousLead) * (m - previous) < 0;
+          const root = m % 12 === chord[0] % 12;
+          return (harmonic ? 0 : beat === 0 || cadence ? 8 : 3) + distance * .65
+            + Math.max(0, distance - 5) * 3 + (previous === m && !cadence ? 5 : 0)
+            + (interval === 0 && !cadence ? 5 : 0) - (contrary ? 3 : 0) - (cadence && root ? 4 : 0);
         };
         const midi = candidates.sort((a, b) => cost(a) - cost(b))[0];
         const pitch = scale.get(midi);
         // Il controcanto tiene le note sui passaggi rapidi e risponde sulle note lunghe.
         const remaining = pulseSteps - step % pulseSteps;
-        const split = beat === barSteps - pulseSteps && remaining > 2;
-        const next = step + remaining - (split ? 2 : 0);
+        const split = !cadence && beat === barSteps - pulseSteps && remaining > 2;
+        const hold = cadence || (bar % 2 === 1 && beat === 0);
+        const next = step + remaining + (hold ? pulseSteps : split ? -2 : 0);
         const following = lead[index + 1];
         const limit = following?.step === end ? end + following.duration : end;
-        const duration = (advanced ? Math.min(next, limit, span.last) : end) - step;
+        const duration = (advanced ? Math.min(next, limit, span.last, step + barSteps - beat) : end) - step;
         notes.push({ id: `${track.id}-${step}`, step, duration, pitch, rowId: pitch, midi, instrument: 'choir', velocity: 52 });
         previous = midi;
+        previousLead = melody;
         step += duration;
         heldUntil = step;
       }
@@ -80,28 +92,40 @@ function secondVoice(score, track, advanced) {
 const replies = { feet: 'clap', clap: 'thighs', thighs: 'clap', shh: 'clap',
   claves: 'tambourine', triangle: 'claves', tambourine: 'claves', kick: 'claves' };
 
-function subdivide(notes, barSteps, pulseSteps, advanced) {
+function subdivide(notes, barSteps, pulseSteps, advanced, first) {
   let lastBar = -1;
   return notes.flatMap(n => {
-    const bar = Math.floor(n.step / barSteps);
+    const bar = Math.floor((n.step - first) / barSteps);
     if ((!advanced && bar === lastBar) || n.duration < 4) return [n];
     lastBar = bar;
     const split = pulseSteps === 6 ? 4 : n.duration / 2;
-    const sound = advanced ? replies[n.sound] ?? n.sound : n.sound;
-    return [{ ...n, duration: split }, { ...n, id: `${n.id}-reply`, step: n.step + split,
-      duration: n.duration - split, sound, rowId: sound, velocity: n.velocity - 8 }];
+    const reply = replies[n.sound] ?? n.sound;
+    const hit = (offset, duration, sound, accent) => ({ ...n, id: `${n.id}-${offset}`,
+      step: n.step + offset, duration, sound, rowId: sound, velocity: n.velocity + accent });
+    if (!advanced) return [hit(0, split, n.sound, 0), hit(split, n.duration - split, n.sound, -8)];
+    const beat = Math.floor(n.step % barSteps / pulseSteps);
+    if (bar % 4 === 3 && n.duration >= 6) {
+      return [hit(0, 2, n.sound, 5), hit(2, 2, reply, -8), hit(4, n.duration - 4, n.sound, -4)];
+    }
+    if (bar % 4 === 1 && beat > 0) return [hit(split, n.duration - split, reply, 3)];
+    if (bar % 4 === 2 && beat === 0) return [hit(0, n.duration, n.sound, 7)];
+    const offset = pulseSteps === 6 && bar % 2 === 0 ? 2 : split;
+    return [hit(0, offset, n.sound, beat === 0 ? 5 : -5), hit(offset, n.duration - offset, reply, beat === 0 ? -8 : 3)];
   });
 }
 
-export function arrange(score, id, difficulty = 'base') {
+export function arrange(score, id, difficulty = 'base', voiceDifficulty = difficulty) {
   const { barSteps, pulseSteps, pulses } = getMeter(score.timeSignature);
   const pattern = arrangements.find(item => item.id === id)?.[pulses];
   const advanced = difficulty === 'advanced';
   const vary = advanced || difficulty === 'medium';
-  if (!pattern && !vary) return score;
+  if (!pattern && !vary && voiceDifficulty === 'base') return score;
 
   const tracks = score.tracks.map(track => {
-    if (vary && track.layerId === 'voce2') return { ...track, notes: secondVoice(score, track, advanced) };
+    if (voiceDifficulty !== 'base' && track.layerId === 'voce2') {
+      return { ...track, notes: secondVoice(score, track, voiceDifficulty === 'advanced') };
+    }
+    if (!pattern && !vary) return track;
     const body = track.layerId === 'corpoOstinato';
     if (!body && track.layerId !== 'orff') return track;
     const notes = [];
@@ -123,16 +147,17 @@ export function arrange(score, id, difficulty = 'base') {
         notes.push({ id: `${track.id}-${step}`, step, duration: pulseSteps, sound, rowId: sound, velocity });
       }
     }
-    return { ...track, notes: vary ? subdivide(notes, barSteps, pulseSteps, advanced) : notes };
+    return { ...track, notes: vary ? score.spans.flatMap(span => subdivide(
+      notes.filter(n => n.step >= span.first && n.step < span.last), barSteps, pulseSteps, advanced, span.first)) : notes };
   });
   return { ...score, tracks };
 }
 
-export function tuttiPreview(score, id, difficulty) {
+export function tuttiPreview(score, id, difficulty, voiceDifficulty = difficulty) {
   const { barSteps } = getMeter(score.timeSignature);
   const { first } = score.spans.find(s => s.id === 'finale' || s.id === 'v4');
   const totalSteps = barSteps * 4;
-  const tracks = arrange(score, id, difficulty).tracks.map(track => ({
+  const tracks = arrange(score, id, difficulty, voiceDifficulty).tracks.map(track => ({
     ...track,
     notes: track.notes.filter(n => n.step >= first && n.step < first + totalSteps)
       .map(n => ({

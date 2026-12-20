@@ -26,7 +26,6 @@ import {
   CONCERT_CHECKLIST,
   FAMILIES,
   FAMILY_ORDER,
-  FORM_TOTAL_BARS,
   LAYERS,
   LESSONS,
   PHASES,
@@ -39,6 +38,8 @@ import {
 } from '../data/completePieces';
 import RhythmTapGame from './RhythmTapGame';
 import EnsembleScore from './EnsembleScore';
+import ConcertEditor, { useConcert } from './ConcertEditor';
+import { formatClock } from '../engine/audio/audioFormat';
 import ArrangementChecklist, { ArrangementControls, groupTask, lessonInstructions, useArrangement } from './ArrangementChecklist';
 import { arrange, arrangementLesson } from '../data/arrangements';
 import { withMixer } from '../engine/ScoreMixer';
@@ -88,13 +89,20 @@ export default function CompletePieces({ openConcert }) {
   const lesson = openLessonId ? LESSONS.find(item => item.id === openLessonId) || null : null;
   const fullScore = useMemo(() => buildFullScore(), []);
   const choice = useArrangement(COMPLETE_PIECE.id);
-  const { selected, difficulty, variant } = choice;
-  const lessonScore = useMemo(() => lesson ? withMixer(arrange(buildLessonScore(lesson), selected.id, difficulty.id)) : null,
-    [lesson, selected, difficulty]);
-  const parts = useMemo(() => lesson ? lessonInstructions(buildLessonParts(lesson, lessonScore), selected, difficulty) : [],
-    [lesson, lessonScore, selected, difficulty]);
-  const concert = useMemo(() => withMixer(arrange(fullScore, selected.id, difficulty.id)), [fullScore, selected, difficulty]);
-  const sections = useMemo(() => sectionStartBars(), []);
+  const { selected, difficulty, voiceDifficulty, variant } = choice;
+  const lessonScore = useMemo(() => lesson ? withMixer(arrange(buildLessonScore(lesson), selected.id, difficulty.id, voiceDifficulty.id)) : null,
+    [lesson, selected, difficulty, voiceDifficulty]);
+  const parts = useMemo(() => lesson ? lessonInstructions(buildLessonParts(lesson, lessonScore), selected, difficulty, voiceDifficulty) : [],
+    [lesson, lessonScore, selected, difficulty, voiceDifficulty]);
+  const model = useConcert(fullScore, choice);
+  const { concert } = model;
+  const sections = useMemo(() => {
+    const original = sectionStartBars();
+    return concert.spans.map((span, index) => ({
+      ...original.find(s => s.id === span.id), ...span, id: `${span.id}-${index}`,
+      firstBar: span.first / 16, lastBar: span.last / 16, bars: (span.last - span.first) / 16,
+    }));
+  }, [concert]);
   const plan = useMemo(() => arrangementLesson(lesson, parts), [lesson, parts]);
   const summary = useMemo(
     () => (lesson ? piecesProgress.summarize(lesson.id, parts) : null),
@@ -157,7 +165,7 @@ export default function CompletePieces({ openConcert }) {
     if (!lessonScore) return;
     start('lesson', lessonScore);
   };
-  const playForm = () => start('form', concert);
+  const playForm = () => start('form', concert, model.data.tempo);
 
   const enterLesson = id => {
     const next = LESSONS.find(item => item.id === id);
@@ -441,8 +449,8 @@ export default function CompletePieces({ openConcert }) {
         </div>
         <dl className="pieces-facts">
           <div><dt>Lezioni</dt><dd>{LESSONS.length}</dd></div>
-          <div><dt>Battute</dt><dd>{FORM_TOTAL_BARS}</dd></div>
-          <div><dt>Durata</dt><dd>{COMPLETE_PIECE.durationLabel}</dd></div>
+          <div><dt>Battute</dt><dd>{concert.totalSteps / 16}</dd></div>
+          <div><dt>Durata</dt><dd>{formatClock(concert.totalSteps * 15 / model.data.tempo, false)}</dd></div>
           <div><dt>Tempo</dt><dd>{COMPLETE_PIECE.bpm}</dd></div>
         </dl>
       </header>
@@ -510,13 +518,14 @@ export default function CompletePieces({ openConcert }) {
         </div>
       ) : (
         <div className="pieces-form">
+          <ConcertEditor model={model} score={fullScore} playing={playing} choice={choice} />
           <div className="pieces-form-head">
             <div>
               <h2>La forma del concerto · {choice.selected.name}</h2>
-              <p>{COMPLETE_PIECE.outcome}</p>
+              <p>{sections.map(s => `${s.firstBar + 1}. ${s.title}`).join(' → ')}</p>
             </div>
             <div className="pieces-form-actions">
-              <TempoControl tempo={tempo} baseBpm={COMPLETE_PIECE.bpm} onChange={setTempo} disabled={Boolean(playing)} />
+              <TempoControl tempo={model.data.tempo} baseBpm={COMPLETE_PIECE.bpm} onChange={tempo => choice.save({ tempo })} disabled={Boolean(playing)} />
               <button type="button" className="pieces-play" onClick={playForm}>
                 {playing === 'form'
                   ? <Square size={17} aria-hidden="true" />
@@ -531,17 +540,17 @@ export default function CompletePieces({ openConcert }) {
             <progress
               aria-label="Avanzamento dell’ascolto"
               value={playing ? position : 0}
-              max={playing ? total : fullScore.totalSteps}
+              max={playing ? total : concert.totalSteps}
             />
             <span className="pieces-form-clock">
-              battuta {playing ? Math.min(total / 16, bar) : 0} di {playing ? total / 16 : FORM_TOTAL_BARS}
+              battuta {playing ? Math.min(total / 16, bar) : 0} di {playing ? total / 16 : concert.totalSteps / 16}
             </span>
           </div>
 
-          <EnsembleScore key={variant} score={concert} title={COMPLETE_PIECE.title} position={position}
+          <EnsembleScore key={`${variant}-${model.key}`} score={concert} title={COMPLETE_PIECE.title} position={position}
             playing={playing === 'form'} onPlay={playForm} />
           <ArrangementChecklist choice={choice} score={fullScore} playing={playing}
-            onPreview={score => start(score.preview, score)} onStop={stopPlayback} />
+            onPreview={score => start(score.preview, score, model.data.tempo)} onStop={stopPlayback} />
           <section className="pieces-ensemble" aria-labelledby="ensemble-title">
             <h3 id="ensemble-title">Organico e forma dell’arrangiamento originale</h3>
             <ul>
@@ -562,9 +571,11 @@ export default function CompletePieces({ openConcert }) {
                   {section.bars} battute · {section.firstBar + 1}–{section.lastBar}
                 </p>
                 <h3>{section.title}</h3>
-                <p className="pieces-form-kicker">{section.kicker}</p>
-                <p>{section.text}</p>
-                <p className="pieces-form-changes">{section.changes}</p>
+                {!choice.form && selected.id === 'original' && difficulty.id === 'base' && <>
+                  <p className="pieces-form-kicker">{section.kicker}</p>
+                  <p>{section.text}</p>
+                  <p className="pieces-form-changes">{section.changes}</p>
+                </>}
                 <div className="pieces-player-layers">
                   {familiesOfLayers(section.layers).map(id => <FamilyChip key={id} familyId={id} />)}
                 </div>

@@ -10,18 +10,21 @@ export function useArrangement(songId) {
   const value = updates[key] || saved;
   const selected = arrangements.find(a => a.id === value?.selected) || arrangements[0];
   const difficulty = difficulties.find(d => d.id === value?.difficulty) || difficulties[0];
+  const voiceDifficulty = difficulties.find(d => d.id === value?.voiceDifficulty) || difficulty;
   const favorites = Array.isArray(value?.favorites) ? value.favorites : [];
   function save(changes) {
-    const next = { selected: selected.id, difficulty: difficulty.id, favorites, ...changes };
+    const next = { selected: selected.id, difficulty: difficulty.id, voiceDifficulty: voiceDifficulty.id,
+      form: value?.form, tempo: value?.tempo, favorites, ...changes };
     try { localStorage.setItem(key, JSON.stringify(next)); }
     catch { next.temporary = true; }
     setUpdates(prev => ({ ...prev, [key]: next }));
   }
-  return { selected, difficulty, variant: `${selected.id}-${difficulty.id}`, favorites, save, temporary: value?.temporary };
+  return { songId, selected, difficulty, voiceDifficulty, variant: `${selected.id}-${difficulty.id}-${voiceDifficulty.id}`,
+    form: value?.form, tempo: value?.tempo, favorites, save, temporary: value?.temporary };
 }
 
 export function ArrangementControls({ choice, playing, parts }) {
-  const { selected, difficulty, save } = choice;
+  const { selected, difficulty, voiceDifficulty, save } = choice;
   const has = id => !parts || parts.some(p => p.layerId === id);
   const rhythm = has('corpoOstinato') || has('orff');
   return <div className="arrangement-controls">
@@ -30,23 +33,28 @@ export function ArrangementControls({ choice, playing, parts }) {
         {arrangements.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
       </select>
     </label>
-    <label>Difficoltà
+    <label>Difficoltà accompagnamento
       <select disabled={!!playing} value={difficulty.id} onChange={e => save({ difficulty: e.target.value })}>
         {difficulties.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
       </select>
     </label>
-    <p>{rhythm && difficulty.rhythm} {has('voce2') && `Voce 2: ${difficulty.voice}`}
+    <label>Difficoltà seconda voce
+      <select disabled={!!playing} value={voiceDifficulty.id} onChange={e => save({ voiceDifficulty: e.target.value })}>
+        {difficulties.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+      </select>
+    </label>
+    <p>{rhythm && difficulty.rhythm} {has('voce2') && `Voce 2: ${voiceDifficulty.voice}`}
       {!rhythm && !has('voce2') && 'Questa parte rimane uguale a tutti i livelli.'}</p>
   </div>;
 }
 
-export function lessonInstructions(parts, selected, difficulty) {
+export function lessonInstructions(parts, selected, difficulty, voiceDifficulty) {
   return parts.map(part => {
     const rhythm = ['corpoOstinato', 'orff'].includes(part.layerId);
     const voice = part.layerId === 'voce2';
-    if (!(rhythm || voice) || (difficulty.id === 'base' && (voice || selected.id === 'original'))) return part;
+    if (voice ? voiceDifficulty.id === 'base' : !rhythm || (difficulty.id === 'base' && selected.id === 'original')) return part;
     const goal = voice ? 'Mantieni la tua linea mentre canta il primo coro.' : `Esegui il ritmo di «${selected.name}».`;
-    const howToCount = voice ? difficulty.voice : `${selected.detail} ${difficulty.rhythm}`;
+    const howToCount = voice ? voiceDifficulty.voice : `${selected.detail} ${difficulty.rhythm}`;
     const hint = voice ? 'Prova prima con la sola Voce 2, poi riattiva la Voce 1.' : 'Leggi i simboli e conta anche le pause.';
     return { ...part, goal, howToCount, hint, description: howToCount, explanation: { goal, howToCount, hint }, adapted: true };
   });
@@ -63,7 +71,7 @@ export default function ArrangementChecklist({ choice, score, playing, onPreview
   return (
     <section className="arrangements" aria-labelledby="arrangements-title">
       <h3 id="arrangements-title">Arrangiamenti · Body percussion e Orff</h3>
-      <p>Confronta le stesse 4 battute al livello {choice.difficulty.name}. La scelta vale per il concerto e le lezioni di questo brano.</p>
+      <p>Confronta 4 battute del tutti originale con i livelli scelti. La struttura personalizzata si ascolta nel concerto.</p>
       <div className="arrangements-grid">
         {arrangements.map(({ id, name, detail }) => {
           const checked = favorites.includes(id);
@@ -79,7 +87,7 @@ export default function ArrangementChecklist({ choice, score, playing, onPreview
               <p>{detail}</p>
               <div>
                 <button type="button" className="pieces-play" aria-label={`${listening ? 'Ferma' : 'Ascolta'} ${name}`}
-                  onClick={() => listening ? onStop() : onPreview(tuttiPreview(score, id, choice.difficulty.id))}>
+                  onClick={() => listening ? onStop() : onPreview(tuttiPreview(score, id, choice.difficulty.id, choice.voiceDifficulty.id))}>
                   {listening ? '■ Ferma' : '▶ Ascolta'}
                 </button>
                 <button type="button" disabled={active} aria-label={`${active ? 'In uso' : 'Usa nel brano'}: ${name}`}

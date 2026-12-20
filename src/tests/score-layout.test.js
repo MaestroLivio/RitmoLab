@@ -7,6 +7,78 @@ import { LESSONS, buildLessonScore, buildLessonParts, buildFullScore } from '../
 import { SONG_PIECES, buildSongScore, buildSongParts, buildSongFullScore } from '../data/songPieces.js';
 import { arrangements, arrange, tuttiPreview } from '../data/arrangements.js';
 import { blockColors } from '../engine/NoteColors.js';
+import { originalForm, buildConcert, readConcert, layers } from '../data/concertForm.js';
+import { concertWords } from '../data/concertLyrics.js';
+
+const concerts = [buildFullScore(), ...Object.keys(SONG_PIECES).map(id => buildSongFullScore(id, { allVerses: true }))];
+const events = (score, id) => score.tracks.filter(t => t.layerId === id).flatMap(t =>
+  t.notes.map(n => [n.step, n.duration, n.pitch ?? n.sound, n.lyric]));
+
+test('default concert order and entries match the repertoire; difficulty controls are independent', () => {
+  for (const score of concerts) {
+    const form = originalForm(score);
+    for (const { id } of arrangements) {
+      const base = buildConcert(score, form, id, 'base', 'base');
+      const reference = arrange(score, id);
+      assert.equal(base.totalSteps, score.totalSteps);
+      assert.deepEqual(base.chords, score.chords);
+      for (const layer of Object.keys(layers)) assert.deepEqual(events(base, layer), events(reference, layer));
+      const voices = buildConcert(score, form, id, 'base', 'advanced');
+      const rhythm = buildConcert(score, form, id, 'advanced', 'base');
+      assert.deepEqual(events(base, 'voce2'), events(rhythm, 'voce2'));
+      assert.notDeepEqual(events(voices, 'voce2'), events(rhythm, 'voce2'));
+      for (const layer of ['orff', 'corpoOstinato']) {
+        assert.deepEqual(events(base, layer), events(voices, layer));
+        assert.notDeepEqual(events(base, layer), events(rhythm, layer));
+      }
+    }
+  }
+});
+
+test('reordered and repeated sections retain independent bar masks, words and absolute time', () => {
+  for (const score of concerts) {
+    const source = originalForm(score);
+    const { barSteps } = getMeter(score.timeSignature);
+    const form = [...source].reverse().concat(source);
+    const index = form.findIndex(row => row.bars.voce1.includes('1'));
+    const length = form[index].bars.voce1.length;
+    const bars = Object.fromEntries(Object.keys(layers).map(id => [id, '10'.repeat(length).slice(0, length)]));
+    form[index] = { ...form[index], bars };
+    const concert = buildConcert(score, form, 'dance', 'advanced', 'medium');
+    assert.equal(concert.totalSteps, 2 * score.totalSteps);
+    const span = concert.spans[index];
+    for (const track of concert.tracks) {
+      assert.equal(new Set(track.notes.map(n => n.id)).size, track.notes.length);
+      for (const n of track.notes) {
+        assert.ok(n.duration > 0 && n.step >= 0 && n.step + n.duration <= concert.totalSteps);
+        if (n.step < span.first || n.step >= span.last) continue;
+        const bar = Math.floor((n.step - span.first) / barSteps);
+        assert.equal(bar % 2, 0);
+        assert.ok(n.step + n.duration <= span.first + (bar + 1) * barSteps);
+      }
+    }
+    const repeated = concertWords(concert).slice(source.length);
+    assert.deepEqual(repeated.map(s => s.words.map(w => [w.text, w.step - score.totalSteps])),
+      concertWords(score).map(s => s.words.map(w => [w.text, w.step])));
+  }
+});
+
+test('concert files preserve choices and reject incompatible or malformed arrangements', () => {
+  const score = buildSongFullScore('rain');
+  const data = { format: 'ritmolab-concerto-1', songId: 'rain', selected: 'steps',
+    difficulty: 'advanced', voiceDifficulty: 'medium', tempo: 100, form: originalForm(score) };
+  data.form[0].bars.voce2 = '0100';
+  const read = value => readConcert(JSON.parse(JSON.stringify(value)), 'rain', score);
+  const loaded = read(data);
+  assert.deepEqual({ ...data, ...loaded }, data);
+  const custom = buildConcert(score, loaded.form, loaded.selected, loaded.difficulty, loaded.voiceDifficulty);
+  const attacks = events(custom, 'voce2').filter(([step]) => step < 64);
+  assert.ok(attacks.length && attacks.every(([step, duration]) => step >= 16 && step + duration <= 32));
+  for (const patch of [{ songId: 'hot' }, { tempo: 400 }, { selected: 'invalid' }, { form: [] },
+    { voiceDifficulty: 'unknown' }, { form: [{ id: 'verse', bars: { voce1: '123' } }] }]) {
+    assert.throws(() => read({ ...data, ...patch }));
+  }
+});
 
 test('block notation uses the chosen colours in every octave with contrasting labels', () => {
   const palette = { DO: '#ffefab', SOL: '#061544' };

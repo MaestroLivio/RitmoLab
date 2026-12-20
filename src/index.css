@@ -1212,6 +1212,30 @@ button { touch-action: manipulation; }
 .arrangement-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-weight: 750; }
 .arrangement-controls select { max-width: 100%; padding: .4rem; border: 1px solid #a798c8; background: white; border-radius: .5rem; }
 .arrangement-controls p { flex: 1 1 18rem; }
+.concert-editor {
+  min-width: 0; max-width: 100%; padding: .8rem; border: 1px solid #c8b9e8;
+  background: white; border-radius: .9rem; color: #372654; font-size: .86rem;
+}
+.concert-editor summary { cursor: pointer; color: #513585; font-weight: 850; }
+.concert-editor fieldset { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; padding-top: .8rem; }
+.concert-editor .form-tools, .form-sequence { display: flex; flex-wrap: wrap; gap: .4rem; }
+.concert-editor :is(button,select,.concert-file) {
+  min-height: 2.2rem; max-width: 100%; padding: .3rem .6rem; font-weight: 750;
+  background: #f5f2fb; border: 1px solid #c8b9e8; border-radius: .55rem;
+}
+.concert-editor button[aria-pressed=true] { background: #50328c; color: white; }
+.concert-file { position: relative; display: inline-flex; align-items: center; overflow: hidden; }
+.concert-file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.concert-file:focus-within { outline: 3px solid #513585; }
+.concert-editor button[aria-pressed=mixed] { border: 2px dashed #50328c; }
+.concert-editor button:disabled, .concert-editor select:disabled { opacity: .52; }
+.concert-editor button:enabled:hover { box-shadow: inset 0 0 0 2px #ad83ed; }
+.concert-editor .form-sequence { padding: .6rem; background: #f7f5fc; border-radius: .6rem; }
+.form-bars { overflow-x: auto; padding-bottom: .35rem; }
+.form-bars table { border-collapse: separate; border-spacing: .16rem; }
+.form-bars th:first-child { position: sticky; left: 0; background: white; text-align: left; }
+.form-bars button { width: 100%; min-width: 2.2rem; white-space: nowrap; }
+.form-bars th button { text-align: left; }
 .ensemble .repertoire-actions label { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; }
 .ensemble .repertoire-actions input { width: 6rem; accent-color: #593499; }
 .ensemble .repertoire-actions select { border: 1px solid #c3b4e1; border-radius: .5rem; padding: .35rem; }

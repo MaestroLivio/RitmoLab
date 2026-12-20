@@ -33,6 +33,7 @@ import RhythmTapGame from './RhythmTapGame';
 import { ScorePreview } from './RepertoireCard';
 import { PENTAGRAM_ROWS } from './StaffRenderer';
 import EnsembleScore from './EnsembleScore';
+import ConcertEditor, { useConcert } from './ConcertEditor';
 import ArrangementChecklist, { ArrangementControls, groupTask, lessonInstructions, useArrangement } from './ArrangementChecklist';
 import { arrange, arrangementLesson } from '../data/arrangements';
 import { withMixer } from '../engine/ScoreMixer';
@@ -99,27 +100,24 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
   const repeatsChorus = piece?.verses?.length > 1 && piece.verses[0] === piece.verses[1];
   const barSteps = piece ? getMeter(piece.song.timeSignature).barSteps : 16;
   const lesson = lessonId && piece ? piece.lessons.find(item => item.id === lessonId) || null : null;
-  const [allVerses, setAllVerses] = useState(false);
-  const fullScore = useMemo(() => (songId ? buildSongFullScore(songId, { allVerses }) : null), [songId, allVerses]);
+  const source = useMemo(() => songId ? buildSongFullScore(songId, { allVerses: true }) : null, [songId]);
   const choice = useArrangement(songId);
-  const { selected, difficulty, variant } = choice;
-  const concert = useMemo(() => fullScore && withMixer(arrange(fullScore, selected.id, difficulty.id)), [fullScore, selected, difficulty]);
+  const { selected, difficulty, voiceDifficulty, variant } = choice;
+  const model = useConcert(source, choice);
+  const concert = model?.concert;
+  const fullScore = concert;
   const melodyScore = fullScore;
   const harmonyScore = useMemo(() => {
     const track = concert?.tracks.find(item => item.id === 'voce2');
-    if (!track || !melodyScore) return null;
-    const offset = fullScore.spans.at(-1).first;
-    return { ...melodyScore, title: `Armonia · ${melodyScore.title}`,
-      totalSteps: fullScore.totalSteps - offset,
-      chords: fullScore.chords.filter(chord => chord.step >= offset).map(chord => ({ ...chord, step: chord.step - offset })),
-      notes: track.notes.map(note => ({ ...note, step: note.step - offset })) };
-  }, [fullScore, melodyScore, concert]);
+    if (!track?.notes.length) return null;
+    return { ...concert, title: `Armonia · ${concert.title}`, notes: track.notes };
+  }, [concert]);
   const lessonScore = useMemo(
-    () => (lesson ? withMixer(arrange(buildSongScore(songId, lesson.play.layers, lesson.play.form), selected.id, difficulty.id)) : null),
-    [songId, lesson, selected, difficulty],
+    () => (lesson ? withMixer(arrange(buildSongScore(songId, lesson.play.layers, lesson.play.form), selected.id, difficulty.id, voiceDifficulty.id)) : null),
+    [songId, lesson, selected, difficulty, voiceDifficulty],
   );
-  const parts = useMemo(() => lesson ? lessonInstructions(buildSongParts(songId, lesson, lessonScore), selected, difficulty) : [],
-    [songId, lesson, lessonScore, selected, difficulty]);
+  const parts = useMemo(() => lesson ? lessonInstructions(buildSongParts(songId, lesson, lessonScore), selected, difficulty, voiceDifficulty) : [],
+    [songId, lesson, lessonScore, selected, difficulty, voiceDifficulty]);
   const plan = useMemo(() => arrangementLesson(lesson, parts), [lesson, parts]);
   const summary = useMemo(
     () => (lesson ? piecesProgress.summarize(lesson.id, parts) : null),
@@ -170,7 +168,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
     setStatus('playing');
     setTotal(score.totalSteps);
     setPosition(0);
-    audioEngine.startScorePlayback({ ...score, bpm: tempo, countIn: !score.preview }, ({ step }) => {
+    audioEngine.startScorePlayback({ ...score, bpm: lesson ? tempo : model.data.tempo, countIn: !score.preview }, ({ step }) => {
       setPosition(Math.max(0, step));
     }, () => {
       owner.current = false;
@@ -615,6 +613,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
         </div>
       ) : (
         <div className="pieces-path">
+          <ConcertEditor model={model} score={source} playing={playing} choice={choice} />
           <div className="pieces-player">
             <div className="pieces-player-head">
               <div>
@@ -624,7 +623,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
                   {playing && <> · battuta {Math.min(Math.ceil(total / barSteps), Math.floor(position / barSteps) + 1)} di {Math.ceil(total / barSteps)}</>}
                 </p>
               </div>
-              <TempoControl tempo={tempo} baseBpm={piece.bpm} onChange={setTempo} disabled={Boolean(playing)} />
+              <TempoControl tempo={model.data.tempo} baseBpm={piece.bpm} onChange={tempo => choice.save({ tempo })} disabled={Boolean(playing)} />
               <button type="button" className="pieces-play" onClick={() => play(concert)}>
                 {playing === 'score' ? <Square size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
                 {playing === 'score' ? 'Ferma' : 'Ascolta tutto'}
@@ -635,17 +634,12 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
               value={playing ? position : 0}
               max={playing ? total : fullScore?.totalSteps || 1}
             />
-            {songId === 'wish' && <label className="ensemble-channel">
-              <input type="checkbox" checked={allVerses} disabled={Boolean(playing)}
-                onChange={event => setAllVerses(event.target.checked)} />
-              Canta tutte e quattro le strofe
-            </label>}
             <p>{fullScore.spans.map(span => `${1 + span.first / barSteps}. ${span.title}`).join(' → ')}</p>
           </div>
 
-          <EnsembleScore key={`${variant}-${allVerses}`} score={concert} title={piece.song.title} position={position}
+          <EnsembleScore key={`${variant}-${model.key}`} score={concert} title={piece.song.title} position={position}
             playing={playing === 'score'} onPlay={() => play(concert)} />
-          <ArrangementChecklist choice={choice} score={fullScore} playing={playing} onPreview={play} onStop={stopPlayback} />
+          <ArrangementChecklist choice={choice} score={source} playing={playing} onPreview={play} onStop={stopPlayback} />
           <div className="pieces-scores">
             <div className="pieces-part-score">
               <p className="pieces-part-score-head">
@@ -663,7 +657,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
               <div className="pieces-part-score">
                 <p className="pieces-part-score-head">
                   <strong>Voce 2 · armonia</strong>
-                  <span>{songId === 'jingle' ? 'Ritornello finale · Do sul Fa maggiore' : 'Coro B'}</span>
+                  <span>Coro B · {voiceDifficulty.name}</span>
                 </p>
                 <StaticScorePreview
                   title={`Armonia · ${piece.song.title}`}
