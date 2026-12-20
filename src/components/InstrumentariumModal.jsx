@@ -4,6 +4,8 @@ import { audioEngine, SOLFEGE_MAP } from '../engine/AudioEngine';
 import { noteColor } from '../engine/NoteColors';
 import { settingsManager } from '../engine/SettingsManager';
 import { useModalFocus } from '../hooks/useModalFocus';
+import { toMidi } from '../engine/Transport';
+import MusicWorld from './MusicWorld';
 
 const BODY_PADS = [
   { id: 'clap', name: 'Mani', icon: '👏', color: '#38BDF8', key: 'V', code: 'KeyV' },
@@ -132,13 +134,17 @@ export default function InstrumentariumModal({ isOpen, onClose }) {
       } else if (NOTE_BY_CODE[event.code]) {
         event.preventDefault();
         const pitch = NOTE_BY_CODE[event.code];
-        audioEngine.playNote(SOLFEGE_MAP[pitch].note, 0.9, null, 0, 0.62, surface);
+        audioEngine.playMidiKey({key:event.code,midiNote:toMidi(pitch),velocity:.7,instrument:surface});
         flash(pitch);
       }
     };
+    const release=event=>audioEngine.releaseMidiKey(event.code);
+    window.addEventListener('keyup', release);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', release);
+      audioEngine.releaseMidiKeys();
       clearTimeout(flashTimer.current);
     };
   }, [isOpen, surface]);
@@ -155,15 +161,21 @@ export default function InstrumentariumModal({ isOpen, onClose }) {
     flashTimer.current = setTimeout(() => setSounding(null), 140);
   };
 
-  const playPitch = (pitch, accidental) => {
-    audioEngine.playNote(SOLFEGE_MAP[pitch].note, 0.9, null, accidental, 0.62, surface);
+  const playPitch = (pitch, accidental, key=Symbol()) => {
+    audioEngine.playMidiKey({key,midiNote:toMidi(pitch,accidental),velocity:.7,instrument:surface});
+    if(typeof key==='symbol')setTimeout(()=>audioEngine.releaseMidiKey(key),500);
     setSounding(accidental ? `${pitch}:${accidental}` : pitch);
     clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setSounding(null), 140);
   };
 
   const keyProps = (pitch, accidental = 0) => ({
-    onPointerDown: event => { if (event.button === 0) playPitch(pitch, accidental); },
+    onPointerDown: event => {
+      if(event.button!==0)return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      playPitch(pitch,accidental,event.pointerId);
+    },
+    onLostPointerCapture:event=>audioEngine.releaseMidiKey(event.pointerId),
     onClick: event => { if (event.detail === 0) playPitch(pitch, accidental); },
   });
 
@@ -174,7 +186,7 @@ export default function InstrumentariumModal({ isOpen, onClose }) {
         role="dialog" aria-modal="true" aria-labelledby="instrumentarium-title" tabIndex={-1}>
         <div className="instrumentarium-head">
           <div>
-            <h3 id="instrumentarium-title">Area strumentario</h3>
+            <h3 id="instrumentarium-title"><MusicWorld world={2}/> Area strumentario</h3>
             <p>Pad per le percussioni, xilofono o tastiera e metronomo con frazione del tempo. Suona liberamente, anche offline.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Chiudi area strumentario"

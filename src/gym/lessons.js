@@ -36,6 +36,7 @@ function arcadeLesson(l){
     return {...n,pitch,rowId:pitch,midi:toMidi(pitch),lyric:pitch};
   });
   return {...l,title,description,targetNotes,song:{title:'Studio in Do maggiore'},
+    chords:[{step:0,symbol:'C',midi:l.id==='M1'||l.id==='M2'?[60,64]:[60,64,67]}],
     guide:[],allowedPitches:[...new Set(names)],explanation:{goal:description,
       howToCount:'Segui la pulsazione e pronuncia il nome di ogni nota.',
       hint:'Ascolta il Do di partenza. Prova a ritrovarlo prima di riascoltare.'}};

@@ -15,6 +15,8 @@ import {
   Sparkles
 } from 'lucide-react';
 import { levelManager } from '../engine/LevelManager';
+import { badgesManager } from '../engine/Badges';
+import MusicWorld from './MusicWorld';
 
 export default function ProjectManagerModal({
   isOpen,
@@ -47,7 +49,8 @@ export default function ProjectManagerModal({
     });
 
     refreshList();
-    setSaveSuccessMsg(`"${title}" salvato con successo!`);
+    const earned=currentProjectData?.notes?.some(n=>!n.isRest&&(n.pitch||n.sound))&&badgesManager.award('composer');
+    setSaveSuccessMsg(`"${title}" salvato!${earned?' ★ Distintivo Compositore':''}`);
     setTimeout(() => setSaveSuccessMsg(''), 2500);
   };
 
@@ -109,7 +112,7 @@ export default function ProjectManagerModal({
               📂
             </div>
             <div>
-              <h3 className="text-xl font-black text-slate-800">Partiture e Progetti Liberi</h3>
+              <h3 className="text-xl font-black text-slate-800"><MusicWorld world={3} stars={Number(badgesManager.has('composer'))}/> Partiture e Progetti Liberi</h3>
               <p className="text-xs text-slate-500">
                 Salva, organizza ed esporta le tue creazioni musicali senza limiti.
               </p>

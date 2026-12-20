@@ -3,6 +3,8 @@ import { Volume2, Play, CheckCircle2, XCircle, RotateCcw, ArrowRight } from 'luc
 import confetti from 'canvas-confetti';
 import { audioEngine } from '../engine/AudioEngine';
 import RepertoireCard from './RepertoireCard';
+import TempoControl from './TempoControl';
+import MusicWorld from './MusicWorld';
 
 export default function DictationGame({
   level,
@@ -12,6 +14,7 @@ export default function DictationGame({
   classMode = false,
 }) {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [tempo,setTempo]=useState(level.bpm||80);
   const [selectedOptionId, setSelectedOptionId] = useState(null);
   const [evaluated, setEvaluated] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
@@ -31,9 +34,9 @@ export default function DictationGame({
     setIsPlayingAudio(true);
     setAudioError(false);
     setProgress(0);
-    audioEngine.setBpm(level.bpm || 80);
+    audioEngine.setBpm(tempo);
     const score = {
-      bpm: level.bpm || 80,
+      bpm: tempo,
       totalSteps: level.totalSteps || 16,
       timeSignature: level.timeSignature,
       countIn: true,
@@ -90,14 +93,14 @@ export default function DictationGame({
   };
 
   return (
-    <div className="studio-panel exercise-panel flex flex-col select-none">
+    <div className="studio-panel exercise-panel flex flex-col select-none" data-midi-exercise={!evaluated}>
       {/* Header */}
       <div className="exercise-header">
         <div>
           <span className="text-xs font-black text-purple-800 uppercase tracking-wider bg-purple-100 px-2.5 py-1 rounded-full">
             Dettato e Ascolto Musicale
           </span>
-          <h2 className="text-2xl font-black text-slate-800 mt-1">{level.title}</h2>
+          <h2 className="text-2xl font-black text-slate-800 mt-1"><MusicWorld stars={isCorrect?3:0}/> {level.title}</h2>
           <p className="text-xs text-slate-600 mt-0.5">{level.description}</p>
         </div>
 
@@ -113,7 +116,8 @@ export default function DictationGame({
 
       {/* Main Content */}
       <div className="exercise-body flex-1 flex flex-col items-center justify-center max-w-3xl mx-auto w-full">
-        <RepertoireCard level={level} showScore={false} />
+        <TempoControl tempo={tempo} baseBpm={level.bpm||80} onChange={setTempo} disabled={isPlayingAudio}/>
+        <RepertoireCard level={{...level,bpm:tempo}} showScore={false} />
         {/* Didactic Explanation Box */}
         <div className="w-full bg-white/90 p-4 rounded-2xl border border-purple-200 shadow-playful-sm mb-5 text-xs space-y-1.5">
           <div>

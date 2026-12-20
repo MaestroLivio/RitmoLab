@@ -163,6 +163,7 @@ export class MidiManager {
   }
 
   setInputDevice(deviceId) {
+    for (const key of this.held.keys()) this.emitRelease(key, performance.now());
     this.selectedInputId = deviceId || null;
     settingsManager.set('midiInputId', this.selectedInputId);
     if (this.midiAccess) this.scanInputs();

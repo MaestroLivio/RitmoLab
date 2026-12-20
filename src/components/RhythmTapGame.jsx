@@ -30,6 +30,7 @@ import { ALL_RHYTHMIC_ROWS, BIGRAM_ROWS, TRIGRAM_ROWS } from './StaffRenderer';
 import RepertoireCard from './RepertoireCard';
 import MicrophonePanel from './MicrophonePanel';
 import PercussionMidiPanel from './PercussionMidiPanel';
+import MusicWorld from './MusicWorld';
 import { soundForMidiNote, isMidiCaptureActive } from '../engine/PercussionMidi';
 import { useMicrophoneCalibration } from '../hooks/useMicrophoneCalibration';
 import { ExerciseChords, ExerciseLyrics, HIT_LINE_X } from './ExerciseScoreCues';
@@ -547,6 +548,7 @@ export default function RhythmTapGame({
       <div className="exercise-header">
         <div>
           <div className="exercise-tags flex flex-wrap items-center gap-2">
+            {!running&&<MusicWorld world={isMelodic?1:2} stars={result?.stars}/>}
             <span className="text-xs font-black text-amber-800 uppercase tracking-wider bg-amber-100 px-2.5 py-1 rounded-full">
               {isMelodic ? 'Missione melodia' : 'Missione ritmo'}
             </span>
@@ -605,7 +607,7 @@ export default function RhythmTapGame({
             </details>
             <details className="lesson-practice">
               <summary>Brano, spartiti e approfondimenti</summary>
-              <RepertoireCard level={level} showExercise modelPlaying={isPlayingTarget} onListeningChange={setListeningToSong} />
+              <RepertoireCard level={{...level,bpm:effectiveBpm}} showExercise modelPlaying={isPlayingTarget} onListeningChange={setListeningToSong} />
             </details>
             <label className="exercise-notation">Notazione durante l’esecuzione
               <select value={notation} onChange={event => setNotation(event.target.value)}>

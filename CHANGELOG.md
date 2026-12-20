@@ -2,6 +2,13 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.21.0
+
+- **Tastiera live**: rilascio più morbido, sustain e archi sintetici regolabili. Puoi silenziare la tastiera MIDI fuori dagli esercizi continuando a registrare e assegnare i tasti.
+- **Tempo di prova**: scegli i BPM in Impara, modifica il tempo durante la pausa o ripristina quello suggerito. Anche il dettato e il modello dell’editor seguono il tempo scelto.
+- **Armonia**: rivisti accordi del repertorio, seconde voci dei concerti e accompagnamenti delle lezioni e dei giochi.
+- **Grafica e distintivi**: le mascotte di Impara arrivano anche nel menu, nei brani e negli strumenti di creazione. Nuovi distintivi Compositore e In studio.
+
 ## RitmoLab 1.20.0
 
 - **Impara diventa una palestra musicale**: cinque mondi, 30 giochi e 600 livelli procedurali in Do maggiore, con scena animata, notazione progressiva, mascotte, combo, Superstar e modalità adattiva. Le 88 lezioni di ritmo e melodia sono integrate in 13 capitoli guidati.

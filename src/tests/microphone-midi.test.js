@@ -1,5 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { AudioEngine } from '../engine/AudioEngine.js';
+import { settingsManager } from '../engine/SettingsManager.js';
+
+test('live MIDI releases independent samples and strings smoothly and stops tails on blur',()=>{
+  const a=new AudioEngine();
+  const node=()=>({connect(next){return next;},disconnect(){},start(){},stop(t){this.stopAt=t;},
+    frequency:{},Q:{},detune:{},playbackRate:{},gain:{setValueAtTime(){},linearRampToValueAtTime(){},
+      cancelAndHoldAtTime(){},setTargetAtTime(v,t,decay){this.decay=decay;}}});
+  a.ctx={state:'running',currentTime:1,sampleRate:48000,createGain:node,createOscillator:node,
+    createBufferSource:node,createBiquadFilter:node};
+  a.performanceMixer={buses:new Map()};
+  for(const root of [48,55,60,67,72])a.buffers.set(`piano-${root}`,{duration:4});
+  const before=settingsManager.getAll();
+  try{
+    const press=key=>a.playMidiKey({type:'on',key,midiNote:key,velocity:.8,instrument:'piano'});
+    press(60);a.releaseMidiKey(60);
+    const dry=[...a.liveTails][0];
+    assert.ok(dry.end>1.2&&dry.end<1.5);
+    settingsManager.update({midiSustain:80,midiStrings:50});
+    press(60);press(64);press(60);
+    assert.equal(a.liveKeys.size,2);
+    const wet=a.liveKeys.get(60).voices;
+    assert.equal(wet.length,3);
+    a.playMidiKey({type:'off',key:60});
+    assert.ok(wet.every(v=>v.end>3&&v.gain.decay>dry.gain.decay));
+    a.releaseMidiKeys();
+    assert.equal(a.liveKeys.size,0);
+    for(const v of a.liveTails){assert.ok(v.source.stopAt<=1.05);v.source.onended();}
+    assert.equal(a.liveTails.size,0);
+  }finally{settingsManager.update(before);}
+});
 import {
   MIC_GAIN_MAX, MIC_GAIN_MIN, MIC_THRESHOLD_MAX, MIC_THRESHOLD_MIN, PitchDetector,
 } from '../engine/PitchDetector.js';

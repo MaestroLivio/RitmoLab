@@ -5,6 +5,29 @@ import { PitchDetector } from '../engine/PitchDetector.js';
 import { courses, lessonGame, lessonExercise, keyFor, tile, values, workshopKeys } from '../gym/lessons.js';
 import { writtenModel, checkWrittenExercise } from '../engine/WrittenExercise.js';
 import { getMeter } from '../engine/Transport.js';
+import { suggestedBpm } from '../gym/music.js';
+
+test('tempo follows the pulse in 6/8 and manual tempo works in every mode',()=>{
+  assert.equal(suggestedBpm(1,{}, {timeSignature:'6/8',bpm:90}),60);
+  assert.equal(suggestedBpm(1,{mode:'Facilitata'}),60);
+  for(const l of courses.flatMap(c=>c.levels).filter(l=>l.type==='tap')){
+    assert.equal(lessonExercise(lessonGame(l),{bpm:63}).bpm,63);
+  }
+  for(const game of games)assert.equal(generate(game,1,1,{bpm:63}).bpm,63);
+});
+
+test('600 arrangements avoid semitone, second and tritone clashes with targets and guides',()=>{
+  for(const game of games)for(let level=1;level<=20;level++){
+    const x=generate(game,level,19);
+    for(const n of [...x.events,...x.cues]){
+      const pitch=n.key??n.target;
+      if(n.rest||!Number.isFinite(pitch))continue;
+      for(let t=Math.max(0,Math.floor(n.at));t<Math.min(x.end,n.at+n.duration);t++){
+        for(const m of x.backing[t])assert.ok(![1,2,6,10,11].includes(Math.abs(pitch-m)%12),`${game.id} ${level}: ${t}`);
+      }
+    }
+  }
+});
 
 test('all 88 missions belong to a world and both playable parts retain the original music',()=>{
   assert.deepEqual(courses.map(c=>c.areas.length),[8,5]);

@@ -1,5 +1,6 @@
 import React from 'react';
 import Gym from '../gym/Gym';
+import MusicWorld from './MusicWorld';
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Headphones, Home,
   Layers, Play, Settings2,
@@ -8,10 +9,10 @@ import {
 import { levelManager } from '../engine/LevelManager';
 import { lessonActionLabel } from '../data/learningPaths';
 
-function MenuCard({ icon, eyebrow, title, description, meta, action, onClick, tone = 'default' }) {
+function MenuCard({ icon, eyebrow, title, description, meta, action, onClick, tone = 'default',world,stars }) {
   return (
     <button type="button" className={`home-card home-card-${tone}`} onClick={onClick}>
-      <span className="home-card-icon" aria-hidden="true">{icon}</span>
+      <MusicWorld world={world} panorama stars={stars}/>
       <span className="home-card-copy">
         {eyebrow && <span className="home-card-eyebrow">{eyebrow}</span>}
         <strong>{title}</strong>
@@ -19,7 +20,7 @@ function MenuCard({ icon, eyebrow, title, description, meta, action, onClick, to
         {meta && <span className="home-card-meta">{meta}</span>}
       </span>
       <span className="home-card-action">
-        {action}
+        {icon}{action}
         <ArrowRight className="w-4 h-4" aria-hidden="true" />
       </span>
     </button>
@@ -123,6 +124,7 @@ export default function HomeMenu({
         </div>
         <div className="home-card-grid">
           <MenuCard
+            world={0} stars={stats.totalStarsEarned}
             icon={<BookOpen className="w-6 h-6" />}
             eyebrow="Apprendimento guidato"
             title="Palestra musicale e lezioni"
@@ -133,6 +135,7 @@ export default function HomeMenu({
             tone="primary"
           />
           <MenuCard
+            world={4}
             icon={<ListMusicIcon />}
             eyebrow="Repertorio"
             title="Brani completi"
@@ -150,6 +153,7 @@ export default function HomeMenu({
         </div>
         <div className="home-card-grid">
           <MenuCard
+            world={3}
             icon={<Sparkles className="w-6 h-6" />}
             eyebrow="Laboratorio"
             title="Componi liberamente"
@@ -158,6 +162,7 @@ export default function HomeMenu({
             onClick={onOpenSandbox}
           />
           <MenuCard
+            world={1}
             icon={<Headphones className="w-6 h-6" />}
             eyebrow="Studio audio · novità"
             title="Registra più tracce"

@@ -139,6 +139,13 @@ export function guideOctave(keys,options){
   return 12*Math.round((center-middle)/12);
 }
 
+export function suggestedBpm(level,options,lesson){
+  if(options.mode==='Classe')return Math.min(110,48+(options.age||((options.className||3)+5))*4);
+  const easy=options.mode==='Facilitata'||options.help;
+  if(lesson)return Math.round(lesson.bpm*(lesson.timeSignature==='6/8'?2/3:1)*(easy?.8:1));
+  return [72,76,76,80,80,84,84,88,88,92,92,96,96,100,100,96,104,104,108,108][level-1]-(easy?12:0);
+}
+
 // Beats are dotted quarters in 6/8. All offsets, including cues, use this unit.
 export function generate(game, level, seed=1, options={}) {
   const {world,id}=game;
@@ -147,7 +154,7 @@ export function generate(game, level, seed=1, options={}) {
   const easy=options.mode==='Facilitata'||options.help;
   const meter=options.meter|| (level>=16 && level%3===1?'6/8':level%6===0?'3/4':level===8?'2/4':'4/4');
   const beats=meter==='6/8'?2:Number(meter[0]);
-  const bpm=options.bpm||[72,76,76,80,80,84,84,88,88,92,92,96,96,100,100,96,104,104,108,108][level-1]-(easy?12:0);
+  const bpm=options.bpm||suggestedBpm(level,options);
   const seconds=options.seconds||(level%5===0?122:level<7?38:level<14?68:98);
   const mixed=['quest','master','final'].includes(id);
   const bars=Math.max(mixed&&!options.seconds?8:2,Math.round(seconds*bpm/120/beats)*2);
@@ -271,9 +278,12 @@ export function generate(game, level, seed=1, options={}) {
         const slides=pool.filter(m=>m!==key&&Math.abs(m-key)<=(options.interval||Math.min(7,level+3)));
         add(start+j,duration,pool,key,kind,{vocal,syllable,to:kind==='slide'&&b%5!==4&&slides.length?pick(slides):key});
         if(kind==='choir'){
-          const guide=level>10&&b%2?pool[0]:key;
+          const partners=pool.filter(n=>[3,4,5,7,8,9].includes(Math.abs(n-key)%12));
+          const guide=level>10&&b%2?partners[0]??key:key;
           cue(start+j,guide,duration,'choir',Math.max(.09,.42-level*.018));
-          if(level>=15&&b>0)cue(start+j,events.at(-2).target,duration,'flute',.16);
+          const previous=events.at(-2)?.target;
+          if(level>=15&&b>0&&partners.includes(previous)&&[3,4,5,7,8,9].includes(Math.abs(previous-guide)%12))
+            cue(start+j,previous,duration,'flute',.16);
         }
         else cue(start+j-.55,key,.33,'choir',.27);
       }
@@ -315,7 +325,21 @@ export function generate(game, level, seed=1, options={}) {
     }
   }
   const end=Math.ceil((last.at+last.duration-.001)/beats)*beats;
-  return {game,level,seed,beats,bpm,meter,root,stage,bass,instrument,events,cues:cues.filter(c=>c.at<end).sort((a,b)=>a.at-b.at),
+  const sounding=Array.from({length:end},()=>[]);
+  for(const entry of [...events,...cues]){
+    const pitch=entry.key??entry.target;
+    if(entry.rest||!Number.isFinite(pitch))continue;
+    for(let i=Math.max(0,Math.floor(entry.at));i<Math.min(end,entry.at+entry.duration);i++)sounding[i].push(pitch);
+  }
+  const backing=sounding.map((pitches,t)=>{
+    const fits=n=>pitches.every(m=>![1,2,6,10,11].includes(Math.abs(n-m)%12));
+    const bar=Math.floor(t/beats);
+    const preferred=level<6?0:(level<11?[0,0,7,0]:[0,5,7,0])[bar%4];
+    const choices=[preferred,0,...(level>=6?[7]:[]),...(level>=11?[5]:[])];
+    const pair=choices.map(n=>[root+n,root+n+(level<3?4:7)]);
+    return pair.find(notes=>notes.every(fits))??pair.flat().filter(fits).slice(0,1);
+  });
+  return {game,level,seed,beats,bpm,meter,root,stage,bass,instrument,events,backing,cues:cues.filter(c=>c.at<end).sort((a,b)=>a.at-b.at),
     end,anticipation:easy?6:5-tier*.5,windows:windows[options.window??tier],
     cents:options.cents||Math.min(level>=11?65:level>=6?90:140,tolerances[Math.min(7,Math.ceil((level-1)*.4))]??140)};
 }

@@ -1,6 +1,23 @@
 const pitches = ['DO', 'RE', 'MI', 'FA', 'SOL', 'LA', 'SI', 'DO_HIGH'];
 const midi = [60, 62, 64, 65, 67, 69, 71, 72];
-const harmony = { C: [60, 64, 67], F: [60, 65, 69], G7: [62, 65, 67, 71], G: [62, 67, 71], Dm: [62, 65, 69] };
+export const harmony = { C: [60, 64, 67], F: [60, 65, 69], G7: [62, 65, 67, 71], G: [62, 67, 71], Dm: [62, 65, 69], Am:[60,64,69] };
+
+// Keep a common harmony across adjacent pulses whenever the sounding parts allow it.
+export function studyChords(notes, pulse, length) {
+  const changes = [];
+  for (let step=0; step<length; step+=pulse) {
+    const sounding=notes.filter(n=>!n.isRest && n.pitch && n.step<step+pulse && n.step+n.duration>step);
+    const score=midi=>sounding.reduce((sum,n)=>{
+      const overlap=Math.min(step+pulse,n.step+n.duration)-Math.max(step,n.step);
+      return sum+(midi.some(m=>m%12===n.midi%12)?overlap*(n.companion?.5:1):0);
+    },0);
+    const previous=changes.at(-1)?.symbol;
+    const symbol=['C','F','G','Am','Dm','G7'].reduce((best,key)=>
+      score(harmony[key])>score(harmony[best])?key:best,previous||'C');
+    if(symbol!==previous)changes.push({step,symbol,midi:harmony[symbol]});
+  }
+  return changes;
+}
 
 // Degree (0 = rest), sixteenths, syllable, optional reference pitch.
 // A suffix on the degree adds an accidental: 7b = Si bemolle, 4# = Fa diesis.
@@ -60,7 +77,7 @@ export const REPERTOIRE = {
     / 5:2:Come 5:2:a- 3:2:gain 6:2:a- 5:2:no- 5:2:ther 3:4:day |
     / 4:2:Lit- 4:2:tle 2:2:John- 2:2:ny 4:2:wants 4:2:to 2:4:play |
     / 5:2:Rain 4:2:rain 3:2:go 2:2:a- 3:2:way 1:2:_ 1:4:_
-  `, [[0, 'C']]),
+  `, [[0, 'C'], [32, 'G7'], [48, 'C']]),
   hot: song('Hot Cross Buns', 'Filastrocca inglese · Variante a tre note', ['re3gXNTtwig', 'Ascolta la frase discendente · Super Simple Songs'], '4/4', `
     3:4:Hot 2:4:cross 1:8:buns | 3:4:Hot 2:4:cross 1:8:buns |
     / 1:2:One 1:2:a 1:2:pen- 1:2:ny 2:2:two 2:2:a 2:2:pen- 2:2:ny |
@@ -85,20 +102,20 @@ export const REPERTOIRE = {
     5:3:cai 4:1:ba- 3:2:lão / 5:2:A- | 6:2:qui 5:2:na 4:2:mi- 3:2:nha |
     2:4:mão 0:2 / 2:1:Não 3:1:cai | 4:2:não 2:1:não 3:1:cai 4:2:não 2:1:não 3:1:cai |
     4:4:não / 5:2:Cai 6:2:na | 5:2:ru- 4:2:a 3:2:do 2:2:sa- | 1:4:bão 0:4
-  `, [[0, 'C'], [28, 'G7'], [52, 'F'], [60, 'G7'], [64, 'C']]),
+  `, [[0, 'C'], [24, 'F'], [28, 'G7'], [60, 'C'], [62, 'G7'], [64, 'C']]),
   bahia: song('Na Bahia tem', 'Canto brasiliano · Portoghese', ['KsE8odQS_w4', 'Ascolta le ripetizioni del testo · Vera Moraes'], '2/4', `
     1:2:Na 1:2:Ba- 3:2:hi- 3:2:a | 5:8:tem |
     4:4:tem 3:4:tem | 2:8:tem |
     / 6:2:Na 6:2:Ba- 7:2:hi- 6:2:a | 5:1:tem 5:2:ô 3:1:bai- 1:2:a- 1:2:na |
     3:2:co- 3:2:co 2:2:de 2:2:vin- | 1:8:tém
-  `, [[0, 'C'], [24, 'G7'], [32, 'F'], [38, 'G7'], [40, 'C'], [52, 'G7'], [56, 'C']]),
+  `, [[0, 'C'], [16, 'F'], [20, 'C'], [24, 'G7'], [32, 'F'], [40, 'C'], [52, 'G7'], [56, 'C']]),
   epo: song('Epo i tai tai e', 'Canto māori · Riduzione didattica', ['pFKRwWsfjno', 'Prova la body percussion · Visual Musical Minds'], '4/4', `
     1:2:E- 1:4:po 1:2:i 1:4:tai 2:4:tai | 3:12:e / 2:4:O |
     1:2:e- 1:4:po 2:2:i 1:4:tai 1:4:tai:A3 | 1:16:e:G3 |
     / 1:2:E- 1:4:po 1:2:i 1:4:tai 2:4:tai |
     3:2:e- 3:4:po 2:2:i 3:2:tu- 2:2:ki 1:2:tu- 3:2:ki |
     / 2:2:E- 2:4:po 1:2:i 2:2:tu- 1:2:ki 1:2:tu-:B3 2:2:ki | 1:16:e
-  `, [[0, 'C'], [32, 'F'], [48, 'C'], [96, 'Dm'], [104, 'G7'], [112, 'C']]),
+  `, [[0, 'C'], [12, 'G'], [16, 'C'], [28, 'G'], [32, 'F'], [48, 'C'], [76, 'G'], [80, 'C'], [96, 'Dm'], [104, 'G7'], [112, 'C']]),
   hei: song('Hei tama tū tama', 'Gioco cantato māori · Riduzione didattica', ['JUffkW0w__g', 'Osserva il gioco e i gesti · Rotorua Reorua'], '4/4', `
     0:4 3:4:Ka 2:4:ta- 3:4:hi | 1:4:Hei 1:3:ta- 1:1:ma 1:4:tū 1:2:ta- 1:2:ma |
     1:4:~ / 3:4:Ka 2:4:ru- 3:4:a | 1:4:Hei 1:3:ta- 1:1:ma 1:4:tū 1:2:ta- 1:2:ma |
@@ -119,7 +136,7 @@ export const REPERTOIRE = {
     / 1:2:and 1:2:a |
     2:4:hap- 5:4:py 3:4:New |
     4:8:Year! 0:4
-  `, [[0, 'C'], [24, 'G7'], [36, 'C'], [48, 'G7'], [60, 'C'], [72, 'G7'], [84, 'C'], [96, 'C']]),
+  `, [[0, 'C'], [12, 'F'], [24, 'Dm'], [36, 'G7'], [48, 'C'], [60, 'F'], [72, 'Dm'], [80, 'F'], [84, 'G'], [92, 'C'], [96, 'F']]),
   peixe: song('Peixe Vivo', 'Cantiga popolare brasiliana · Portoghese', ['a6rT0x4ZSj4', 'Segui il ritorno della melodia · Palavra Cantada'], '2/4', `
     0:4 3:2:Co- 5:2:mo | 5:2:po- 4:2:de 4:2:o 6:2:pei- | 6:2:xe 5:2:vi- 3:2:vo 5:2:vi- |
     5:2:ver 4:2:fo- 2:2:ra 4:2:da | 4:2:á- 3:2:gua 3:2:fri- 5:2:a |
@@ -167,7 +184,7 @@ export const REPERTOIRE = {
     4:2:is 3:2:to 3:4:ride 3:4:in 3:4:a |
     5:4:one 5:4:horse 4:4:o- 2:4:pen |
     1:16:sleigh.
-  `, [[0, 'C'], [48, 'F'], [80, 'G7'], [112, 'C'], [176, 'F'], [208, 'G7'], [240, 'C'],
-    [256, 'C'], [320, 'F'], [336, 'C'], [352, 'G7'], [384, 'C'],
+  `, [[0, 'C'], [48, 'F'], [76, 'G7'], [112, 'C'], [176, 'F'], [204, 'G7'], [240, 'C'],
+    [256, 'C'], [320, 'F'], [336, 'C'], [356, 'G7'], [384, 'C'],
     [448, 'F'], [464, 'C'], [480, 'G7'], [496, 'C']]),
 };

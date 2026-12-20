@@ -1,0 +1,44 @@
+.music-world {
+  position:relative; isolation:isolate; display:inline-grid; place-items:center;
+  vertical-align:middle; width:2.25rem; height:2.25rem; flex:none;
+  background:var(--sky); border-radius:50%; overflow:hidden; pointer-events:none;
+}
+.music-world .gym-friend { width:100%; height:100%; position:absolute; inset:0; }
+.music-world.panorama {
+  width:100%; height:clamp(4rem,8vw,6.5rem); border-radius:1.1rem;
+  background:linear-gradient(var(--sky),white); border-bottom:3px solid var(--ink);
+}
+.panorama .gym-friend { width:auto; left:50%; transform:translateX(-50%); }
+.studio-logo .music-world,.audio-studio-mark .music-world { width:100%; height:100%; }
+.studio-shell .studio-logo { background:none; }
+.studio-shell { background:linear-gradient(155deg,#d9f6fc 0%,#f0eaff 50%,#fff0d6); }
+.studio-shell .studio-header { background:linear-gradient(110deg,#30347e,#55368e 60%,#803765); border-bottom:3px solid #ffc968; }
+.studio-shell .studio-nav [aria-pressed=true] { box-shadow:0 3px 0 #c68222; background:#ffdf80; }
+.studio-shell :is(.studio-panel,.pieces-panel,.studio-dialog,.home-hero,.home-tool,.home-card,.pieces-path-card) {
+  border:2px solid #d6d4ef; border-radius:1.35rem; box-shadow:0 5px 0 #d9d5ed;
+}
+.studio-shell :is(.home-card,.pieces-path-card).is-complete { border-color:#19835d; box-shadow:0 5px 0 #b0e8d2; }
+.studio-shell :is(.home-card,.home-tool,.pieces-path-card):hover { border-color:#6846b3; }
+.studio-shell .home-card { grid-template-columns:minmax(0,1fr); align-content:start; }
+.studio-shell .home-card-action { grid-column:1; justify-self:start; background:#49358c; color:white; padding:.45rem .8rem; border-radius:1rem; }
+.studio-shell .home-card-eyebrow {color:#553281}
+.studio-shell :is(.exercise-header,.pieces-header,.pieces-lesson-header,.level-panel-section:first-child,.instrumentarium-head,.score-toolbar) {
+  background:linear-gradient(115deg,#e1f7ff,#f4eeff 62%,#fff2d6); color:#262750;
+  border-bottom:2px solid #d6d4ef; border-radius:1rem; padding:.55rem;
+}
+.studio-shell :is(.editor-icon,.pieces-back,.home-back,.home-tool,.btn-playful,.pieces-tempo button) {
+  border-radius:1rem; box-shadow:0 3px 0 #26275026; font-weight:800;
+}
+.studio-shell :is(.editor-icon,.btn-playful,.home-card,.pieces-path-card):active { box-shadow:none; }
+.studio-shell .pieces-path-card .panorama { height:3.6rem; }
+.studio-shell .pieces-tempo { max-width:100%; flex-wrap:wrap; }
+.studio-shell .pieces-tempo label { max-width:100%; flex-wrap:wrap; }
+.studio-shell .live-option { flex:1 1 13rem; min-width:0; flex-wrap:wrap; }
+.studio-shell .live-option input { accent-color:#55368e; max-width:100%; }
+.gym-overlay { overflow:auto; align-content:safe center; padding:.5rem; }
+.studio-shell .concert-info .music-world { width:1.7em;height:1.7em; }
+@media(max-width:480px),(max-height:450px) {
+  .studio-shell .panorama { height:3.75rem; }
+  .studio-shell .concert-info .music-world { display:none; }
+}
+@media print { .music-world { display:none; } }

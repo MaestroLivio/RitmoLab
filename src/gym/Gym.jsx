@@ -11,6 +11,8 @@ import { levelManager } from '../engine/LevelManager';
 import { courses, lessonExercise, lessonGame } from './lessons';
 import { MissionTrail, Trails, WorldTrails, Workshop } from './Missions';
 import './gym.css';
+import { suggestedBpm } from './music';
+import TempoControl from '../components/TempoControl';
 
 const storage='ritmolab.gym.1';
 const levels=Array.from({length:20},(_,i)=>i+1);
@@ -51,7 +53,7 @@ function Controls({o,edit,teacher}){
     </div>:<div className="gym-tools">
       {teacher?<>{field('Classe','className',[1,2,3,4,5],true)}
         {number('Età','age',6,11)}{number('Secondi','seconds',10,240)}{number('Eventi massimi','limit',1,250)}
-        {number('BPM','bpm',50,140)}{field('Metro','meter',['2/4','3/4','4/4','6/8'])}
+        {field('Metro','meter',['2/4','3/4','4/4','6/8'])}
         {number('Salto massimo (semitoni)','interval',1,12)}
         <label><input type="checkbox" checked={!!o.bassClef} onChange={()=>edit({bassClef:!o.bassClef})}/> Chiave di basso · Pentagramma e Pianista</label>
         {field('Ritmo','pattern',['Pulsazione','Pausa','Minime','Crome','Punto','Sincope','Semicrome','Terzine','Quattro tempi','Punto breve'].map((n,i)=>[i,n]),true)}
@@ -147,7 +149,7 @@ function NotePractice({game,level,options:o,cal}){
   const custom=!game.lesson&&o.notes?.length;
   const title=game.lesson?'Note della missione':custom?'Note personalizzate':tonalPath(level).title;
   const shift=game.world===1?guideOctave(keys,{center:cal[0],high:cal[1],low:cal[2]}):0;
-  useEffect(()=>()=>{request.current++;audio.stopPlayback();},[game,level,keys.join(),shift]);
+  useEffect(()=>()=>{request.current++;audio.stopPlayback();},[game,level,keys.join(),shift,o.bpm]);
   async function listen(sequence){
     const id=++request.current;
     audio.stopPlayback();
@@ -155,7 +157,8 @@ function NotePractice({game,level,options:o,cal}){
       await audio.prepare();
       if(id!==request.current)return;
       const start=audio.ctx.currentTime+.05;
-      sequence.forEach((m,i)=>sound(audio,m+shift,start+i*.63,.53,o.instrument||'piano'));
+      const beat=60/o.bpm;
+      sequence.forEach((m,i)=>sound(audio,m+shift,start+i*beat,beat*.85,o.instrument||'piano'));
     }catch{ /* The visual note names remain available without an audio device. */ }
   }
   return <div className="gym-tools">
@@ -199,6 +202,8 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
   const nextMission=lesson&&game.course.levels[game.course.levels.indexOf(lesson)+1];
   const record=stats[game?.id]||{};
   const adaptive=adaptation(record.recent);
+  const suggested=suggestedBpm(level,{...o,help:o.mode==='Adattiva'&&['aiuta','semplifica'].includes(adaptive)},lesson);
+  const tempo=o.bpm||suggested;
   const store=(patch,active=profile)=>{
     const data={...db,active,[profile]:{...player,...patch}};
     setDb(data);
@@ -218,7 +223,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       help:o.mode==='Adattiva'&&['aiuta','semplifica'].includes(adaptive)};
     if(options.mode==='Classe'){
       const age=o.age||((o.className||3)+5);
-      options.bpm??=Math.min(110,48+age*4);
+      options.bpm??=suggested;
       options.window??=age<8?0:age<10?1:2;
     }
     if(demo)Object.assign(options,{mode:'Allenamento',limit:4,single:false,stations:false});
@@ -343,8 +348,14 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       {!lesson&&<div className="gym-levels">{levels.map(l=><button key={l} aria-pressed={l===level} onClick={()=>setLevel(l)}>
         {l}<small>{'★'.repeat(record.stars?.[l]||0)|| (l%5===0?'◆':'·')}</small>
       </button>)}</div>}
+      <div className="gym-tools">
+        <TempoControl tempo={tempo} baseBpm={suggested} min={40} max={160}
+          onChange={bpm=>edit({bpm:bpm===suggested?undefined:bpm})}/>
+        <small>{o.bpm?'Tempo fisso del profilo':'Tempo automatico'} · in 6/8 conta due pulsazioni per battuta</small>
+        {o.bpm===suggested&&<button onClick={()=>edit({bpm:undefined})}>Torna ad automatico</button>}
+      </div>
       {(lesson?lesson.section==='melody'&&lesson.type==='tap':world!==2&&!['detect','conduct'].includes(game.id)&&!o.orchestra)&&
-        <NotePractice game={game} level={level} options={o} cal={cal}/>}
+        <NotePractice game={game} level={level} options={{...o,bpm:tempo}} cal={cal}/>}
       <div className="gym-tools">
         <b>{lesson?game.course.shortTitle:`${mission(level)} · ${level}`} · Do maggiore</b>
         <Select title="Modalità" value={o.mode} items={modes} change={mode=>edit({mode,teams:false,orchestra:false,stations:false})}/>
@@ -352,7 +363,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
         {lesson?.type==='tap'&&lesson.targetNotesTrack2?.length>0&&<Select title="La mia parte" value={second?2:1} items={[[1,'Voce 1'],[2,'Voce 2']]} change={v=>setSecond(v==='2')}/>}
         <Select title="Strumento" value={o.instrument} items={[['','Del mondo'],...Object.entries(instruments).slice(0,13)]} change={instrument=>edit({instrument})}/>
       </div>
-      {lesson&&lesson.type!=='tap'?<Workshop key={lesson.id} game={game} options={o} saved={player.scores?.[lesson.id]} finish={finishMission}/>:<>
+      {lesson&&lesson.type!=='tap'?<Workshop key={lesson.id} game={game} options={{...o,bpm:tempo}} saved={player.scores?.[lesson.id]} finish={finishMission}/>:<>
       {(lesson?lesson.type==='tap':world===1||['quest','final','body','drum','duel'].includes(game.id))&&
         <MicrophonePanel
           mode={micMode}

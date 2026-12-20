@@ -41,6 +41,7 @@ import { settingsManager } from './engine/SettingsManager';
 import { audioEngine } from './engine/AudioEngine';
 import { midiManager } from './engine/MidiManager';
 import { isMidiCaptureActive } from './engine/PercussionMidi';
+import MusicWorld from './components/MusicWorld';
 import { ALL_LEVELS } from './data/curriculum';
 import { arrangementNotes, levelArrangement } from './data/repertoireLessons';
 import { CONCERT_BREAKS } from './data/concertLyrics';
@@ -92,8 +93,10 @@ export default function App() {
   useEffect(() => {
     const unsubMidiStatus = midiManager.onStatusChange((devices) => setMidiDevices(devices));
     const unsubscribe = midiManager.onEvent(event => {
-      if (isMidiCaptureActive()) return;
-      if (event.type === 'off' || !document.querySelector('.gym-play, [data-midi-percussion="true"]')) audioEngine.playMidiKey(event);
+      if (event.type === 'off') return audioEngine.playMidiKey(event);
+      if (isMidiCaptureActive() || document.querySelector('.gym-play, [data-midi-percussion="true"]')) return;
+      if (settingsManager.get('midiLiveOutside') || document.querySelector('.exercise-running, [data-midi-exercise="true"]'))
+        audioEngine.playMidiKey(event);
     });
     const unlockAudio = () => {
       window.removeEventListener('click', unlockAudio);
@@ -113,6 +116,8 @@ export default function App() {
       window.removeEventListener('blur', releaseKeys);
     };
   }, []);
+
+  useEffect(() => () => audioEngine.releaseMidiKeys(), [appMode, homeSection, currentLevelId, subMode, showLevelSelector]);
 
   // Listen to settings updates
   useEffect(() => {
@@ -246,7 +251,8 @@ export default function App() {
         {/* Brand Logo & Name */}
         <div className="studio-identity flex items-center gap-2">
           <div className="studio-logo rounded-xl bg-gradient-to-tr from-amber-400 to-rose-400 grid place-items-center text-white text-xl font-black">
-            𝄢
+            <MusicWorld world={appMode==='pieces'?4:appMode==='sandbox'?3:appMode==='curriculum'?currentLevel.section==='melody'?1:2:0}
+              stars={stats.totalStarsEarned}/>
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -379,7 +385,7 @@ export default function App() {
             className="btn-playful px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black flex items-center gap-1.5 border border-amber-300"
           >
             <Trophy className="w-4 h-4 text-amber-600" />
-            <span className="studio-action-label">Distintivi</span>
+            <span className="studio-action-label">Distintivi · ★ {stats.totalStarsEarned}</span>
           </button>
 
           <button

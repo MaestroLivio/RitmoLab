@@ -16,6 +16,7 @@ import {
 import { settingsManager, FONT_SIZES, TIMING_TOLERANCES } from '../engine/SettingsManager';
 import { midiManager } from '../engine/MidiManager';
 import { audioEngine, MELODIC_INSTRUMENTS } from '../engine/AudioEngine';
+import MusicWorld from './MusicWorld';
 import { NOTE_COLORS, noteColor } from '../engine/NoteColors';
 import KodalyHandSign, { KODALY_SIGNS_DATA } from './KodalyHandSign';
 import DeviceSettings from './DeviceSettings';
@@ -56,9 +57,7 @@ export default function SettingsModal({ isOpen, onClose, onCheckUpdates }) {
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b-2 border-amber-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-amber-400 flex items-center justify-center text-amber-950 text-xl font-black shadow-xs">
-              ⚙️
-            </div>
+            <MusicWorld world={3}/>
             <div>
               <h3 id="settings-dialog-title" className="text-xl font-black text-slate-800">Impostazioni & Accessibilità</h3>
               <p className="text-xs text-slate-500">
@@ -83,8 +82,23 @@ export default function SettingsModal({ isOpen, onClose, onCheckUpdates }) {
                 {Object.entries(MELODIC_INSTRUMENTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>
-            <button type="button" className="editor-icon" onClick={() => audioEngine.playNote('DO', .5)}>Ascolta</button>
-            <p>Il timbro vale anche nel menu e nel Laboratorio. Sul web, tocca una volta l’app per attivare l’audio.</p>
+            <button type="button" className="editor-icon" onClick={() => {
+              const key = Symbol('anteprima');
+              audioEngine.playMidiKey({ type:'on', key, midiNote:60, velocity:.8 });
+              setTimeout(() => audioEngine.releaseMidiKey(key), 750);
+            }}>Ascolta</button>
+            <label className="live-option">
+              <input type="checkbox" checked={settings.midiLiveOutside} onChange={e=>{
+                audioEngine.releaseMidiKeys();
+                handleUpdate('midiLiveOutside',e.target.checked);
+              }}/> Audio live MIDI fuori dagli esercizi
+            </label>
+            {['midiSustain','midiStrings'].map(key=><label className="live-option" key={key}>
+              {key==='midiSustain'?'Sustain':'Archi (strings)'} · {settings[key] ? `${settings[key]}%` : 'Off'}
+              <input type="range" min="0" max="100" step="5" value={settings[key]}
+                onChange={e=>handleUpdate(key,Number(e.target.value))}/>
+            </label>)}
+            <p>Il sustain prolunga il suono dopo il rilascio. Gli archi seguono le note suonate. Le modifiche si sentono dai prossimi tasti. Anche in silenzio puoi registrare e assegnare i tasti MIDI.</p>
           </section>
           <fieldset className="note-color-settings">
             <legend>Strumento a schermo e colori delle note</legend>

@@ -1,4 +1,4 @@
-import { REPERTOIRE } from './repertoire.js';
+import { REPERTOIRE, studyChords } from './repertoire.js';
 import { getMeter, toMidi } from '../engine/Transport.js';
 
 const rhythmSongs = [
@@ -168,9 +168,11 @@ export function repertoireLesson(level) {
   }
   const songBarSteps = getMeter(song.timeSignature).barSteps;
   const accompanimentCycle = excerpt ? phraseSteps : Math.ceil(sourceSteps / songBarSteps) * songBarSteps;
-  const chords = repeatChords(phrase || rhythm ? chordSection(song.chords, first, last)
-    : song.chords.slice(0, 1).map(chord => ({ ...chord, symbol: 'C', midi: [60, 64, 67] })),
-  phrase || rhythm ? accompanimentCycle : phraseSteps, canonDelay ? phraseSteps : duration);
+  const chords = phrase || rhythm
+    ? repeatChords(chordSection(song.chords, first, last), accompanimentCycle, canonDelay ? phraseSteps : duration)
+    : studyChords([...repeatNotes(motif,phraseSteps,duration,'study'),
+      ...(level.targetNotesTrack2||[]).map(n=>({...n,midi:toMidi(n.pitch),companion:true}))],
+      getMeter(timeSignature).pulseSteps,duration);
   const guide = rhythm ? repeatNotes(source, accompanimentCycle, duration, 'guide') : [];
   const secondTrack = canonDelay
     ? source.map(note => ({ ...note, id: `canon-${note.id}`, step: note.step + canonDelay }))
@@ -211,7 +213,13 @@ export function repertoireLesson(level) {
       { id: 'optB', label: 'La frase resta sospesa su un’altra nota', isCorrect: false },
     ] : level.options,
     targetNotes: rhythm ? arrangementNotes(targetNotes, 'body') : targetNotes,
-    targetNotesTrack2: secondTrack?.map(note => ({ ...note, rowId: note.pitch || note.rowId,
-      midi: note.pitch ? toMidi(note.pitch) : undefined, velocity: note.velocity || 62 })),
+    targetNotesTrack2: secondTrack?.map(note => {
+      let pitch=note.pitch;
+      if(!rhythm&&[26,27].includes(number)&&pitch){
+        const chord=chords.findLast(c=>c.step<=note.step);
+        if(!chord.midi.includes(toMidi(pitch)))pitch=chord.symbol==='F'?'DO':'SOL';
+      }
+      return {...note,pitch,rowId:pitch||note.rowId,midi:pitch?toMidi(pitch):undefined,velocity:note.velocity||62};
+    }),
   };
 }

@@ -6,6 +6,7 @@ import { pitchDetector } from '../engine/PitchDetector';
 import { award, Clock, inTargetOctave, judge, nearest, pitchOf, report, responseWindows, schedule, smoothVoice, sound, voiceResult } from './performance';
 import { clamp, games, nameOf } from './music';
 import { Scene, ink, MiniNote, symbol } from './Scene';
+import TempoControl from '../components/TempoControl';
 
 const isWaiting=o=>['Passo dopo passo','Zen'].includes(o.mode)||o.single;
 const next=r=>r.notes.find(e=>!e.result&&!e.skip)??r.notes.at(-1);
@@ -63,6 +64,7 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
   const pause=()=>{
     if(r.loading||r.paused||r.finished)return;
     r.paused=true;
+    audio.releaseMidiKeys();
     audio.stopPlayback();
     draw();
   };
@@ -110,7 +112,7 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
     }
     const e=r.wait?next(r):nearest(r.notes,beat,r.clock.period,key);
     if(source==='mic'&&e)key=e.target;
-    if(o.mode!=='Solo visuale'&&source!=='mic'){
+    if(o.mode!=='Solo visuale'&&source!=='mic'&&!(source==='midi'&&typeof key==='number')){
       const tone=key==='Salta'?'kick':key===e?.target?e.midi??key:key;
       sound(audio,tone,audio.ctx.currentTime,Math.min(1.3,(e?.duration||.5)*r.clock.period),e?.sound||x.instrument,e?.accent?.62:.44);
     }
@@ -187,7 +189,7 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
         }
         if(beat>=x.end+1.25){
           r.finished=true;
-          onEnd({...report(r,x),team:r.team},x);
+          onEnd({...report(r,x),team:r.team},{...x,bpm:r.bpm});
           return;
         }
       }
@@ -216,8 +218,11 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
     };
     const percussionMic=x.micMode?x.micMode==='percussion':x.game.world===2;
     const midi=midiManager.onEvent(e=>{
+      if(e.type==='off')audio.releaseMidiKey(e.key);
       const {keys}=next(r);
       const key=typeof keys[0]==='number'?e.midiNote:soundForMidiNote(e.midiNote);
+      if(typeof key==='number'&&e.type==='on'&&!r.loading&&!r.paused&&!r.finished&&!automatic&&o.mode!=='Solo visuale')
+        audio.playMidiKey(e);
       if(key!=null)hit(key,'midi',e.timestamp,e.type==='off');
     });
     const attacks=pitchDetector.subscribeHits(e=>{if(r.mic&&percussionMic)hit(null,'mic',e.at);});
@@ -255,7 +260,7 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
       frame=requestAnimationFrame(loop);
     }).catch(()=>{if(!disposed){r.error=true;draw();}});
     return ()=>{
-      disposed=true;cancelAnimationFrame(frame);audio.stopPlayback();midi();listen();attacks();
+      disposed=true;cancelAnimationFrame(frame);audio.stopPlayback();audio.releaseMidiKeys();midi();listen();attacks();
       document.removeEventListener('visibilitychange',hide);window.removeEventListener('blur',pause);
       window.removeEventListener('keydown',keyboard);window.removeEventListener('keyup',keyboard);
     };
@@ -313,6 +318,8 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
       <button onClick={()=>{pause();r.bpm=Math.max(40,r.bpm-5);resume(true);}}>−5 · {r.bpm}</button>
       {document.fullscreenEnabled&&<button onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current.requestFullscreen()}>Schermo intero</button>}</footer>}
     {r.paused&&<div ref={overlay} role="dialog" tabIndex={-1} aria-label="Pausa" className="gym-overlay"><h2>Pausa</h2>
+      <TempoControl tempo={r.bpm} baseBpm={x.bpm} min={40} max={160}
+        onChange={value=>{r.bpm=value;draw();}}/>
       <button onClick={()=>resume()}>Riprendi con il conto</button>
       <button onClick={()=>resume(true)}>Ripeti battuta</button><button onClick={onExit}>Esci</button>
     </div>}

@@ -1,6 +1,8 @@
 const STORAGE_KEY = 'ritmolab_badges_v1';
 
 export const BADGES = [
+  { id: 'composer', name: 'Compositore', desc: 'Salva una partitura con almeno un suono nel Laboratorio.', icon: '🎼' },
+  { id: 'producer', name: 'In studio', desc: 'Esporta il tuo primo mix WAV.', icon: '🎧' },
   { id: 'first-lesson', name: 'Prima lezione', desc: 'Completa il tuo primo livello.', icon: '🌟' },
   { id: 'ten-lessons', name: 'Dieci lezioni', desc: 'Completa dieci livelli.', icon: '🏅' },
   { id: 'half-curriculum', name: 'A metà percorso', desc: 'Completa 44 livelli.', icon: '🎯' },

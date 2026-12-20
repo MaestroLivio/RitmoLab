@@ -49,7 +49,7 @@ export function MissionTrail({selected,status,open,classic}){
         </button>;
       })}
     </nav>
-    <p><b>{lesson.song?.title}</b> · {lesson.timeSignature} · {lesson.bpm} BPM</p>
+    <p><b>{lesson.song?.title}</b> · {lesson.timeSignature}</p>
     <details className="gym-options"><summary>Consiglio di {worlds[area.world][1]}</summary>
       <p>{lesson.explanation?.howToCount}</p><p>{lesson.explanation?.hint}</p>
     </details>
@@ -103,13 +103,14 @@ export function Workshop({game,options,finish,saved}){
   const at=second?target[line.length]?.step??l.totalSteps:endOf(line);
   const melodic=l.section==='melody';
   const pads=workshopKeys(l);
-  const bpm=options.bpm||l.bpm;
+  const bpm=options.bpm?options.bpm*getMeter(l.timeSignature).pulseSteps/4:l.bpm;
   const stop=()=>{
     token.current++;
     cancelAnimationFrame(frame.current);
     audio.stopPlayback();
   };
   useEffect(()=>stop,[]);
+  useEffect(()=>{stop();setStep(-1);},[bpm]);
   async function play(sequence,example=false){
     stop();
     const request=token.current;
@@ -149,7 +150,7 @@ export function Workshop({game,options,finish,saved}){
       best:0,skills:{},savedNotes:dictation?undefined:notes});
   };
   const busy=step>=0;
-  return <div className="gym-workshop">
+  return <div className="gym-workshop" data-midi-exercise="true">
     <div className="gym-stage" style={{background:worlds[world][3]}}>
       <Landscape world={world} beat={Math.max(0,step)/4} lights={line.length} still={options.still}/>
       <Friend world={world} singing={busy} happy={heard} bounce={busy&&!options.still?1-step%4/4:0}/>

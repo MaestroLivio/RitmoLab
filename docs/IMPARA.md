@@ -11,6 +11,30 @@
 
 ## Manuale rapido
 
+### Tastiera e suono live
+
+In **Impostazioni → Strumento della tastiera MIDI** scegli il timbro e premi **Ascolta** per provare un Do. Le preferenze restano sul dispositivo.
+
+- **Audio live MIDI fuori dagli esercizi** è attivo inizialmente. Disattivalo se senti anche gli altoparlanti della tastiera. Il menu e il Laboratorio smettono di riprodurre le note MIDI in ingresso. Puoi ancora registrare i dati MIDI e assegnare i tasti alle percussioni. Gli esercizi mantengono i propri controlli e suoni. Lo Strumentario a schermo rimane suonabile.
+- **Sustain** prolunga il rilascio dopo aver alzato il dito. Prova il 30% al piano. Piano, basso e percussioni intonate decadono fino alla fine del campione; il flauto mantiene la nota finché tieni il tasto. Il cursore regola la coda sonora e non modifica la durata valutata o registrata.
+- **Archi (strings)** aggiunge un suono sintetico morbido sulle stesse note eseguite. Prova il 25% con il piano. A zero gli archi sono spenti. Sustain e archi agiscono anche sui tasti dello Strumentario. Per le prove di canto al microfono usa le cuffie.
+
+### Tempo di prova
+
+In **Impara** scegli un gioco o una missione e regola **Tempo** prima di iniziare. Il valore scelto resta fisso nel profilo anche cambiando attività; **↺ 100%** ripristina la progressione automatica. Se il valore fisso coincide con quello proposto usa **Torna ad automatico**. Nel 6/8 della palestra conti due pulsazioni per battuta, una per semiminima puntata.
+
+Nei giochi, **Pausa → Tempo → Riprendi con il conto** riparte dall’inizio della battuta. Questa modifica vale per la partita in corso. Nelle lezioni complete usa **Velocità e battute di prova**, il cursore **BPM** dell’editor o **Tempo** nel dettato. Nell’editor i BPM sono riferiti alla semiminima.
+
+### Traguardi
+
+Le mascotte accompagnano anche la biblioteca, i concerti e gli strumenti di creazione. Salva una partitura con almeno un suono nel Laboratorio per ottenere **Compositore**. Esporta il primo mix WAV per ottenere **In studio**. Ritrovi entrambi in **Distintivi** sul dispositivo.
+
+### Verifiche musicali
+
+Le verifiche automatiche confrontano le note di almeno sei sedicesimi con gli accordi sovrapposti nei 12 brani e nelle 88 lezioni, le due voci nei tre gradi di difficoltà dei concerti e le note di accompagnamento con bersagli e guide di 600 configurazioni della palestra. Le note brevi di passaggio possono essere estranee all’accordo. In *We Wish You a Merry Christmas* il Si bemolle e la chiusura sul Fa appartengono alla melodia di repertorio. La progressione dei giochi resta in Do maggiore.
+
+Questi controlli non misurano il bilanciamento percepito né la qualità del timbro: per verificarli provare accordi, ribattuti e note lunghe sulla tastiera e sugli altoparlanti usati in classe.
+
 1. Apri **Impara**. Scegli un profilo numerato da 1 a 30. Non è necessario indicare il nome del bambino. Il profilo vale solo per la palestra e viene salvato in questo browser o nell'app locale. Cancellare i dati dell'app elimina anche i progressi.
 2. Scegli **Ritmo** o **Melodia** per un percorso guidato, oppure un mondo per trovare i suoi capitoli e i sei giochi da 20 livelli ciascuno. Ogni quinto livello propone una missione estesa, il ventesimo è il finale.
 3. Usa **Mostrami come** per vedere e ascoltare i primi eventi. Con **Gioca**, aspetta il conto e segui la linea o l'anello. Suona sui pulsanti, con i tasti indicati oppure con una tastiera MIDI collegata. Per le prove a un tasto puoi usare la barra spaziatrice. In Salta a tempo tieni premuto sulle piattaforme lunghe.

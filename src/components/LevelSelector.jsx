@@ -13,6 +13,7 @@ import {
   Activity
 } from 'lucide-react';
 import { levelManager } from '../engine/LevelManager';
+import MusicWorld from './MusicWorld';
 import { CONCERT_BREAKS } from '../data/concertLyrics';
 import { areaLabel, areaShortTitle } from '../data/learningPaths';
 
@@ -102,7 +103,7 @@ export default function LevelSelector({
             </button>
           )}
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-800 tracking-tight">Apprendimento</h1>
+            <h1 className="text-2xl font-black text-slate-800 tracking-tight"><MusicWorld world={activeTab==='melody'?1:2} stars={stats.totalStarsEarned}/> Apprendimento</h1>
             <span className="text-xs font-black bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
               88 Livelli Totali
             </span>

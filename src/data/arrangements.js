@@ -55,7 +55,9 @@ function secondVoice(score, track, advanced) {
           continue;
         }
         const chord = score.chords.findLast(c => c.step <= step)?.midi ?? [60, 64, 67];
-        const candidates = [...scale.keys()].filter(m => [0, 3, 4, 5, 7, 8, 9].includes(Math.abs(m - melody) % 12));
+        const consonant = (a,b) => [0,3,4,5,7,8,9].includes(Math.abs(a-b)%12);
+        const candidates = [...scale.keys()].filter(m => consonant(m,melody));
+        const chordTones = candidates.filter(m=>chord.some(p=>p%12===m%12) && m!==melody);
         const cost = m => {
           const interval = Math.abs(m - melody);
           const harmonic = chord.some(p => p % 12 === m % 12);
@@ -68,7 +70,7 @@ function secondVoice(score, track, advanced) {
             + Math.max(0, distance - 5) * 3 + (previous === m && !cadence ? 5 : 0)
             + (interval === 0 && !cadence ? 5 : 0) - (contrary ? 3 : 0) - (cadence && root ? 4 : 0);
         };
-        const midi = candidates.sort((a, b) => cost(a) - cost(b))[0];
+        const midi = (chordTones.length?chordTones:candidates).sort((a, b) => cost(a) - cost(b))[0];
         const pitch = scale.get(midi);
         // Il controcanto tiene le note sui passaggi rapidi e risponde sulle note lunghe.
         const remaining = pulseSteps - step % pulseSteps;
@@ -76,7 +78,9 @@ function secondVoice(score, track, advanced) {
         const hold = cadence || (bar % 2 === 1 && beat === 0);
         const next = step + remaining + (hold ? pulseSteps : split ? -2 : 0);
         const following = lead[index + 1];
-        const limit = following?.step === end ? end + following.duration : end;
+        const canHold = following?.step===end && consonant(midi,toMidi(following.referencePitch||following.pitch,following.accidental||0));
+        const change = score.chords.find(c=>c.step>step && !c.midi.some(m=>m%12===midi%12));
+        const limit = Math.min(canHold?end+following.duration:end,change?.step??span.last);
         const duration = (advanced ? Math.min(next, limit, span.last, step + barSteps - beat) : end) - step;
         notes.push({ id: `${track.id}-${step}`, step, duration, pitch, rowId: pitch, midi, instrument: 'choir', velocity: 52 });
         previous = midi;

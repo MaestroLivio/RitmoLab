@@ -40,6 +40,7 @@ export class AudioEngine {
   buffers = new Map();
   voices = new Set();
   liveKeys = new Map();
+  liveTails = new Set();
   run = 0;
   timer = null;
   frame = null;
@@ -138,11 +139,26 @@ export class AudioEngine {
     const gain = this.ctx.createGain();
     source.buffer = buffer;
     source.playbackRate.value = rate;
-    const length = Math.min(buffer.duration / rate, duration + 0.065);
-    const release = Math.min(0.065, length / 3);
+    // Sustain the steady portion of a wind note. Match rising zero crossings
+    // so the loop never repeats the breath attack or jumps in amplitude.
+    if (live && name.startsWith('flute-') && buffer.duration > .6) {
+      const data=buffer.getChannelData(0);
+      const crossing=fraction=>{
+        let i=Math.floor(data.length*fraction);
+        while(i<data.length && !(data[i-1]<=0 && data[i]>0))i++;
+        return i/buffer.sampleRate;
+      };
+      source.loopStart=crossing(.28);
+      source.loopEnd=crossing(.62);
+      source.loop=source.loopEnd>source.loopStart && source.loopEnd<buffer.duration;
+    }
+    const length = source.loop ? Infinity : Math.min(buffer.duration / rate, duration + 0.065);
+    const release = Math.min(live ? .24 : .065, length / 3);
     gain.gain.setValueAtTime(volume, t);
-    gain.gain.setValueAtTime(volume, t + length - release);
-    gain.gain.linearRampToValueAtTime(0, t + length);
+    if (!source.loop) {
+      gain.gain.setValueAtTime(volume, t + length - release);
+      gain.gain.linearRampToValueAtTime(0, t + length);
+    }
     source.connect(gain).connect(output ?? this.performanceMixer.buses.get(name.split('-')[0]) ?? this.master);
     if (!live) this.voices.add(source);
     source.onended = () => {
@@ -151,7 +167,7 @@ export class AudioEngine {
       gain.disconnect();
     };
     source.start(t);
-    source.stop(t + length);
+    if (!source.loop) source.stop(t + length);
     return { source, gain: gain.gain, end: t + length };
   }
 
@@ -180,40 +196,86 @@ export class AudioEngine {
     return Object.hasOwn(ROOTS, instrument) ? instrument : 'xylophone';
   }
 
-  playMidiKey({ type, key, midiNote, velocity }) {
+  #strings(midi, volume, instrument) {
+    const ctx = this.ctx;
+    const start = ctx.currentTime;
+    const output = this.performanceMixer.buses.get(instrument) ?? this.master;
+    const filter = ctx.createBiquadFilter();
+    const hz = 440 * 2 ** ((midi - 69) / 12);
+    filter.frequency.value = Math.min(ctx.sampleRate / 2, 650 + hz * 2);
+    filter.Q.value = .45;
+    filter.connect(output);
+    let remaining = 2;
+    return [-5,5].map(cents => {
+      const source = ctx.createOscillator(), gain = ctx.createGain();
+      source.type = 'sawtooth';
+      source.frequency.value = hz;
+      source.detune.value = cents;
+      gain.gain.setValueAtTime(0,start);
+      gain.gain.setTargetAtTime(volume * .065,start,.095);
+      source.connect(gain).connect(filter);
+      source.onended = () => {
+        source.disconnect(); gain.disconnect();
+        if (!--remaining) filter.disconnect();
+      };
+      source.start(start);
+      return {source, gain:gain.gain, end:Infinity, strings:true};
+    });
+  }
+
+  playMidiKey({ type, key, midiNote, velocity, instrument=this.selectedInstrument() }) {
     this.releaseMidiKey(key);
     if (type === 'off') return;
-    const keypress = {};
-    const instrument = this.selectedInstrument();
+    const keypress = {voices:[]};
     this.liveKeys.set(key, keypress);
     const sound = () => {
       if (this.liveKeys.get(key) !== keypress) return;
-      keypress.voice = this.#midi(instrument, midiNote, 10, this.ctx.currentTime, velocity * .75, true);
+      const level = Math.sqrt(velocity) * .75;
+      const sample = this.#midi(instrument, midiNote, Infinity, this.ctx.currentTime, level, true);
+      if (sample) keypress.voices.push(sample);
+      const strings = settingsManager.get('midiStrings') / 100;
+      if (strings > 0) keypress.voices.push(...this.#strings(midiNote, level * strings, instrument));
     };
-    if (this.ctx?.state === 'running' && this.buffers.size === sampleNames.length) sound();
+    if (this.ctx?.state === 'running' && ROOTS[instrument].every(root=>this.buffers.has(`${instrument}-${root}`))) sound();
     else this.prepare().then(sound).catch(error => {
       if (this.liveKeys.get(key) === keypress) this.liveKeys.delete(key);
       console.warn('Audio MIDI non disponibile:', error);
     });
   }
 
-  releaseMidiKey(key) {
-    const voice = this.liveKeys.get(key)?.voice;
+  releaseMidiKey(key, immediate = false) {
+    const press = this.liveKeys.get(key);
     this.liveKeys.delete(key);
-    if (!voice || this.ctx.currentTime >= voice.end) return;
+    if (!press) return;
+    const sustain = settingsManager.get('midiSustain') / 100;
+    for (const voice of press.voices) {
+      this.#fadeLive(voice, immediate ? .04 : (voice.strings ? .58 : .32) + sustain * 2.8);
+    }
+  }
+
+  #fadeLive(voice, duration) {
     const now = this.ctx.currentTime;
-    const release = Math.min(voice.end, now + .035);
+    if (now >= voice.end) return;
+    const release = Math.min(voice.end, now + duration);
     if (voice.gain.cancelAndHoldAtTime) voice.gain.cancelAndHoldAtTime(now);
     else {
+      const held=voice.gain.value;
       voice.gain.cancelScheduledValues(now);
-      voice.gain.setValueAtTime(voice.gain.value, now);
+      voice.gain.setValueAtTime(held, now);
     }
-    voice.gain.linearRampToValueAtTime(0, release);
+    voice.gain.setTargetAtTime(0, now, (release-now)/6);
     voice.source.stop(release);
+    voice.end = release;
+    if (!this.liveTails.has(voice)) {
+      this.liveTails.add(voice);
+      const cleanup = voice.source.onended;
+      voice.source.onended = () => { this.liveTails.delete(voice); cleanup(); };
+    }
   }
 
   releaseMidiKeys() {
-    for (const key of this.liveKeys.keys()) this.releaseMidiKey(key);
+    for (const voice of this.liveTails) this.#fadeLive(voice, .04);
+    for (const key of this.liveKeys.keys()) this.releaseMidiKey(key, true);
   }
 
   playReferencePitch(pitch = 'DO', duration = 2.5, time = null, accidental = 0) {
@@ -329,7 +391,9 @@ export class AudioEngine {
         if (step === 0) activeChord = null;
         if (changes.has(step)) activeChord = changes.get(step);
         if (onTime && score.backing && changes.size && (changes.has(step) || barStep % pulseSteps === 0)) {
-          const duration = pulseSteps * stepSeconds * 0.75;
+          let span = pulseSteps - barStep % pulseSteps;
+          for (let i=1;i<span;i++) if (changes.has(step+i)) span=i;
+          const duration = span * stepSeconds * 0.75;
           activeChord?.forEach(pitch => this.#midi('piano', pitch, duration, time, 0.13));
         } else if (onTime && score.backing === 'rhythm' && !changes.size) {
           const pulse = Math.floor(barStep / pulseSteps);

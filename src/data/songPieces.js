@@ -161,23 +161,28 @@ const PITCH_BY_MIDI = {
 function harmonyTrack(song, songId) {
   if (songId === 'rain') {
     // Let the first voice lead the replies; give the second group only
-    // sustained cues and a short closing phrase over the C harmony.
+    // sustained cues and a short closing phrase over C – G7 – C.
     return [
       { step: 0, duration: 8, pitch: 'DO' },
-      { step: 32, duration: 8, pitch: 'DO' },
-      { step: 48, duration: 4, pitch: 'SOL' },
+      { step: 32, duration: 8, pitch: 'RE' },
+      { step: 48, duration: 4, pitch: 'DO' },
       { step: 56, duration: 8, pitch: 'DO' },
     ].map(note => ({ ...note, instrument: 'choir', rowId: note.pitch, id: `voce2-${note.step}`, velocity: 52 }));
   }
-  return song.notes.filter(note => !note.isRest && PITCH_BY_MIDI[THIRD_BELOW[note.midi]]).map((note, index) => ({
+  return melodyTrack(song).filter(note => !note.isRest).map((note, index) => {
+    const chord=song.chords.findLast(c=>c.step<=note.step).midi;
+    const third=THIRD_BELOW[note.midi];
+    const consonant=chord.filter(m=>[3,4,5,7,8,9].includes(Math.abs(note.midi-m)%12));
+    const pitch=PITCH_BY_MIDI[consonant.includes(third)?third:consonant[0]??third??chord[0]];
+    return {
     id: `voce2-${index}`,
     instrument: 'choir',
     step: note.step,
     duration: note.duration,
-    pitch: PITCH_BY_MIDI[THIRD_BELOW[note.midi]],
-    rowId: PITCH_BY_MIDI[THIRD_BELOW[note.midi]],
+    pitch, rowId: pitch,
     velocity: 52,
-  }));
+    };
+  });
 }
 
 function xiloTrack(song, songId) {
@@ -331,6 +336,8 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
     ? (score.chords || []).filter(chord => chord.step >= offset && chord.step < offset + totalSteps)
       .map(chord => ({ ...chord, step: chord.step - offset }))
     : [];
+  const carried=score.chords?.findLast(chord=>chord.step<offset);
+  if(meta.section==='melody' && carried && chords[0]?.step!==0)chords.unshift({...carried,step:0});
   const jingleCount = songId === 'jingle' && {
     corpoOstinato: 'Strofa: piedi sull’uno e mani sul tre. Ritornello e strumentale: quattro semiminime, piedi, shh, shh, shh. Soffia tre «shh» brevi con la voce.',
     orff: 'Tamburo sull’uno, legnetti sul tre.',

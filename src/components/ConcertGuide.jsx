@@ -8,6 +8,8 @@ import MicrophonePanel from './MicrophonePanel';
 const gestures = { feet: '👣 Piedi', clap: '👏 Mani', thighs: '🤲 Cosce', shh: '🤫 Shh' };
 const pitches = ['DO', 'DO_SHARP', 'RE', 'RE_SHARP', 'MI', 'FA', 'FA_SHARP', 'SOL', 'SOL_SHARP', 'LA', 'LA_SHARP', 'SI'];
 
+import MusicWorld from './MusicWorld';
+
 export default function ConcertGuide({ score, title, step, count, playing, fontSize, expanded }) {
   const mic = useMicrophoneCalibration({ mode: 'pitch' });
   const [showSetup, setShowSetup] = useState(false);
@@ -44,7 +46,7 @@ export default function ConcertGuide({ score, title, step, count, playing, fontS
 
   return <div className="concert-guide">
     <div className="concert-info">
-      <strong>{title}{section.title !== title && ` · ${section.title}`}</strong>
+      <strong><MusicWorld world={4} singing={singing}/> {title}{section.title !== title && ` · ${section.title}`}</strong>
       <span>{count > 0 ? `Preparati · ${count}` : gesture ? gestures[gesture.sound] : ''}
         {next && `  →  ${gestures[next.sound]}`}</span>
       {voice.length > 0 && <button type="button" aria-pressed={micActive} aria-expanded={showSetup}

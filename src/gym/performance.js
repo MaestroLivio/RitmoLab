@@ -150,18 +150,15 @@ export function schedule(audio,exercise,run,options) {
       for(const n of opening?[0,4,12]:[0,4,7,12])play(root+n,t,1,'piano',.26);
       continue;
     }
-    const bar=Math.floor(t/beats);
-    // Introduce dominant and subdominant only after their notes are familiar.
-    const bass=root+(exercise.level<6?0:(exercise.level<11?[0,0,7,0]:[0,5,7,0])[bar%4]);
-    const harmony=bass+(exercise.level<3?4:7);
+    const [bass,harmony=bass]=exercise.backing?.[t]||[];
     const star=t>=run.superAt && t<run.superAt+beats*4;
     if(!options.quiet&&!game.lesson){
-      if(down)play(bass-12,t,.85,'bass',.24);
-      if(options.harp)play(down?bass:harmony,t,.7,'harp',.21);
+      if(down&&bass!=null)play(bass-12,t,.85,'bass',.24);
+      if(options.harp&&bass!=null)play(down?bass:harmony,t,.7,'harp',.21);
       const groove=['claves','triangle','kick','hat','tambourine'][game.world];
       play(down?'kick':groove,t,.3,null,game.world===0?.08:.2);
-      if(game.world>=2||run.best>=10||star)play(harmony,t+.5,.25,exercise.instrument,.13);
-      if(star||run.combo>=30)play(bass+12,t,.4,'glockenspiel',.21);
+      if(harmony!=null&&(game.world>=2||run.best>=10||star))play(harmony,t+.5,.25,exercise.instrument,.13);
+      if(bass!=null&&(star||run.combo>=30))play(bass+12,t,.4,'glockenspiel',.21);
     }
   }
   while(run.cue<cues.length&&cues[run.cue].at<horizon){

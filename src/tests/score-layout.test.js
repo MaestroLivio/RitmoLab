@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { scorePage, ensembleNotes, fillScoreRests, concertParts } from '../engine/ScoreLayout.js';
 import { channelId, withMixer } from '../engine/ScoreMixer.js';
-import { getMeter } from '../engine/Transport.js';
+import { getMeter, toMidi } from '../engine/Transport.js';
 import { LESSONS, buildLessonScore, buildLessonParts, buildFullScore } from '../data/completePieces.js';
 import { SONG_PIECES, buildSongScore, buildSongParts, buildSongFullScore } from '../data/songPieces.js';
 import { arrangements, arrange, tuttiPreview } from '../data/arrangements.js';
@@ -11,6 +11,19 @@ import { originalForm, buildConcert, readConcert, layers } from '../data/concert
 import { concertWords } from '../data/concertLyrics.js';
 
 const concerts = [buildFullScore(), ...Object.keys(SONG_PIECES).map(id => buildSongFullScore(id, { allVerses: true }))];
+test('all concert voice difficulties stay consonant across held notes',()=>{
+  for(const score of concerts)for(const mode of ['base','medium','advanced']){
+    const {tracks}=arrange(score,'original','base',mode);
+    const part=id=>tracks.filter(t=>t.layerId===id).flatMap(t=>t.notes.filter(n=>!n.isRest));
+    const lead=part('voce1');
+    for(const n of part('voce2'))for(const m of lead){
+      if(m.step>=n.step+n.duration||n.step>=m.step+m.duration)continue;
+      const pitch=v=>toMidi(v.referencePitch||v.pitch,v.accidental||0);
+      assert.ok([0,3,4,5,7,8,9].includes(Math.abs(pitch(m)-pitch(n))%12),
+        `${score.title} ${mode} ${n.step}: ${m.pitch}/${n.pitch}`);
+    }
+  }
+});
 const events = (score, id) => score.tracks.filter(t => t.layerId === id).flatMap(t =>
   t.notes.map(n => [n.step, n.duration, n.pitch ?? n.sound, n.lyric]));
 

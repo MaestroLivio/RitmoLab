@@ -41,6 +41,7 @@ import { ScoreStaff, ScoreNotes } from './ScoreEngraving';
 import { getMeter, toMidi } from '../engine/Transport';
 import { scorePage } from '../engine/ScoreLayout';
 import RepertoireCard, { LessonAnnotations } from './RepertoireCard';
+import MusicWorld from './MusicWorld';
 import { checkWrittenExercise } from '../engine/WrittenExercise';
 
 const SECOND_VOICE = PENTAGRAM_ROWS.map(row => ({ ...row, id: `v2:${row.id}`, voice: 2 }));
@@ -427,10 +428,10 @@ export default function GridEditor({
 
     setIsPlayingTarget(true);
     setIsPlaying(false);
-    audioEngine.setBpm(levelConfig.bpm || bpm);
+    audioEngine.setBpm(bpm);
 
     const score = {
-      bpm: levelConfig.bpm || bpm,
+      bpm,
       totalSteps: levelConfig.totalSteps || totalSteps,
       timeSignature: levelConfig.timeSignature || timeSignature,
       playMetronome: true,
@@ -796,6 +797,7 @@ export default function GridEditor({
   return (
     <div
       className="studio-panel score-editor flex flex-col select-none"
+      data-midi-exercise={!isSandbox}
       onPointerMove={handleMouseMove}
       onPointerUp={handleMouseUp}
       onPointerCancel={() => { setDraggedNote(null); setGhostSnap(null); }}
@@ -803,7 +805,7 @@ export default function GridEditor({
        <span className="score-font-probe" ref={fontProbeRef} aria-hidden="true" />
        {written && <p className="score-section-title">{levelConfig.description}</p>}
        {levelConfig?.song && levelConfig.id !== 'R45' && <>
-         <RepertoireCard level={levelConfig} modelPlaying={playing} onListeningChange={setListeningToSong} />
+          <RepertoireCard level={{...levelConfig,bpm}} modelPlaying={playing} onListeningChange={setListeningToSong} />
          <h2 className="score-section-title">Partitura dell’esercizio</h2>
        </>}
       {/* ----------------- DIDACTIC EXPLANATION CARD (For Curriculum levels) ----------------- */}
@@ -825,6 +827,7 @@ export default function GridEditor({
       <div className="score-toolbar bg-white/95 border-b border-indigo-100">
         {/* Left: Playback & Stop Controls */}
         <div className="score-control-group">
+          <MusicWorld world={isSandbox?3:levelConfig.section==='melody'?1:2} singing={playing}/>
           <button
             onClick={handleTogglePlay}
             disabled={recording || listeningToSong}
@@ -927,7 +930,8 @@ export default function GridEditor({
               type="range"
               min="50"
               max="160"
-              step="2"
+              step="1"
+              disabled={playing}
               value={bpm}
               onChange={(e) => {
                 const val = Number(e.target.value);
@@ -937,6 +941,8 @@ export default function GridEditor({
               className="accent-amber-500 cursor-pointer"
             />
           </label>
+          {!isSandbox && <button className="editor-icon" disabled={playing || bpm===levelConfig.bpm}
+            onClick={()=>setBpm(levelConfig.bpm)}>↺ {levelConfig.bpm} BPM</button>}
         </div>
 
         {/* Center: Laboratorio Libero DAW Switcher OR Dual View Toggle */}

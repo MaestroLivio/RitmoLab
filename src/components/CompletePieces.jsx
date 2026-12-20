@@ -44,6 +44,7 @@ import ArrangementChecklist, { ArrangementControls, groupTask, lessonInstruction
 import { arrange, arrangementLesson } from '../data/arrangements';
 import { withMixer } from '../engine/ScoreMixer';
 import TempoControl from './TempoControl';
+import MusicWorld from './MusicWorld';
 
 const LESSON_TABS = [
   { id: 'piano', label: 'Il piano della lezione', icon: Flag },
@@ -248,7 +249,7 @@ export default function CompletePieces({ openConcert }) {
             <p className="pieces-lesson-kicker">
               Lezione {lesson.number} di {LESSONS.length} · {lesson.phase}
             </p>
-            <h2 id="lesson-title">{lesson.title}</h2>
+            <h2 id="lesson-title"><MusicWorld world={4} stars={summary.stars}/> {lesson.title}</h2>
             <p className="pieces-lesson-focus">{plan.focus}</p>
             <div className="pieces-lesson-meta">
               <span><Clock size={14} aria-hidden="true" /> {lesson.minutes} minuti</span>
@@ -443,7 +444,7 @@ export default function CompletePieces({ openConcert }) {
       <header className="pieces-header">
         <div className="pieces-heading">
           <p className="pieces-eyebrow"><ListMusic size={15} aria-hidden="true" /> Brani completi · percorso di classe</p>
-          <h1 id="pieces-title">{COMPLETE_PIECE.title}</h1>
+          <h1 id="pieces-title"><MusicWorld world={4} stars={completedLessons}/> {COMPLETE_PIECE.title}</h1>
           <p className="pieces-italian">{COMPLETE_PIECE.italianTitle} · {COMPLETE_PIECE.origin}</p>
           <p className="pieces-summary">{COMPLETE_PIECE.summary}</p>
         </div>

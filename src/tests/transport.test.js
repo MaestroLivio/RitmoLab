@@ -6,6 +6,35 @@ import { RhythmEvaluator } from '../engine/RhythmEvaluator.js';
 import { detectPitch, classifySpectrum } from '../engine/PitchMath.js';
 import { MidiManager } from '../engine/MidiManager.js';
 import { MidiRecording, quantizeMidiNotes } from '../engine/MidiRecording.js';
+import { REPERTOIRE } from '../data/repertoire.js';
+import { ALL_LEVELS } from '../data/curriculum.js';
+import { SONG_ORDER,buildSongFullScore } from '../data/songPieces.js';
+
+test('all repertoire and curriculum chords cover sustained melody and guide notes',()=>{
+  assert.equal(Object.keys(REPERTOIRE).length,12);
+  for(const score of [...Object.values(REPERTOIRE),...ALL_LEVELS]){
+    const name=score.id||score.title;
+    assert.equal(score.chords[0].step,0,name);
+    for(const [i,c] of score.chords.entries()){
+      const end=score.chords[i+1]?.step??score.totalSteps;
+      assert.ok(c.step<end&&c.midi.every(Number.isInteger),name);
+      for(const note of score.notes??(score.guide?.length?score.guide:score.targetNotes)){
+        if(note.isRest||!note.pitch||note.duration<6||note.step>=end||note.step+note.duration<=c.step)continue;
+        const pitch=toMidi(note.referencePitch||note.pitch,note.accidental||0);
+        assert.ok(c.midi.some(m=>m%12===pitch%12),`${name} ${note.step}: ${note.pitch} / ${c.symbol}`);
+      }
+    }
+  }
+  assert.equal(REPERTOIRE.wish.chords.at(-1).symbol,'F');
+  for(const id of SONG_ORDER){
+    const score=buildSongFullScore(id);
+    for(const n of score.tracks.find(t=>t.id==='voce2').notes){
+      if(n.isRest||n.duration<4)continue;
+      const chord=score.chords.findLast(c=>c.step<=n.step);
+      assert.ok(chord.midi.some(m=>m%12===toMidi(n.pitch)%12),`${id}: ${n.step}`);
+    }
+  }
+});
 
 test('count-in and note zero share the same clock in each supported meter', () => {
   for (const [signature, pulses, steps] of [['2/4', 2, 8], ['3/4', 3, 12], ['4/4', 4, 16], ['6/8', 2, 12]]) {

@@ -38,6 +38,7 @@ import ArrangementChecklist, { ArrangementControls, groupTask, lessonInstruction
 import { arrange, arrangementLesson } from '../data/arrangements';
 import { withMixer } from '../engine/ScoreMixer';
 import TempoControl from './TempoControl';
+import MusicWorld from './MusicWorld';
 
 const LESSON_TABS = [
   { id: 'piano', label: 'Il piano della lezione', icon: Flag },
@@ -65,6 +66,7 @@ function SongCard({ piece, index, done, total, onOpen }) {
       onClick={onOpen}
       aria-label={`Apri ${piece.song.title}`}
     >
+      <MusicWorld world={index%5} stars={done} panorama/>
       <span className="pieces-path-top">
         <span className="pieces-path-number">{index + 1}</span>
         <span className="pieces-path-state">
@@ -275,6 +277,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
           <ul className="pieces-path-grid">
             <li>
               <button type="button" className="pieces-path-card" onClick={onOpenTwinkle}>
+                <MusicWorld world={4} stars={twinkleDone} panorama/>
                 <strong className="pieces-path-title">{COMPLETE_PIECE.title}</strong>
                 <span className="pieces-path-meta">{twinkleDone}/{LESSONS.length} lezioni · 4/4</span>
                 <span className="pieces-path-enter">Apri il percorso di classe <ArrowRight size={14} aria-hidden="true" /></span>
@@ -317,7 +320,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
         <article className="pieces-lesson">
           <header className="pieces-lesson-header">
             <p className="pieces-lesson-kicker">Lezione {lesson.number} di {piece.lessons.length} · {lesson.phase}</p>
-            <h2 id="song-lesson-title">{lesson.title}</h2>
+            <h2 id="song-lesson-title"><MusicWorld world={1}/> {lesson.title}</h2>
             <p className="pieces-lesson-focus">{plan.focus} · {piece.song.title}</p>
             <div className="pieces-lesson-meta">
               <span><Clock size={14} aria-hidden="true" /> {lesson.minutes} minuti</span>
@@ -530,7 +533,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
       <header className="pieces-header">
         <div className="pieces-heading">
           <p className="pieces-eyebrow"><ListMusic size={15} aria-hidden="true" /> {piece.italian}</p>
-          <h1 id="song-title">{piece.song.title}</h1>
+          <h1 id="song-title"><MusicWorld world={4}/> {piece.song.title}</h1>
           <p className="pieces-summary">
             La partitura completa del canto, con la melodia, gli accordi, il corpo e lo strumentario.
             {repeatsChorus

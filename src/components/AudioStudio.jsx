@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import MusicWorld from './MusicWorld';
+import { badgesManager } from '../engine/Badges';
 import {
-  AlertTriangle, CheckCircle2, Copy, Download, Headphones, Loader2, Mic, Music,
+  AlertTriangle, CheckCircle2, Copy, Download, Headphones, Loader2, Mic,
   Plus, Redo2, Repeat, Scissors, Settings2, SlidersHorizontal, Square, Trash2,
   Undo2, Upload, Volume2, VolumeX, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
@@ -525,7 +527,8 @@ export default function AudioStudio({ isOpen, onClose }) {
     try {
       const buffer = await audioStudioEngine.renderProject(current);
       downloadBlob(audioBufferToWav(buffer), `${safeFilename(current.name)}-mix.wav`);
-      setMessage(`Mix esportato: ${buffer.duration.toFixed(1)} secondi, WAV 16 bit.`);
+      const earned=badgesManager.award('producer');
+      setMessage(`Mix esportato: ${buffer.duration.toFixed(1)} secondi, WAV 16 bit.${earned?' ★ Distintivo In studio':''}`);
     } catch (renderError) {
       setError(`Esportazione non riuscita: ${renderError.message}`);
     } finally {
@@ -635,7 +638,7 @@ export default function AudioStudio({ isOpen, onClose }) {
         <FloatingMixer tracks={project.tracks} changeTrack={changeTrack} />
         <header className="audio-studio-header">
           <div className="audio-studio-title">
-            <span className="audio-studio-mark" aria-hidden="true"><Music className="w-5 h-5" /></span>
+            <span className="audio-studio-mark" aria-hidden="true"><MusicWorld world={1} singing={isRecording} stars={Number(badgesManager.has('producer'))}/></span>
             <div>
               <h2 id="audio-studio-title">Studio audio</h2>
               <p>Registra più tracce, monta i clip ed esporta il mix.</p>
