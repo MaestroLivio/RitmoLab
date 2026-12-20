@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   Activity, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Headphones, Home,
-  Layers, Mic2, Music, Play, Settings2,
+  Layers, Music, Play, Settings2,
   Sparkles, Star, Trophy, Volume2,
 } from 'lucide-react';
 import { levelManager } from '../engine/LevelManager';
@@ -86,7 +86,6 @@ export default function HomeMenu({
   onOpenLessons,
   onResume,
   onOpenPieces,
-  onOpenPerformance,
   onOpenSandbox,
   onOpenStudio,
   onOpenInstrumentarium,
@@ -212,17 +211,9 @@ export default function HomeMenu({
             icon={<ListMusicIcon />}
             eyebrow="Repertorio"
             title="Brani completi"
-            description="Suona e canta brani interi con partitura, basi e parti per la classe."
+            description="Prepara le parti e apri il concerto a schermo intero. Canta seguendo il testo e suona con la classe."
             action="Apri i brani"
             onClick={onOpenPieces}
-          />
-          <MenuCard
-            icon={<Mic2 className="w-6 h-6" />}
-            eyebrow="Performance"
-            title="Karaoke e palcoscenico"
-            description="Canta con il testo sincronizzato, i gesti e la base musicale."
-            action="Apri il karaoke"
-            onClick={onOpenPerformance}
           />
         </div>
       </section>

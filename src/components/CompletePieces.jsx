@@ -8,8 +8,6 @@ import {
   Clock,
   Flag,
   ListMusic,
-  Mic,
-  MicOff,
   Music2,
   PartyPopper,
   Play,
@@ -21,8 +19,6 @@ import {
   Users,
 } from 'lucide-react';
 import { audioEngine } from '../engine/AudioEngine';
-import { pitchDetector } from '../engine/PitchDetector';
-import { useMicrophone } from '../hooks/useMicrophone';
 import { piecesProgress } from '../engine/PiecesProgress';
 import { badgesManager } from '../engine/Badges';
 import {
@@ -43,8 +39,8 @@ import {
 } from '../data/completePieces';
 import RhythmTapGame from './RhythmTapGame';
 import EnsembleScore from './EnsembleScore';
-import ArrangementChecklist, { useArrangement } from './ArrangementChecklist';
-import { arrange } from '../data/arrangements';
+import ArrangementChecklist, { ArrangementControls, groupTask, lessonInstructions, useArrangement } from './ArrangementChecklist';
+import { arrange, arrangementLesson } from '../data/arrangements';
 import { withMixer } from '../engine/ScoreMixer';
 import TempoControl from './TempoControl';
 
@@ -75,8 +71,8 @@ function Stars({ stars = 0 }) {
   );
 }
 
-export default function CompletePieces() {
-  const [tab, setTab] = useState('percorso');
+export default function CompletePieces({ openConcert }) {
+  const [tab, setTab] = useState(openConcert ? 'forma' : 'percorso');
   const [openLessonId, setOpenLessonId] = useState(null);
   const [lessonTab, setLessonTab] = useState('piano');
   const [partId, setPartId] = useState(null);
@@ -86,18 +82,20 @@ export default function CompletePieces() {
   const [position, setPosition] = useState(0);
   const [total, setTotal] = useState(1);
   const [status, setStatus] = useState('ready');
-  const { micActive, livePitch, toggleMic } = useMicrophone();
   const failed = useRef(false);
   const owner = useRef(false);
-  const currentScoreRef = useRef(null);
 
   const lesson = openLessonId ? LESSONS.find(item => item.id === openLessonId) || null : null;
-  const lessonScore = useMemo(() => (lesson ? withMixer(buildLessonScore(lesson)) : null), [lesson]);
-  const parts = useMemo(() => (lesson ? buildLessonParts(lesson) : []), [lesson]);
   const fullScore = useMemo(() => buildFullScore(), []);
   const choice = useArrangement(COMPLETE_PIECE.id);
-  const concert = useMemo(() => withMixer(arrange(fullScore, choice.selected.id)), [fullScore, choice.selected.id]);
+  const { selected, difficulty, variant } = choice;
+  const lessonScore = useMemo(() => lesson ? withMixer(arrange(buildLessonScore(lesson), selected.id, difficulty.id)) : null,
+    [lesson, selected, difficulty]);
+  const parts = useMemo(() => lesson ? lessonInstructions(buildLessonParts(lesson, lessonScore), selected, difficulty) : [],
+    [lesson, lessonScore, selected, difficulty]);
+  const concert = useMemo(() => withMixer(arrange(fullScore, selected.id, difficulty.id)), [fullScore, selected, difficulty]);
   const sections = useMemo(() => sectionStartBars(), []);
+  const plan = useMemo(() => arrangementLesson(lesson, parts), [lesson, parts]);
   const summary = useMemo(
     () => (lesson ? piecesProgress.summarize(lesson.id, parts) : null),
     [lesson, parts, progressVersion],
@@ -138,7 +136,6 @@ export default function CompletePieces() {
     audioEngine.stopPlayback();
     owner.current = true;
     failed.current = false;
-    currentScoreRef.current = sourceScore;
     setPlaying(source);
     setStatus('playing');
     setTotal(sourceScore.totalSteps);
@@ -219,12 +216,6 @@ export default function CompletePieces() {
     ended: 'Fine dell’esecuzione',
     error: 'Audio non disponibile: riprova a far partire la base',
   }[status];
-  const expectedNote = (playing && currentScoreRef.current)
-    ? (currentScoreRef.current.tracks || []).flatMap(track => track.notes || []).find(note => note.pitch && note.step <= position && position < note.step + (note.duration || 1))
-    : null;
-  const pitchMatch = (micActive && livePitch && livePitch.isConfident && expectedNote)
-    ? pitchDetector.evaluatePitchMatch(expectedNote.pitch, livePitch)
-    : null;
 
   if (lesson) {
     const lessonBars = Math.ceil((lessonScore?.totalSteps || 0) / 16);
@@ -250,7 +241,7 @@ export default function CompletePieces() {
               Lezione {lesson.number} di {LESSONS.length} · {lesson.phase}
             </p>
             <h2 id="lesson-title">{lesson.title}</h2>
-            <p className="pieces-lesson-focus">{lesson.focus}</p>
+            <p className="pieces-lesson-focus">{plan.focus}</p>
             <div className="pieces-lesson-meta">
               <span><Clock size={14} aria-hidden="true" /> {lesson.minutes} minuti</span>
               <span><Timer size={14} aria-hidden="true" /> {lesson.bpm} BPM</span>
@@ -288,11 +279,12 @@ export default function CompletePieces() {
             })}
           </nav>
 
+          {lessonTab !== 'esegui' && <ArrangementControls choice={choice} playing={playing} parts={parts} />}
           {lessonTab === 'piano' && (
             <div className="pieces-lesson-body">
               <div className="pieces-goal">
                 <Target size={18} aria-hidden="true" />
-                <p><strong>Obiettivo</strong>{lesson.goal}</p>
+                <p><strong>Obiettivo</strong>{plan.goal}</p>
               </div>
 
               <section className="pieces-block" aria-labelledby="groups-title">
@@ -302,7 +294,7 @@ export default function CompletePieces() {
                     <div className="pieces-group" key={group.name}>
                       <strong>{group.name}</strong>
                       <small>{group.who}</small>
-                      <p>{group.task}</p>
+                      <p>{groupTask(group, parts)}</p>
                     </div>
                   ))}
                 </div>
@@ -311,7 +303,7 @@ export default function CompletePieces() {
               <section className="pieces-block" aria-labelledby="steps-title">
                 <h3 id="steps-title"><Flag size={15} aria-hidden="true" /> La lezione, passo per passo</h3>
                 <ol className="pieces-steps">
-                  {lesson.steps.map((step, index) => (
+                  {plan.steps.map((step, index) => (
                     <li key={step.title}>
                       <span className="pieces-step-number" aria-hidden="true">{index + 1}</span>
                       <div>
@@ -327,11 +319,11 @@ export default function CompletePieces() {
               <div className="pieces-checks">
                 <div className="pieces-success">
                   <CheckCircle2 size={18} aria-hidden="true" />
-                  <p><strong>La lezione riesce se</strong>{lesson.success}</p>
+                  <p><strong>La lezione riesce se</strong>{plan.success}</p>
                 </div>
                 <div className="pieces-tip">
                   <Sparkles size={18} aria-hidden="true" />
-                  <p><strong>Consiglio al maestro</strong>{lesson.tip}</p>
+                  <p><strong>Consiglio al maestro</strong>{plan.tip}</p>
                 </div>
               </div>
 
@@ -355,20 +347,8 @@ export default function CompletePieces() {
                       {stateLabel}
                       {playing === 'lesson' && <> · battuta {Math.min(Math.ceil(total / 16), bar)} di {Math.ceil(total / 16)}</>}
                     </p>
-                    {micActive && (
-                      <p className="pieces-player-sub" role="status">
-                        {expectedNote ? `Nota attesa: ${expectedNote.pitch}` : 'Nota attesa: —'}
-                        {livePitch?.isConfident
-                          ? ` · Stai cantando: ${livePitch.solfegeLabel} (${livePitch.scientific}) ${livePitch.cents > 0 ? '+' : ''}${livePitch.cents} cent · ${pitchMatch?.isMatch ? 'Intonato!' : (pitchMatch?.feedback ?? '')}`
-                          : ' · In ascolto…'}
-                      </p>
-                    )}
                   </div>
                   <TempoControl tempo={tempo} baseBpm={lesson.bpm} onChange={setTempo} disabled={Boolean(playing)} />
-                  <button type="button" className="pieces-play" onClick={toggleMic} aria-pressed={micActive}>
-                    {micActive ? <MicOff size={17} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
-                    {micActive ? 'Microfono acceso' : 'Canta'}
-                  </button>
                   <button type="button" className="pieces-play" onClick={playLesson}>
                     {playing === 'lesson'
                       ? <Square size={17} aria-hidden="true" />
@@ -386,7 +366,7 @@ export default function CompletePieces() {
                 />
               </div>
 
-              <EnsembleScore key={lesson.id} parts={parts} score={lessonScore}
+              <EnsembleScore key={`${lesson.id}-${variant}`} parts={parts} score={lessonScore} title={COMPLETE_PIECE.title}
                 position={position} playing={playing === 'lesson'} onPlay={playLesson} />
             </div>
           )}
@@ -476,10 +456,11 @@ export default function CompletePieces() {
         <button type="button" aria-pressed={tab === 'forma'}
           className={tab === 'forma' ? 'is-active' : ''}
           onClick={() => setTab('forma')}>
-          <Music2 size={15} aria-hidden="true" /> Forma del brano, arrangiamenti e organico
+          <Music2 size={15} aria-hidden="true" /> Concerto · Partitura, testo e arrangiamenti
         </button>
       </nav>
 
+      <ArrangementControls choice={choice} playing={playing} />
       {tab === 'percorso' ? (
         <div className="pieces-path">
           <div className="pieces-progress">
@@ -557,7 +538,7 @@ export default function CompletePieces() {
             </span>
           </div>
 
-          <EnsembleScore key={choice.selected.id} score={concert} position={position}
+          <EnsembleScore key={variant} score={concert} title={COMPLETE_PIECE.title} position={position}
             playing={playing === 'form'} onPlay={playForm} />
           <ArrangementChecklist choice={choice} score={fullScore} playing={playing}
             onPreview={score => start(score.preview, score)} onStop={stopPlayback} />

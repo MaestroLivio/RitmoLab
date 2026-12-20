@@ -3,7 +3,7 @@ import { ALL_LEVELS, RHYTHMIC_LEVELS, MELODIC_LEVELS } from '../data/curriculum.
 import { RhythmEvaluator } from '../engine/RhythmEvaluator.js';
 import { LevelManager } from '../engine/LevelManager.js';
 import { REPERTOIRE } from '../data/repertoire.js';
-import { PERFORMANCES, PERFORMANCE_BREAKS } from '../data/performances.js';
+import { concertWords, CONCERT_BREAKS } from '../data/concertLyrics.js';
 import { SONG_PIECES, buildSongFullScore, buildSongParts } from '../data/songPieces.js';
 import { levelArrangement } from '../data/repertoireLessons.js';
 import { LESSONS as COMPLETE_LESSONS, buildLessonParts as buildCompleteLessonParts, buildFullScore } from '../data/completePieces.js';
@@ -46,12 +46,11 @@ assert.equal(REPERTOIRE.wish.timeSignature, '3/4', 'We Wish: tempo 3/4');
 assert.equal(wishBarSteps, 12, 'We Wish: 12 sedicesimi per battuta');
 assert.equal(REPERTOIRE.wish.totalSteps, 9 * wishBarSteps, 'We Wish: 9 battute');
 assert.equal(REPERTOIRE.wish.notes.find(note => !note.isRest).step, 8, 'We Wish: la prima nota è in levare');
-assert.equal(PERFORMANCES.wish.timeSignature, '3/4', 'We Wish karaoke: tempo 3/4');
-assert.equal(PERFORMANCES.wish.barSteps, 12, 'We Wish karaoke: 12 sedicesimi per battuta');
-assert.equal(PERFORMANCES.wish.verseCount, 4, 'We Wish: quattro strofe');
-assert.equal(PERFORMANCES.wish.totalSteps, 4 * 9 * wishBarSteps, 'We Wish karaoke: 36 battute');
-assert.equal(PERFORMANCES.wish.notes.find(note => note.verse === 1 && !note.isRest).step, 8,
-  'We Wish karaoke: la prima nota è in levare');
+const wishExtended = buildSongFullScore('wish', { allVerses: true });
+assert.equal(wishExtended.timeSignature, '3/4');
+assert.equal(wishExtended.totalSteps, 6 * 9 * wishBarSteps);
+assert.equal(concertWords(wishExtended)[0].words[0].step, 8);
+assert.deepEqual(concertWords(wishExtended).map(s => s.words[0]?.text), ['We', 'Good', undefined, 'Now', 'We', 'We']);
 const wishSiFlat = REPERTOIRE.wish.notes.find(note => note.step === 66);
 assert.equal(wishSiFlat.accidental, -1, 'We Wish: il Si della terza frase è bemolle');
 assert.equal(toMidi(wishSiFlat.pitch, wishSiFlat.accidental), 70, 'We Wish: il Si bemolle resta in Do4–Do5');
@@ -97,9 +96,8 @@ assert.deepEqual(jingleLead.filter(n => n.step >= 296 && n.step < 320).map(n => 
 const sectionLength = 16 * getMeter('4/4').barSteps;
 assert.equal(REPERTOIRE.jingle.totalSteps, 2 * sectionLength);
 assert.equal(jingle.totalSteps, 5 * sectionLength);
-assert.equal(PERFORMANCES.jingle.totalSteps, jingle.totalSteps);
-assert.equal(PERFORMANCES.jingle.karaokeWords[0].text, 'Dashing');
-assert.equal(PERFORMANCES.jingle.karaokeWords.some(word => word.verse === 4), false);
+assert.deepEqual(concertWords(jingle)[0].words[0], { text: 'Dashing', step: 0, end: 8 });
+assert.equal(concertWords(jingle)[3].words.length, 0);
 assert.deepEqual(jingle.spans.map(({ first, last }) => jingle.tracks
   .filter(track => track.notes.some(note => note.step >= first && note.step < last))
   .map(track => track.id).sort()), [
@@ -108,7 +106,7 @@ assert.deepEqual(jingle.spans.map(({ first, last }) => jingle.tracks
 ]);
 for (const section of [1, 3, 4]) {
   const start = section * sectionLength;
-  const rhythm = PERFORMANCES.jingle.body.filter(note => note.step >= start && note.step < start + sectionLength);
+  const rhythm = jingle.tracks.find(t => t.layerId === 'corpoOstinato').notes.filter(note => note.step >= start && note.step < start + sectionLength);
   assert.deepEqual(rhythm.map(({ step, duration, sound }) => [step, duration, sound]),
     Array.from({ length: 64 }, (_, i) => [start + i * 4, 4, i % 4 ? 'shh' : 'feet']));
 }
@@ -230,28 +228,23 @@ for (const level of ALL_LEVELS) {
 console.log('✓ All level properties validated.');
 
 const levels = Object.fromEntries(ALL_LEVELS.map(level => [level.id, level]));
-for (const [levelId, songId] of Object.entries(PERFORMANCE_BREAKS)) {
-  assert(levels[levelId] && PERFORMANCES[songId], levelId);
+for (const [levelId, songId] of Object.entries(CONCERT_BREAKS)) {
+  assert(levels[levelId] && REPERTOIRE[songId], levelId);
 }
-for (const performance of Object.values(PERFORMANCES)) {
-  const { song, notes, totalSteps, lines, body, pulseSteps, verseCount } = performance;
-  assert.equal(notes.at(-1).step + notes.at(-1).duration, totalSteps, song.title);
-  for (let verse = 1; verse <= verseCount; verse++) {
-    if (performance.verseMarks[verse - 1].title === 'Strumentale') continue;
-    assert(lines.some(line => line.verse === verse), `${song.title}: strofa ${verse}`);
+for (const score of [twinkle, wishExtended, ...Object.keys(SONG_PIECES).map(buildSongFullScore)]) {
+  const voice = score.tracks.filter(t => t.layerId === 'voce1').flatMap(t => t.notes);
+  for (const section of concertWords(score)) {
+    const syllables = voice.filter(n => n.step >= section.first && n.step < section.last && n.lyric && n.lyric !== '_');
+    assert.equal(section.words.map(w => w.text).join(''), syllables.map(n => n.lyric.replace(/-$/, '')).join(''));
+    for (const [index, word] of section.words.entries()) {
+      assert(syllables.some(n => n.step === word.step));
+      assert(word.step < word.end && word.end <= (section.words[index + 1]?.step ?? section.last));
+    }
   }
-  assert.deepEqual(
-    lines.filter(line => line.verse === 1).flatMap(line => line.words.flat()).map(syllable => syllable.step),
-    notes.filter(note => note.verse === 1 && note.lyric && note.lyric !== '_').map(note => note.step),
-    song.title,
-  );
-  assert(body.length && body.every(note => note.step % pulseSteps === 0 && note.step < totalSteps), song.title);
-  assert(body.every(note => ['feet', 'thighs', 'clap', 'shh'].includes(note.sound)), `${song.title}: gesti del corpo validi`);
 }
-assert.equal(PERFORMANCES.bahia.totalSteps, 2 * REPERTOIRE.bahia.totalSteps);
-assert.equal(PERFORMANCES.cai.lines[0].words[0][0].step, 6, 'Levare');
-assert.equal(PERFORMANCES.fra.notes.find(note => note.lyric === 'don').midi, 55);
-assert.equal(PERFORMANCES.hei.notes.find(note => note.step === 30).duration, 6, 'Legatura oltre la stanghetta');
+assert.equal(concertWords(buildSongFullScore('cai'))[0].words[0].step, 6, 'Levare');
+assert.equal(buildSongFullScore('fra').notes.find(note => note.lyric === 'don').midi, 55);
+assert.equal(buildSongFullScore('hei').notes.find(note => note.step === 30).duration, 6, 'Legatura oltre la stanghetta');
 assert.deepEqual(levels.R12.targetNotes.slice(0, 8).map(note => note.duration), Array(8).fill(2));
 assert.deepEqual(levels.R43.targetNotes.map(note => note.duration), [4, 2, 2, 4, 4]);
 assert.equal(levels.M22.totalSteps, REPERTOIRE.twinkle.totalSteps);

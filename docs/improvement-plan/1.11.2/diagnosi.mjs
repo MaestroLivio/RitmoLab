@@ -2,7 +2,7 @@
 import { ALL_LEVELS as levels } from '../../../src/data/curriculum.js';
 import { LESSONS, buildLessonParts } from '../../../src/data/completePieces.js';
 import { SONG_PIECES, buildSongParts, buildSongFullScore } from '../../../src/data/songPieces.js';
-import { PERFORMANCES } from '../../../src/data/performances.js';
+import { SONG_VERSES } from '../../../src/data/songVerses.js';
 import { RhythmEvaluator } from '../../../src/engine/RhythmEvaluator.js';
 import { getMeter, toMidi } from '../../../src/engine/Transport.js';
 import { checkWrittenExercise } from '../../../src/engine/WrittenExercise.js';
@@ -50,10 +50,10 @@ for (const id of songs) {
   console.log(id, a.length, aligned ? d.filter((v, i) => v * d[i-1] < 0).length : 'non allineate',
     doubles(p), played(p).filter(n => n.lyric === '_').length);
 }
-const verses = Object.values(PERFORMANCES);
+const verses = Object.values(SONG_VERSES);
 console.log('Strofe totali / diverse dalla prima',
-  verses.flatMap(p => p.verseMarks).length,
-  verses.flatMap(p => p.verseMarks.filter(v => v.text !== p.verseMarks[0].text)).length);
+  verses.flatMap(p => p.verses).length,
+  verses.flatMap(p => p.verses.filter(v => v !== p.verses[0])).length);
 function simulate(p, mode) {
   const ev = new RhythmEvaluator({ tolerancePerfectMs: 240, toleranceGoodMs: 380 });
   const bar = getMeter(p.timeSignature).barSteps;

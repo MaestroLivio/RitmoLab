@@ -12,3 +12,13 @@ export function noteColor(pitch, palette) {
   const custom = palette?.[key];
   return typeof custom === 'string' && /^#[\da-f]{6}$/i.test(custom) ? custom : NOTE_COLORS[key];
 }
+
+export function blockColors(pitch, palette) {
+  const backgroundColor = noteColor(pitch, palette);
+  if (!backgroundColor) return {};
+  const [r, g, b] = backgroundColor.slice(1).match(/../g).map(hex => {
+    const c = parseInt(hex, 16) / 255;
+    return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+  });
+  return { backgroundColor, color: .2126 * r + .7152 * g + .0722 * b > .179 ? '#000' : '#fff' };
+}

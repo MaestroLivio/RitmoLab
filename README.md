@@ -16,7 +16,9 @@ Gli installer includono l'app, i campioni e i caratteri musicali. Per installare
 All’avvio RitmoLab mostra il **Menu principale** e non avvia nessun esercizio. Da qui scegli:
 
 - **Scegli una lezione** per aprire il percorso di ritmo o di melodia, poi l’area e la missione.
-- **Brani completi**, **Karaoke** e **Laboratorio libero** per suonare, cantare o comporre.
+- **Brani completi → Concerto** per cantare e suonare con testo e partitura sincronizzati. A schermo intero puoi scegliere pentagrammi o blocchi e simboli, regolare il testo e silenziare i singoli strumenti. **Laboratorio libero** per comporre.
+- **Arrangiamento e difficoltà** si salvano per brano e valgono anche per le lezioni. Base conserva le parti originali. Intermedio suddivide il primo colpo di ogni battuta e allinea gli attacchi delle due voci. Avanzato alterna i gesti e introduce un controcanto ritmicamente indipendente. I blocchi melodici usano sempre i colori delle note scelti nelle impostazioni.
+- **Mixer → Registra performance**: scegli se includere il microfono, avvia la registrazione e suona. Trascina il mixer dalla maniglia o riducilo. Premi **■ REC** per aggiungere una traccia mono per strumento udibile e una per il microfono, se attivo, alla fine del progetto nello Studio audio. Il volume generale regola solo l’ascolto. Usa le cuffie con il microfono. La registrazione si salva automaticamente a 10 minuti o 128 MiB di campioni; terminala prima di chiudere l’app.
 - **Studio audio** per registrare più tracce e montare un mix.
 - **Strumentario**, **Progressi e distintivi** e **Impostazioni** dagli strumenti in fondo alla pagina.
 

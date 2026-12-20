@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   BookOpen,
-  Mic2,
   Mic,
   Volume2,
   Sparkles,
@@ -26,13 +25,13 @@ import GridEditor from './components/GridEditor';
 import RhythmTapGame from './components/RhythmTapGame';
 import DictationGame from './components/DictationGame';
 import LevelSelector from './components/LevelSelector';
-import KaraokePerformance from './components/KaraokePerformance';
 import PiecesHub from './components/PiecesHub';
 import InstrumentariumModal from './components/InstrumentariumModal';
 import OfflineBadge from './components/OfflineBadge';
 import SettingsModal from './components/SettingsModal';
 import BadgesModal from './components/BadgesModal';
 import AudioStudio from './components/AudioStudio';
+import FloatingMixer from './components/FloatingMixer';
 import HomeMenu from './components/HomeMenu';
 import LessonSkipWarning from './components/LessonSkipWarning';
 import { badgesManager } from './engine/Badges';
@@ -43,7 +42,7 @@ import { audioEngine } from './engine/AudioEngine';
 import { midiManager } from './engine/MidiManager';
 import { ALL_LEVELS } from './data/curriculum';
 import { arrangementNotes, levelArrangement } from './data/repertoireLessons';
-import { PERFORMANCE_BREAKS } from './data/performances';
+import { CONCERT_BREAKS } from './data/concertLyrics';
 
 const SANDBOX = { id: 'SANDBOX', isSandbox: true, bpm: 90, accidentalsEnabled: true };
 
@@ -60,13 +59,21 @@ export default function App() {
   const [appMode, setAppMode] = useState('home');
   const [homeSection, setHomeSection] = useState('main');
   const [hasChosenLevel, setHasChosenLevel] = useState(false);
-  const [performanceId, setPerformanceId] = useState('twinkle');
+  const [concertId, setConcertId] = useState(null);
   const [subMode, setSubMode] = useState('editor'); // 'editor' | 'tap' | 'dictation'
   const [showLevelSelector, setShowLevelSelector] = useState(false);
   const [showInstrumentarium, setShowInstrumentarium] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showBadgesModal, setShowBadgesModal] = useState(false);
   const [showRecordingPanel, setShowRecordingPanel] = useState(false);
+  const [recordingBusy, setRecordingBusy] = useState(false);
+  const openStudio = () => {
+    if (recordingBusy) {
+      window.alert('Termina e salva la registrazione dal mixer prima di aprire lo Studio audio.');
+      return;
+    }
+    setShowRecordingPanel(true);
+  };
   const [levelSelectorTab, setLevelSelectorTab] = useState(null);
   const [levelSelectorArea, setLevelSelectorArea] = useState(null);
   const [skipWarning, setSkipWarning] = useState(null);
@@ -220,11 +227,12 @@ export default function App() {
   const hasNext = currentIdx < ALL_LEVELS.length - 1;
   const nextUnlocked = hasNext && levelManager.getLevelStatus(ALL_LEVELS[currentIdx + 1].id).unlocked;
   const levelStatus = levelManager.getLevelStatus(currentLevelId);
-  const suggestedPerformance = PERFORMANCE_BREAKS[currentLevelId];
-  const openPerformance = (id = performanceId) => {
-    setPerformanceId(id);
+  const suggestedConcert = CONCERT_BREAKS[currentLevelId];
+  const openPieces = (id = null) => {
+    setConcertId(id);
+    setHomeSection('main');
     setShowLevelSelector(false);
-    setAppMode('performance');
+    setAppMode('pieces');
   };
 
   return (
@@ -280,11 +288,7 @@ export default function App() {
           </button>
 
           <button
-            onClick={() => {
-              setAppMode('pieces');
-              setHomeSection('main');
-              setShowLevelSelector(false);
-            }}
+            onClick={() => openPieces()}
             aria-pressed={appMode === 'pieces'}
             className={`px-4 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
               appMode === 'pieces'
@@ -294,19 +298,6 @@ export default function App() {
           >
             <ListMusic className="w-4 h-4" />
             <span className="nav-long">Brani completi</span><span className="nav-short">Brani</span>
-          </button>
-
-          <button
-            onClick={() => openPerformance()}
-            aria-pressed={appMode === 'performance'}
-            className={`px-4 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
-              appMode === 'performance'
-                ? 'bg-amber-400 text-amber-950 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Mic2 className="w-4 h-4" />
-            <span className="nav-long">Performance · Karaoke</span><span className="nav-short">Karaoke</span>
           </button>
 
           <button
@@ -388,7 +379,7 @@ export default function App() {
           </button>
 
           <button
-            onClick={() => setShowRecordingPanel(true)}
+            onClick={openStudio}
             aria-label="Studio audio"
             title="Registra più tracce, modifica i clip ed esporta il mix"
             className="btn-playful px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-900 text-xs font-black flex items-center gap-1.5 border border-rose-300"
@@ -499,9 +490,9 @@ export default function App() {
         {appMode === 'curriculum' && !showLevelSelector && (
           <div className="lesson-toolbar" aria-label="Modalità di lavoro">
             <span className="lesson-source-kind">{currentLevel.sourceKind}</span>
-            {suggestedPerformance && <button type="button" className="lesson-performance"
-              onClick={() => openPerformance(suggestedPerformance)}>
-              Pausa karaoke · Canta il brano intero
+            {suggestedConcert && <button type="button" className="lesson-performance"
+              onClick={() => openPieces(suggestedConcert)}>
+              Concerto · Canta il brano intero
             </button>}
             {currentLevel.section === 'rhythm' && <label>
               Esecuzione
@@ -554,18 +545,15 @@ export default function App() {
             showResume={hasChosenLevel || (stats.completedLevels || 0) > 0}
             onOpenLessons={openLessons}
             onResume={() => openLevel(currentLevelId)}
-            onOpenPieces={() => { setAppMode('pieces'); setHomeSection('main'); }}
-            onOpenPerformance={() => openPerformance()}
+            onOpenPieces={() => openPieces()}
             onOpenSandbox={() => { setAppMode('sandbox'); setHomeSection('main'); }}
-            onOpenStudio={() => setShowRecordingPanel(true)}
+            onOpenStudio={openStudio}
             onOpenInstrumentarium={() => setShowInstrumentarium(true)}
             onOpenBadges={() => setShowBadgesModal(true)}
             onOpenSettings={() => setShowSettingsModal(true)}
           />
         ) : appMode === 'pieces' ? (
-          <PiecesHub />
-        ) : appMode === 'performance' ? (
-          <KaraokePerformance key={performanceId} songId={performanceId} onSongChange={setPerformanceId} />
+          <PiecesHub key={concertId} initialConcert={concertId} />
         ) : appMode === 'sandbox' ? (
           // Free sandbox DAW mode (supports both Rhythmic Tablature and Melodic notation)
           <GridEditor
@@ -639,6 +627,7 @@ export default function App() {
       )}
 
       <BadgesModal isOpen={showBadgesModal} onClose={() => setShowBadgesModal(false)} earned={badgesManager.state.earned} />
+      {!showRecordingPanel && <FloatingMixer onBusy={setRecordingBusy} openStudio={openStudio} />}
       <AudioStudio isOpen={showRecordingPanel} onClose={() => setShowRecordingPanel(false)} />
       {skipWarning && (
         <LessonSkipWarning

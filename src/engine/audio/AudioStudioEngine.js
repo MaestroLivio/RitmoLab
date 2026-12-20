@@ -209,6 +209,15 @@ export class AudioStudioEngine {
    * Schedules every audible clip on the destination. Used identically by the
    * real-time transport, the recording overdub and the offline renderer.
    */
+  setTrackGain(id, value) {
+    const node = (this.playback ?? this.recording)?.nodes.find(item => item.trackId === id);
+    if (node) node.gain.setTargetAtTime(value, node.context.currentTime, .01);
+    if (this.playback) {
+      const { project } = this.playback;
+      this.playback.project = { ...project, tracks: project.tracks.map(t => t.id === id ? { ...t, gain: value } : t) };
+    }
+  }
+
   scheduleProject(ctx, destination, project, buffers, {
     startCtx, from, sources, chains, nodes, onlyTrackId = null,
   }) {
@@ -217,6 +226,7 @@ export class AudioStudioEngine {
       : audibleTracks(project);
     for (const track of tracks) {
       const trackGain = ctx.createGain();
+      trackGain.trackId = track.id;
       trackGain.gain.value = clamp(Number(track.gain) || 0, 0, 4);
       let pan = trackGain;
       if (typeof ctx.createStereoPanner === 'function') {

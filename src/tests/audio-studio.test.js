@@ -11,6 +11,43 @@ import {
 } from '../engine/audio/AudioProject.js';
 import { defaultEffectParams, createEffect, EFFECT_DEFS, effectSummary } from '../engine/audio/effects.js';
 import { audioErrorMessage, audioInputConstraints } from '../engine/AudioDevices.js';
+import { PerformanceTake, appendPerformance, PerformanceMixer } from '../engine/audio/PerformanceMixer.js';
+
+test('performance stems retain silent bars and late entries, omitting unused channels', () => {
+  const take = new PerformanceTake();
+  const capture = channels => take.capture({ length: 2, getChannelData: i => Float32Array.from(channels[i]) },
+    ['voce1', 'voce2', 'piano', 'mic']);
+  capture([[.5, 0], [0, 0], [0, 0], [0, .25]]);
+  capture([[0, 0], [0, 0], [0, 0], [0, 0]]);
+  capture([[0, 0], [0, -.5], [0, 0], [0, 0]]);
+  const ctx = { sampleRate: 48000, createBuffer(channels, frames) {
+    const samples = new Float32Array(frames);
+    return { getChannelData: () => samples };
+  } };
+  const stems = [...take.buffers(ctx)];
+  assert.deepEqual(stems.map(s => s.name), ['Voce 1', 'Microfono', 'Voce 2']);
+  assert.deepEqual(stems.map(s => [...s.buffer.getChannelData(0)]),
+    [[.5, 0, 0, 0, 0, 0], [0, .25, 0, 0, 0, 0], [0, 0, 0, 0, 0, -.5]]);
+});
+
+test('performance tracks share one insertion point after existing studio clips', () => {
+  const original = appendPerformance(createProject(), [{ id: 'existing', name: 'Coro', duration: 7 }]);
+  const next = appendPerformance(original, ['Piedi', 'Voce 1'].map(name => ({ id: name, name, duration: 4 })));
+  assert.equal(original.tracks.length, 1);
+  assert.equal(next.tracks[0], original.tracks[0]);
+  assert.deepEqual(next.tracks.map(t => t.clips[0].start), [0, 7, 7]);
+  assert.equal(projectContentEnd(next), 11);
+});
+
+test('floating mixer changes live gains independently and resets levels', () => {
+  const context = { currentTime: 0, createGain: () => ({ connect() {}, gain: { setTargetAtTime(value) { this.value = value; } } }) };
+  const mixer = new PerformanceMixer({ context });
+  mixer.update({ voce1: .6, voce2: 0, xylophone: .35 });
+  const volume = id => mixer.buses.get(id).gain.value;
+  assert.deepEqual(['voce1', 'voce2', 'xylophone', 'clap'].map(volume), [.6, 0, .35, 1]);
+  mixer.update({});
+  assert.equal(volume('voce2'), 1);
+});
 
 test('bar, snap and clock helpers follow the selected meter', () => {
   assert.equal(barSeconds(120, 4, 4), 2);

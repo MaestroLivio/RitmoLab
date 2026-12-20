@@ -13,7 +13,7 @@ import {
   Activity
 } from 'lucide-react';
 import { levelManager } from '../engine/LevelManager';
-import { PERFORMANCE_BREAKS } from '../data/performances';
+import { CONCERT_BREAKS } from '../data/concertLyrics';
 import { areaLabel, areaShortTitle } from '../data/learningPaths';
 
 export default function LevelSelector({
@@ -108,7 +108,7 @@ export default function LevelSelector({
             </span>
           </div>
           <p className="text-xs text-slate-600 mt-0.5">
-            Scegli una missione, conquista stelle e scopri le pause karaoke lungo il percorso.
+            Scegli una missione, conquista stelle e scopri i concerti lungo il percorso.
           </p>
         </div>
 
@@ -256,7 +256,7 @@ export default function LevelSelector({
                       <p className="text-xs text-slate-600 mt-1 leading-snug">
                         {lvl.description}
                       </p>
-                      {PERFORMANCE_BREAKS[lvl.id] && <p className="text-xs font-bold text-violet-800 mt-2">Pausa karaoke</p>}
+                      {CONCERT_BREAKS[lvl.id] && <p className="text-xs font-bold text-violet-800 mt-2">Concerto</p>}
                     </div>
 
                     {/* Bottom Status */}

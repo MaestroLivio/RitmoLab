@@ -20,7 +20,7 @@ import { RhythmEvaluator } from '../engine/RhythmEvaluator';
 import { audioEngine, SOLFEGE_MAP } from '../engine/AudioEngine';
 import { midiManager } from '../engine/MidiManager';
 import { settingsManager } from '../engine/SettingsManager';
-import { noteColor } from '../engine/NoteColors';
+import { blockColors, noteColor } from '../engine/NoteColors';
 import { pitchDetector } from '../engine/PitchDetector';
 import { FAMILY_SHORT } from '../engine/PercussionSounds';
 import { getMeter } from '../engine/Transport';
@@ -114,7 +114,8 @@ export default function RhythmTapGame({
   const [activePressedPitch, setActivePressedPitch] = useState(null);
   const [accidental, setAccidental] = useState(0);
   const [midiDevices, setMidiDevices] = useState(midiManager.getConnectedDevices());
-  const [notation, setNotation] = useState(level.section === 'melody' ? 'conventional' : 'blocks');
+  const [notation, setNotation] = useState(level.lessonId && settingsManager.get('scoreNotation') === 'blocks'
+    ? 'blocks' : level.section === 'melody' ? 'conventional' : 'blocks');
   const [listeningToSong, setListeningToSong] = useState(false);
   const [isPlayingTarget, setIsPlayingTarget] = useState(false);
   const [practiceTempo, setPracticeTempo] = useState(1);
@@ -696,7 +697,7 @@ export default function RhythmTapGame({
             <label className="exercise-notation">Notazione durante l’esecuzione
               <select value={notation} onChange={event => setNotation(event.target.value)}>
                 <option value="conventional">Notazione convenzionale</option>
-                <option value="blocks">Blocchi proporzionali</option>
+                <option value="blocks">Non convenzionale · Blocchi proporzionali</option>
               </select>
             </label>
 
@@ -1147,7 +1148,7 @@ export default function RhythmTapGame({
                   const isAboveMiddle = topY <= staffLines[Math.floor(staffLines.length / 2)];
                   if (notation === 'blocks') return (
                     <div key={beat.id} className="exercise-duration-block" style={{ left: leftPos,
-                       top: topY - 12, width: beat.durationSteps * pixelsPerStep, '--note-color': color }}>
+                       top: topY - 12, width: beat.durationSteps * pixelsPerStep, ...blockColors(pitchKey, palette) }}>
                        {label}
                     </div>
                   );

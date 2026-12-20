@@ -204,6 +204,8 @@ const TUTTI = ['voce1', 'voce2', 'xilo', 'corpoOstinato', 'orff'];
 const SECTIONS = {
   verse: { title: 'Prima strofa', layers: ['voce1', 'corpoOstinato'] },
   answer: { title: 'Seconda strofa', layers: ['voce1', 'orff'] },
+  wishThird: { title: 'Terza strofa', layers: ['voce1', 'corpoOstinato'] },
+  wishFourth: { title: 'Quarta strofa', layers: ['voce1', 'orff'] },
   solo: { title: 'Strumentale', layers: ['xilo', 'corpoOstinato', 'orff'] },
   finale: { title: 'Ripresa · tutti', layers: TUTTI },
 };
@@ -231,7 +233,6 @@ function barsFor(id, form) {
 function concertScore(id, form) {
   const song = concertSong(id);
   const tracks = tracksOf(song, id);
-  const reply = secondVerse(id, tracks.find(t => t.id === 'voce1').notes);
   const parts = new Map();
   const notes = [];
   const chords = [];
@@ -254,7 +255,8 @@ function concertScore(id, form) {
     chords.push(...changes.map(c => ({ ...c, step: at(c) })));
     for (const track of tracks.filter(t => layers.includes(t.id))) {
       if (!parts.has(track.id)) parts.set(track.id, { ...track, notes: [] });
-      const material = section === 'answer' && track.id === 'voce1' ? reply : track.notes;
+      const verse = section === 'answer' ? id : ['wishThird', 'wishFourth'].includes(section) ? section : null;
+      const material = verse && track.id === 'voce1' ? secondVerse(verse, track.notes) : track.notes;
       const isLead = track.id === (section === 'solo' ? 'xilo' : 'voce1');
       const events = material.filter(inPhrase).map(note => ({
         ...note, id: `${section}-${track.id}-${note.id}`, step: at(note),
@@ -363,15 +365,17 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
   };
 }
 
-export function buildSongParts(songId, lesson) {
-  const score = buildSongScore(songId, lesson.play.layers, lesson.play.form);
+export function buildSongParts(songId, lesson, score = buildSongScore(songId, lesson.play.layers, lesson.play.form)) {
   if (!score) return [];
   return score.tracks
     .map(track => buildPart(songId, track.layerId, track.notes, lesson, score))
     .filter(Boolean);
 }
 
-export function buildSongFullScore(songId) {
+export function buildSongFullScore(songId, { allVerses = false } = {}) {
+  if (songId === 'wish' && allVerses) {
+    return concertScore(songId, ['verse', 'answer', 'solo', 'wishThird', 'wishFourth', 'finale']);
+  }
   return buildSongScore(songId);
 }
 

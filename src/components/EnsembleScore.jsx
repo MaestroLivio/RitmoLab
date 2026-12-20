@@ -5,6 +5,9 @@ import { getMeter } from '../engine/Transport';
 import { ALL_RHYTHMIC_ROWS, PENTAGRAM_ROWS } from './StaffRenderer';
 import { ScoreNotes, ScoreStaff } from './ScoreEngraving';
 import { StaffGlyph } from './StaffGlyph';
+import ConcertGuide from './ConcertGuide';
+import { useScoreSettings } from '../hooks/useScoreSettings';
+import { blockColors } from '../engine/NoteColors';
 
 const extendedRows = [...PENTAGRAM_ROWS,
   { id: 'B3', pitch: 'B3', ledgerAbove: [1] },
@@ -12,6 +15,7 @@ const extendedRows = [...PENTAGRAM_ROWS,
   { id: 'G3', pitch: 'G3', ledgerAbove: [1, 3] },
 ];
 const labels = { voce1: 'Voce 1', voce2: 'Voce 2', xilo: 'Xilofono' };
+const lowNotes = { G3: 'SOL↓', A3: 'LA↓', B3: 'SI↓' };
 
 function scoreLines(parts, barSteps, totalSteps, pulseSteps) {
   return parts.flatMap(part => {
@@ -23,7 +27,7 @@ function scoreLines(parts, barSteps, totalSteps, pulseSteps) {
     return ALL_RHYTHMIC_ROWS.flatMap(row => {
       const hits = notes.filter(n => n.rowId === row.id);
       if (!hits.length) return [];
-      return [{ id: channelId(part.layerId, row.id), label: row.label.split(' (')[0],
+      return [{ id: channelId(part.layerId, row.id), label: row.label.split(' (')[0], icon: row.icon,
         family: part.layerId === 'orff' ? 'Orff' : 'Corpo',
         notes: fillScoreRests(hits, row.id, barSteps, totalSteps, pulseSteps) }];
     });
@@ -42,7 +46,7 @@ function Channel({ mixer, id, label, family }) {
   </label>;
 }
 
-const Sheet = memo(function Sheet({ lines, score, barSteps, stepWidth, blocks }) {
+const Sheet = memo(function Sheet({ lines, score, barSteps, stepWidth, blocks, palette }) {
   const { totalSteps, timeSignature: signature } = score;
   const width = totalSteps * stepWidth;
   const { pulseSteps } = getMeter(signature);
@@ -64,7 +68,7 @@ const Sheet = memo(function Sheet({ lines, score, barSteps, stepWidth, blocks })
         {score.chords.map(c => <b key={c.step} style={{ position: 'absolute', bottom: 0, left: center(c.step) }}>{c.symbol}</b>)}
       </div>
     </div>
-    {lines.map(({ id, label, family, notes, rows }) => {
+    {lines.map(({ id, label, family, notes, rows, icon }) => {
       const staff = { rows, rowHeight: 6, signature, stepWidth, totalSteps, indent: 0 };
       const lyrics = notes.filter(n => n.lyric && n.lyric !== '_');
       return <div key={id} className="ensemble-line">
@@ -75,17 +79,23 @@ const Sheet = memo(function Sheet({ lines, score, barSteps, stepWidth, blocks })
           </span>}
         </strong>
         <div className="ensemble-music">
-          {!rows ? <svg width={width} height="40" aria-label={label}>
+          {blocks && !rows ? <div className="ensemble-hits" data-family={family} aria-label={label}>
+            {notes.filter(n => !n.isRest).map(n => <span key={n.id}
+              style={{ left: n.step * stepWidth, width: n.duration * stepWidth - 2 }}>{icon}</span>)}
+          </div> : !rows ? <svg width={width} height="40" aria-label={label}>
             <path d={`M0 26H${width}`} stroke="#8993ab" />
             {notes.map(n => <StaffGlyph key={n.id} duration={n.duration} rest={n.isRest}
               x={n.isRest && n.duration === barSteps ? (n.step + barSteps / 2) * stepWidth : center(n.step)}
               y={n.isRest && n.duration === 16 ? 33 : n.isRest ? 21 : 26}
               scale={0.78} color={n.isRest ? '#626b82' : '#172341'} />)}
           </svg> : blocks ? <div className="ensemble-blocks">
-            {notes.filter(n => !n.isRest).map(n => <span key={n.id} style={{
+            {notes.map((n, i) => !n.isRest && <span key={n.id} style={{
+              ...blockColors(n.pitch, palette),
               left: n.step * stepWidth, width: n.duration * stepWidth - 2,
-              top: 3 + rows.findIndex(row => row.id === n.rowId) * 2,
-            }}>{n.pitch.replace('_HIGH', '↑')}{n.accidental === -1 ? '♭' : n.accidental === 1 ? '♯' : ''}</span>)}
+              top: notes[i - 1]?.step === n.step ? 1 : notes[i + 1]?.step === n.step ? 26
+                : 3 + rows.findIndex(row => row.id === n.rowId) * 2,
+              fontSize: n.duration === 1 ? '0.6rem' : undefined,
+            }}>{lowNotes[n.pitch] || n.pitch.replace('_HIGH', '↑')}{n.accidental === -1 ? '♭' : n.accidental === 1 ? '♯' : ''}</span>)}
           </div> : <div className="relative">
             <ScoreStaff {...staff} />
             <ScoreNotes {...staff} notes={notes} offsetSteps={slot / 2} />
@@ -99,12 +109,20 @@ const Sheet = memo(function Sheet({ lines, score, barSteps, stepWidth, blocks })
   </>;
 });
 
-export default function EnsembleScore({ parts, score, position, playing, onPlay }) {
+export default function EnsembleScore({ parts, score, position, playing, onPlay, title }) {
+  const stage = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const [count, setCount] = useState(0);
+  const [fontSize, setFontSize] = useState(() => {
+    try { return Math.min(60, Math.max(16, Number(localStorage.getItem('ritmolab.lyricSize')) || 32)); }
+    catch { return 32; }
+  });
   const sheet = useRef(null);
   const cursor = useRef(null);
   const [bar, setBar] = useState(0);
-  const [blocks, setBlocks] = useState(false);
-  const [stepWidth, setStepWidth] = useState(13);
+  const { blocks, setBlocks, palette, colorNoteheads } = useScoreSettings();
+  const [zoom, setZoom] = useState(13);
+  const stepWidth = blocks ? zoom * 2 : zoom;
   const { barSteps, pulseSteps } = getMeter(score.timeSignature);
   const bars = score.totalSteps / barSteps;
   const barWidth = barSteps * stepWidth;
@@ -112,11 +130,32 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay 
   const beat = Math.max(0, Math.min(score.totalSteps - pulseSteps, Math.floor(position / pulseSteps) * pulseSteps));
   const active = playing ? Math.floor(beat / barSteps) : bar;
   useEffect(() => {
+    if (!expanded) return;
+    const root = stage.current;
+    const el = sheet.current;
+    const music = el.firstElementChild;
+    const controls = [...root.children].filter(child => child !== el && !child.classList.contains('floating-mixer'));
+    // Zoom sul contenitore: cursore e scrollLeft restano nelle stesse unità.
+    const fit = () => {
+      const available = root.clientHeight - controls.reduce((h, child) => h + child.offsetHeight, 0);
+      const ratio = (available - 4) / (music.offsetHeight + 16);
+      el.style.zoom = Math.max(0.78, Math.min(1.7, ratio)).toFixed(2);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    [root, music, ...controls].forEach(child => observer.observe(child));
+    return () => {
+      observer.disconnect();
+      el.style.zoom = '';
+    };
+  }, [expanded]);
+  useEffect(() => {
     if (!playing) return;
     const el = sheet.current;
     const name = el.querySelector('.ensemble-name');
     const marker = cursor.current;
-    score.mixer.follow = step => {
+    score.mixer.follow = (step, remaining) => {
+      setCount(remaining);
       const visible = el.clientWidth - name.offsetWidth;
       const x = step * stepWidth;
       el.scrollLeft = Math.max(0, x - visible * 0.3);
@@ -124,18 +163,51 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay 
     };
     return () => {
       score.mixer.follow = null;
-      setBar(Math.floor(el.scrollLeft / (stepWidth * barSteps)));
+      setBar(Math.min(bars - 1, Math.floor(el.scrollLeft / (stepWidth * barSteps))));
     };
-  }, [playing, score, stepWidth, barSteps]);
+  }, [playing, score, stepWidth, barSteps, bars]);
 
   useEffect(() => {
-    if (playing) sheet.current.closest('.ensemble').scrollIntoView({ block: 'nearest' });
+    if (playing && !stage.current.classList.contains('is-stage')) stage.current.scrollIntoView({ block: 'nearest' });
   }, [playing]);
 
-  return <section className="ensemble" aria-label="Partitura d’insieme">
-    <p className="ensemble-help"><strong>Partitura d’insieme</strong> · Spunta i righi da ascoltare. Tutte le parti continuano a scorrere.</p>
+  useEffect(() => {
+    if (!expanded) return;
+    const exit = () => { if (!document.fullscreenElement) setExpanded(false); };
+    const escape = event => { if (event.key === 'Escape') exit(); };
+    document.addEventListener('fullscreenchange', exit);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('fullscreenchange', exit);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [expanded]);
+
+  const toggleScreen = async () => {
+    if (expanded) {
+      if (document.fullscreenElement === stage.current) await document.exitFullscreen();
+      setExpanded(false);
+      return;
+    }
+    setExpanded(true);
+    // Anche nelle WebView senza Fullscreen API il concerto occupa la finestra.
+    try { await stage.current.requestFullscreen?.(); } catch { /* vista estesa CSS */ }
+  };
+
+  return <section ref={stage} className={`ensemble${expanded ? ' is-stage' : ''}`} aria-label="Partitura d’insieme">
+    {!expanded && <p className="ensemble-help"><strong>Partitura d’insieme</strong> · Spunta i righi da ascoltare. Tutte le parti continuano a scorrere.</p>}
     <div className="repertoire-actions">
       <button type="button" className="pieces-play" onClick={onPlay}>{playing ? 'Ferma' : 'Ascolta'}</button>
+      <button type="button" onClick={toggleScreen} aria-pressed={expanded}>
+        {expanded ? 'Esci da schermo intero' : 'Schermo intero'}
+      </button>
+      <div role="group" aria-label="Notazione" className="concert-notation">
+        {[false, true].map(next => <button key={String(next)} type="button" aria-pressed={blocks === next}
+          onClick={() => {
+            setBlocks(next);
+            if (!playing) requestAnimationFrame(() => { if (sheet.current) sheet.current.scrollLeft = active * barSteps * zoom * (next ? 2 : 1); });
+          }}>{next ? 'Non convenzionale · Blocchi e simboli' : 'Convenzionale · Pentagramma'}</button>)}
+      </div>
       <label>Battuta <select value={active} disabled={playing}
         onChange={event => {
           const index = Number(event.target.value);
@@ -144,18 +216,21 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay 
         }}>
         {Array.from({ length: bars }, (_, i) => <option key={i} value={i}>{i + 1} di {bars}</option>)}
       </select></label>
-      <label>Vista <select value={stepWidth} onChange={event => {
+      <label>Vista <select value={zoom} onChange={event => {
         const width = Number(event.target.value);
-        setStepWidth(width);
-        requestAnimationFrame(() => { if (sheet.current) sheet.current.scrollLeft = active * barSteps * width; });
+        setZoom(width);
+        if (!playing) requestAnimationFrame(() => { if (sheet.current) sheet.current.scrollLeft = active * barSteps * width * (blocks ? 2 : 1); });
       }}>
         <option value={13}>Compatta</option><option value={19}>Ingrandita</option>
       </select></label>
-      {lines.some(l => l.rows) && <label>Melodia <select value={blocks ? 'blocks' : 'staff'}
-        onChange={event => setBlocks(event.target.value === 'blocks')}>
-        <option value="staff">Pentagramma</option><option value="blocks">Blocchi</option>
-      </select></label>}
+      {title && <label>Testo <input type="range" min="16" max="60" step="2" value={fontSize}
+        aria-label="Dimensione del testo" aria-valuetext={`${fontSize} px`} onChange={event => {
+          setFontSize(Number(event.target.value));
+          try { localStorage.setItem('ritmolab.lyricSize', event.target.value); } catch { /* solo per questa sessione */ }
+        }} /> {fontSize} px</label>}
     </div>
+    {title && <ConcertGuide title={title} score={score} step={playing ? position : bar * barSteps}
+      count={playing ? count : 0} playing={playing} expanded={expanded} fontSize={fontSize} />}
     <div ref={sheet} className="ensemble-scroll" tabIndex={0} role="region"
       aria-label="Scorri insieme tutte le parti" onScroll={event => {
         const el = event.currentTarget;
@@ -164,7 +239,8 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay 
         if (el.scrollLeft + el.clientWidth < el.scrollWidth - 1 || bar < first) setBar(first);
       }}>
       <div style={{ '--bar': `${barWidth}px`, '--beat': `${pulseSteps * stepWidth}px`, '--music': `${score.totalSteps * stepWidth}px` }}>
-        <Sheet lines={lines} score={score} barSteps={barSteps} stepWidth={stepWidth} blocks={blocks} />
+        <Sheet lines={lines} score={score} barSteps={barSteps} stepWidth={stepWidth} blocks={blocks}
+          palette={palette} colorNoteheads={colorNoteheads} />
         {playing && <span ref={cursor} className="ensemble-cursor" aria-hidden="true" />}
       </div>
     </div>

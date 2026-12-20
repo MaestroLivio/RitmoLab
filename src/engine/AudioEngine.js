@@ -1,5 +1,6 @@
 import { settingsManager } from './SettingsManager.js';
 import { channelId } from './ScoreMixer.js';
+import { PerformanceMixer } from './audio/PerformanceMixer.js';
 import { applySinkId } from './AudioDevices.js';
 import { backingHarmony, createTimeline, toMidi } from './Transport.js';
 
@@ -53,10 +54,12 @@ export class AudioEngine {
       this.ctx = new Context();
     }
     this.master = this.ctx.createGain();
+    this.performanceMixer = new PerformanceMixer(this.master);
     this.compressor = this.ctx.createDynamicsCompressor();
     this.#volume(settingsManager.getAll());
     settingsManager.subscribe(settings => {
       this.#volume(settings);
+      this.performanceMixer.update(settings.instrumentLevels);
       if (settings.audioOutputDeviceId !== this.outputDeviceId) {
         this.applyOutputDevice(settings.audioOutputDeviceId).catch(error => {
           console.warn('Uscita audio non applicata:', error);
@@ -140,7 +143,7 @@ export class AudioEngine {
     gain.gain.setValueAtTime(volume, t);
     gain.gain.setValueAtTime(volume, t + length - release);
     gain.gain.linearRampToValueAtTime(0, t + length);
-    source.connect(gain).connect(output ?? this.master);
+    source.connect(gain).connect(output ?? this.performanceMixer.buses.get(name.split('-')[0]) ?? this.master);
     if (!live) this.voices.add(source);
     source.onended = () => {
       this.voices.delete(source);
@@ -216,7 +219,8 @@ export class AudioEngine {
   playMetronome(beat = 1, time = null) {
     const accent = beat === 1;
     const gain = Number(settingsManager.get('metronomeVolume') ?? 0.7);
-    this.#sample(accent ? 'accent' : 'tick', time, { volume: gain * (accent ? 0.52 : 0.36) });
+    this.#sample(accent ? 'accent' : 'tick', time, { volume: gain * (accent ? 0.52 : 0.36),
+      output: this.performanceMixer?.buses.get('metronome') });
   }
 
   playSuccessFanfare() {
@@ -257,8 +261,11 @@ export class AudioEngine {
         if (position < 0 || position >= total) continue;
         const step = Math.floor(position);
         if (!notesAt.has(step)) notesAt.set(step, []);
-        const sound = note.sound || track.defaultSound;
-        const output = score.mixer?.output(channelId(track.layerId, sound), this.master);
+        const sound = note.pitch ? undefined : note.sound || track.defaultSound;
+        const instrument = ['voce1', 'voce2'].includes(track.layerId) ? track.layerId
+          : sound ? ALIASES[sound] || sound : note.instrument || this.selectedInstrument();
+        const bus = this.performanceMixer.buses.get(instrument);
+        const output = score.mixer?.output(channelId(track.layerId, sound), bus ?? this.master) ?? bus;
         notesAt.get(step).push({ ...note, position, sound, output });
       }
     }
@@ -277,7 +284,7 @@ export class AudioEngine {
       const time = this.audibleTime(now);
       const position = timeline.positionAt(time);
       const step = Math.max(0, score.loop ? position % total : Math.min(total, position));
-      score.mixer?.follow?.(step);
+      score.mixer?.follow?.(step, timeline.countAt(time));
       onProgress?.({
         step: Math.floor(step), position: step, totalSteps: total,
         measureBeat: Math.floor((step % barSteps) / pulseSteps) + 1,

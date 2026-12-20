@@ -1,4 +1,4 @@
-import { getMeter } from '../engine/Transport.js';
+import { getMeter, toMidi } from '../engine/Transport.js';
 
 // Due battute, un carattere per pulsazione (semiminima puntata in 6/8).
 const sounds = {
@@ -22,19 +22,93 @@ export const arrangements = [
   },
 ];
 
-export function arrange(score, id) {
+export const difficulties = [
+  { id: 'base', name: 'Base', rhythm: 'Suona il ritmo originale dell’arrangiamento.', voice: 'Mantieni la seconda voce originale.' },
+  { id: 'medium', name: 'Intermedio', rhythm: 'Suddividi il primo colpo di ogni battuta. Ripeti lo stesso gesto più piano.', voice: 'Canta con gli stessi attacchi della prima voce, su note diverse.' },
+  { id: 'advanced', name: 'Avanzato', rhythm: 'Suddividi ogni colpo e alterna i gesti. Accenta il primo suono.', voice: 'Segui gli accordi con un ritmo autonomo. Ascolta il movimento contrario e le risposte in levare.' },
+];
+
+const scale = new Map([[60, 'DO'], [62, 'RE'], [64, 'MI'], [65, 'FA'], [67, 'SOL'], [69, 'LA'], [71, 'SI'], [72, 'DO_HIGH']]);
+
+function secondVoice(score, track, advanced) {
+  const { pulseSteps, barSteps } = getMeter(score.timeSignature);
+  const firstVoice = score.tracks.filter(t => t.layerId === 'voce1').flatMap(t => t.notes).filter(n => !n.isRest);
+  return score.spans.flatMap(span => {
+    const within = n => n.step >= span.first && n.step < span.last;
+    const original = track.notes.filter(within);
+    if (!original.length) return [];
+    const lead = firstVoice.filter(within);
+    if (!lead.length) return original;
+    const notes = [];
+    let previous = 64;
+    let heldUntil = span.first;
+    for (const [index, n] of lead.entries()) {
+      const melody = toMidi(n.referencePitch || n.pitch, n.accidental || 0);
+      const end = Math.min(span.last, n.step + n.duration);
+      for (let step = Math.max(heldUntil, n.step); step < end;) {
+        const beat = step % barSteps;
+        const chord = score.chords.findLast(c => c.step <= step)?.midi ?? [60, 64, 67];
+        const candidates = [...scale.keys()].filter(m => [0, 3, 4, 5, 7, 8, 9].includes(Math.abs(m - melody) % 12));
+        const cost = m => {
+          const interval = Math.abs(m - melody);
+          const harmonic = chord.some(p => p % 12 === m % 12);
+          const distance = Math.abs(previous - m);
+          if (!advanced) return Math.abs(interval - 4) + (m < melody ? 2 : 0)
+            + (harmonic ? 0 : 1) + Math.max(0, distance - 4);
+          return (harmonic ? 0 : 5) + Math.abs(m - (132 - melody)) * .6 + distance * .5
+            + Math.max(0, distance - 5) * 2 + (previous === m ? 7 : 0) + (interval === 0 ? 4 : 0);
+        };
+        const midi = candidates.sort((a, b) => cost(a) - cost(b))[0];
+        const pitch = scale.get(midi);
+        // Il controcanto tiene le note sui passaggi rapidi e risponde sulle note lunghe.
+        const remaining = pulseSteps - step % pulseSteps;
+        const split = beat === barSteps - pulseSteps && remaining > 2;
+        const next = step + remaining - (split ? 2 : 0);
+        const following = lead[index + 1];
+        const limit = following?.step === end ? end + following.duration : end;
+        const duration = (advanced ? Math.min(next, limit, span.last) : end) - step;
+        notes.push({ id: `${track.id}-${step}`, step, duration, pitch, rowId: pitch, midi, instrument: 'choir', velocity: 52 });
+        previous = midi;
+        step += duration;
+        heldUntil = step;
+      }
+    }
+    return notes;
+  });
+}
+
+const replies = { feet: 'clap', clap: 'thighs', thighs: 'clap', shh: 'clap',
+  claves: 'tambourine', triangle: 'claves', tambourine: 'claves', kick: 'claves' };
+
+function subdivide(notes, barSteps, pulseSteps, advanced) {
+  let lastBar = -1;
+  return notes.flatMap(n => {
+    const bar = Math.floor(n.step / barSteps);
+    if ((!advanced && bar === lastBar) || n.duration < 4) return [n];
+    lastBar = bar;
+    const split = pulseSteps === 6 ? 4 : n.duration / 2;
+    const sound = advanced ? replies[n.sound] ?? n.sound : n.sound;
+    return [{ ...n, duration: split }, { ...n, id: `${n.id}-reply`, step: n.step + split,
+      duration: n.duration - split, sound, rowId: sound, velocity: n.velocity - 8 }];
+  });
+}
+
+export function arrange(score, id, difficulty = 'base') {
   const { barSteps, pulseSteps, pulses } = getMeter(score.timeSignature);
   const pattern = arrangements.find(item => item.id === id)?.[pulses];
-  if (!pattern) return score;
+  const advanced = difficulty === 'advanced';
+  const vary = advanced || difficulty === 'medium';
+  if (!pattern && !vary) return score;
 
   const tracks = score.tracks.map(track => {
+    if (vary && track.layerId === 'voce2') return { ...track, notes: secondVoice(score, track, advanced) };
     const body = track.layerId === 'corpoOstinato';
     if (!body && track.layerId !== 'orff') return track;
     const notes = [];
     for (const span of score.spans) {
       const original = track.notes.filter(n => n.step >= span.first && n.step < span.last);
       if (!original.length) continue;
-      if (span.id === 'intro') {
+      if (!pattern || span.id === 'intro') {
         notes.push(...original);
         continue;
       }
@@ -49,16 +123,16 @@ export function arrange(score, id) {
         notes.push({ id: `${track.id}-${step}`, step, duration: pulseSteps, sound, rowId: sound, velocity });
       }
     }
-    return { ...track, notes };
+    return { ...track, notes: vary ? subdivide(notes, barSteps, pulseSteps, advanced) : notes };
   });
   return { ...score, tracks };
 }
 
-export function tuttiPreview(score, id) {
+export function tuttiPreview(score, id, difficulty) {
   const { barSteps } = getMeter(score.timeSignature);
   const { first } = score.spans.find(s => s.id === 'finale' || s.id === 'v4');
   const totalSteps = barSteps * 4;
-  const tracks = arrange(score, id).tracks.map(track => ({
+  const tracks = arrange(score, id, difficulty).tracks.map(track => ({
     ...track,
     notes: track.notes.filter(n => n.step >= first && n.step < first + totalSteps)
       .map(n => ({
@@ -67,4 +141,30 @@ export function tuttiPreview(score, id) {
       })),
   })).filter(track => track.notes.length);
   return { tracks, totalSteps, timeSignature: score.timeSignature, bpm: score.bpm, preview: id };
+}
+
+const soundNames = { feet: 'piedi', clap: 'mani', thighs: 'cosce', shh: 'shh',
+  claves: 'legnetti', triangle: 'triangolo', tambourine: 'tamburello', kick: 'tamburo' };
+
+export function arrangementLesson(lesson, parts) {
+  const changed = parts.filter(p => p.adapted);
+  if (!changed.length) return lesson;
+  const cues = changed.map(part => {
+    const opening = part.targetNotes.slice(0, 6).map(n => n.pitch?.replace('_HIGH', '↑') || soundNames[n.sound]);
+    return `${part.label}, battuta ${part.entryBar}: ${opening.join(' · ')}.`;
+  }).join(' ');
+  const voice = changed.find(p => p.layerId === 'voce2');
+  const tasks = [
+    ['Ascolta gli ingressi', `Segui la partitura e conta fino all’ingresso di ciascun gruppo. ${cues}`],
+    ['Prova a gruppi', [...new Set(changed.map(p => p.howToCount))].join(' ')],
+    ['Insieme', voice ? 'Fai cantare la seconda voce da sola, poi aggiungi la prima a volume basso. Scambia i due cori.'
+      : 'Sovrapponi il ritmo alla melodia. Prima conta le pulsazioni ad alta voce, poi continua in silenzio.'],
+    ['Senza guida', 'Disattiva una parte alla volta e falla eseguire alla classe seguendo il cursore.'],
+    ['Prova completa', 'Ripeti senza interruzioni. Concorda un gesto per la chiusura e rispettalo tutti insieme.'],
+  ];
+  return { ...lesson, focus: changed.map(p => p.label).join(' · '),
+    goal: [...new Set(changed.map(p => p.goal))].join(' '),
+    steps: lesson.steps.map(({ minutes }, i) => ({ minutes, title: tasks[i][0], detail: tasks[i][1] })),
+    success: 'Ogni gruppo entra alla battuta indicata e mantiene la propria parte anche senza la guida audio.',
+    tip: voice ? voice.hint : 'Rallenta il tempo e prova due battute alla volta prima di unire i gruppi.' };
 }

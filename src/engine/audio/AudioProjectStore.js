@@ -5,6 +5,7 @@
  */
 import { audioBufferToWav, computePeaks } from './audioFormat.js';
 import { createProject, normalizeProject } from './AudioProject.js';
+import { appendPerformance } from './PerformanceMixer.js';
 
 const DB_NAME = 'ritmolab-audio-studio';
 const DB_VERSION = 1;
@@ -49,6 +50,29 @@ function uid() {
 }
 
 export class AudioProjectStore {
+  async savePerformance(take, ctx) {
+    const assets = [];
+    for (const { buffer, name } of take.buffers(ctx)) {
+      assets.push({ id: uid(), name, duration: buffer.duration, channels: 1, sampleRate: buffer.sampleRate,
+        blob: audioBufferToWav(buffer), peaks: computePeaks([buffer.getChannelData(0)]),
+        mime: 'audio/wav', createdAt: Date.now() });
+    }
+    if (!assets.length) return 0;
+    const db = await openDb();
+    // Clip, tracce e file devono essere salvati insieme, anche a quota quasi esaurita.
+    const tx = db.transaction([PROJECTS, ASSETS], 'readwrite');
+    const projects = tx.objectStore(PROJECTS);
+    const read = projects.getAll();
+    read.onsuccess = () => {
+      const latest = read.result.sort((a, b) => b.updatedAt - a.updatedAt)[0];
+      const project = latest || createProject({ name: 'Performance' });
+      for (const asset of assets) tx.objectStore(ASSETS).add(asset);
+      projects.put(appendPerformance(project, assets));
+    };
+    await transactionDone(tx);
+    return assets.length;
+  }
+
   async listProjects() {
     const db = await openDb();
     const store = db.transaction(PROJECTS, 'readonly').objectStore(PROJECTS);

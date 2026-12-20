@@ -1,4 +1,4 @@
-// Strofe dei canti dei Brani completi e della Performance.
+// Strofe dei canti dei Brani completi.
 // La prima strofa è quella della partitura; le altre si cantano sulla stessa melodia.
 // Ogni voce dichiara la fonte: tradizionale oppure variazione didattica.
 export const SONG_VERSES = {

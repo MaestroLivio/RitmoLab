@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { audioEngine } from '../engine/AudioEngine';
 import { getMeter } from '../engine/Transport';
-import { settingsManager } from '../engine/SettingsManager';
-import { noteColor } from '../engine/NoteColors';
+import { blockColors } from '../engine/NoteColors';
+import { useScoreSettings } from '../hooks/useScoreSettings';
 import { ScoreNotes, ScoreStaff } from './ScoreEngraving';
 import { ALL_RHYTHMIC_ROWS, PENTAGRAM_ROWS } from './StaffRenderer';
 
@@ -47,9 +47,8 @@ export function ScorePreview({ title, score, position, playing, rows = PENTAGRAM
   const [width, setWidth] = useState(0);
   const [bar, setBar] = useState(0);
   const [view, setView] = useState('auto');
-  const [notation, setNotation] = useState('conventional');
-  const palette = settingsManager.get('noteColors');
-  const colorNoteheads = settingsManager.get('colorNoteheads');
+  const { blocks, setBlocks, palette } = useScoreSettings();
+  const notation = treble && blocks ? 'blocks' : 'conventional';
   const { barSteps } = getMeter(score.timeSignature);
   const bars = Math.ceil(score.totalSteps / barSteps);
   const continuous = view === 'full' || view === 'auto' && width >= 625;
@@ -83,9 +82,9 @@ export function ScorePreview({ title, score, position, playing, rows = PENTAGRAM
         <label>Battuta <select value={activeBar} disabled={playing} onChange={event => setBar(Number(event.target.value))}>
           {Array.from({ length: bars }, (_, index) => <option key={index} value={index}>{index + 1} di {bars}</option>)}
         </select></label>
-        {treble && <label>Notazione <select value={notation} onChange={event => setNotation(event.target.value)}>
+        {treble && <label>Notazione <select value={notation} onChange={event => setBlocks(event.target.value === 'blocks')}>
           <option value="conventional">Pentagramma</option>
-          <option value="blocks">Blocchi</option>
+          <option value="blocks">Non convenzionale · Blocchi</option>
         </select></label>}
       </div>
     </div>
@@ -106,9 +105,8 @@ export function ScorePreview({ title, score, position, playing, rows = PENTAGRAM
           {score.notes.filter(note => note.step < start + steps && note.step + note.duration > start).map(note => {
             const visibleStart = Math.max(start, note.step);
             const visibleEnd = Math.min(start + steps, note.step + note.duration);
-             const color = !note.isRest && colorNoteheads ? noteColor(note.pitch, palette) : undefined;
-             return <span key={note.id} style={{ left: indent + (visibleStart - start) * stepWidth,
-               borderInlineStart: color ? `4px solid ${color}` : undefined,
+            return <span key={note.id} style={{ left: indent + (visibleStart - start) * stepWidth,
+              ...blockColors(note.pitch, palette),
               width: Math.max(10, (visibleEnd - visibleStart) * stepWidth - 2) }}>
               {note.isRest ? 'Pausa' : `${({ G3: 'SOL↓', A3: 'LA↓', B3: 'SI↓' })[note.pitch] || note.pitch.replace('_HIGH', '↑')}${note.accidental === 1 ? '♯' : note.accidental === -1 ? '♭' : ''}`}
             </span>;

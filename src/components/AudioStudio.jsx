@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import AudioTimeline, { LANE_HEIGHT, RULER_HEIGHT } from './audio/AudioTimeline';
 import DeviceSettings from './DeviceSettings';
+import FloatingMixer from './FloatingMixer';
 import { audioErrorMessage } from '../engine/AudioDevices';
 import {
   addClip, addEffect, addTrack, createClip, createProject, createTrack, deleteClip,
@@ -329,7 +330,10 @@ export default function AudioStudio({ isOpen, onClose }) {
   const toggleMute = track => applyProject(updateTrack(projectRef.current, track.id, { muted: !track.muted }));
   const toggleSolo = track => applyProject(updateTrack(projectRef.current, track.id, { solo: !track.solo }));
   const armTrack = track => applyProject(setArmedTrack(projectRef.current, track.id, true));
-  const changeTrack = (track, patch) => applyProject(updateTrack(projectRef.current, track.id, patch));
+  const changeTrack = (track, patch) => {
+    if (patch.gain != null) audioStudioEngine.setTrackGain(track.id, patch.gain);
+    applyProject(updateTrack(projectRef.current, track.id, patch));
+  };
 
   const addNewTrack = () => {
     const current = projectRef.current;
@@ -628,6 +632,7 @@ export default function AudioStudio({ isOpen, onClose }) {
     <div className="studio-overlay audio-studio-overlay" role="presentation">
       <div ref={dialogRef} className="studio-dialog audio-studio-dialog" role="dialog" aria-modal="true"
         aria-labelledby="audio-studio-title" tabIndex={-1}>
+        <FloatingMixer tracks={project.tracks} changeTrack={changeTrack} />
         <header className="audio-studio-header">
           <div className="audio-studio-title">
             <span className="audio-studio-mark" aria-hidden="true"><Music className="w-5 h-5" /></span>

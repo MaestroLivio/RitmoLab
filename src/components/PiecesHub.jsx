@@ -21,18 +21,19 @@ const meterPractices = {
   '6/8': meterPractice('Metro 6/8', '6/8', 72, 'Batti solo sui due passi grandi: UNO-due-tre, DUE-due-tre.'),
 };
 
-export default function PiecesHub() {
-  const [view, setView] = useState('library');
-  const back = () => setView('library');
+export default function PiecesHub({ initialConcert }) {
+  const [view, setView] = useState(initialConcert === 'twinkle' ? 'twinkle' : 'library');
+  const [concert, setConcert] = useState(initialConcert);
+  const back = () => { setConcert(null); setView('library'); };
   return (
     <div className="pieces-hub">
       {view === 'twinkle' && <>
         <button type="button" className="pieces-back" onClick={back}>Torna alla biblioteca</button>
-        <CompletePieces />
+        <CompletePieces openConcert={concert === 'twinkle'} />
       </>}
       {meterPractices[view] && <RhythmTapGame key={view} level={meterPractices[view]}
         onBackToEditor={back} backLabel="Torna alla biblioteca" />}
-      {view === 'library' && <SongPieces onOpenTwinkle={() => setView('twinkle')} onPracticeMeter={setView} />}
+      {view === 'library' && <SongPieces initialConcert={concert} onOpenTwinkle={() => setView('twinkle')} onPracticeMeter={setView} />}
     </div>
   );
 }

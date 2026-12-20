@@ -6,6 +6,63 @@ import { getMeter } from '../engine/Transport.js';
 import { LESSONS, buildLessonScore, buildLessonParts, buildFullScore } from '../data/completePieces.js';
 import { SONG_PIECES, buildSongScore, buildSongParts, buildSongFullScore } from '../data/songPieces.js';
 import { arrangements, arrange, tuttiPreview } from '../data/arrangements.js';
+import { blockColors } from '../engine/NoteColors.js';
+
+test('block notation uses the chosen colours in every octave with contrasting labels', () => {
+  const palette = { DO: '#ffefab', SOL: '#061544' };
+  for (const pitch of ['DO', 'DO_HIGH', 'C5']) {
+    assert.deepEqual(blockColors(pitch, palette), { backgroundColor: palette.DO, color: '#000' });
+  }
+  assert.deepEqual(blockColors('G3', palette), { backgroundColor: palette.SOL, color: '#fff' });
+});
+
+test('all arrangements preserve the lead and offer three distinct second voices and rhythms', () => {
+  for (const score of [buildFullScore(), ...Object.keys(SONG_PIECES).map(buildSongFullScore)]) {
+    for (const { id } of arrangements) {
+      const variants = ['base', 'medium', 'advanced'].map(d => arrange(score, id, d));
+      assert.deepEqual(variants[0], arrange(score, id));
+      for (const layer of ['voce2', 'orff', 'corpoOstinato']) {
+        const sequences = variants.map(s => s.tracks.filter(t => t.layerId === layer)
+          .flatMap(t => t.notes.map(n => [n.step, n.duration, n.pitch || n.sound])));
+        assert.equal(new Set(sequences.map(seq => JSON.stringify(seq))).size, 3, `${score.id} ${id} ${layer}`);
+      }
+      for (const variant of variants) {
+        for (const track of variant.tracks) {
+          if (['voce1', 'xilo'].includes(track.layerId)) assert.ok(score.tracks.includes(track));
+          assert.ok(track.notes.every(n => n.duration > 0 && n.step >= 0 && n.step + n.duration <= score.totalSteps));
+        }
+      }
+      const preview = tuttiPreview(score, id, 'advanced');
+      const start = score.spans.find(s => ['v4', 'finale'].includes(s.id)).first;
+      const voice = s => s.tracks.find(t => t.layerId === 'voce2').notes;
+      assert.deepEqual(voice(preview).map(n => [n.step, n.pitch]),
+        voice(variants[2]).filter(n => n.step < start + preview.totalSteps).map(n => [n.step - start, n.pitch]));
+    }
+  }
+});
+
+test('lesson exercises follow the arranged accompaniment and second voice', () => {
+  function check(raw, makeParts) {
+    for (const difficulty of ['medium', 'advanced']) {
+      const score = arrange(raw, 'echo', difficulty);
+      const parts = makeParts(score);
+      for (const layer of ['voce2', 'corpoOstinato', 'orff']) {
+        const events = score.tracks.filter(t => t.layerId === layer).flatMap(t => t.notes);
+        if (!events.length) continue;
+        const part = parts.find(p => p.layerId === layer);
+        const notes = ensembleNotes(part, getMeter(score.timeSignature).barSteps);
+        const signature = n => [n.step, n.duration, n.pitch || n.sound];
+        assert.deepEqual(notes.map(signature), events.map(signature), part.id);
+      }
+    }
+  }
+  for (const lesson of LESSONS) check(buildLessonScore(lesson), s => buildLessonParts(lesson, s));
+  for (const [id, piece] of Object.entries(SONG_PIECES)) {
+    for (const lesson of piece.lessons) {
+      check(buildSongScore(id, lesson.play.layers, lesson.play.form), s => buildSongParts(id, lesson, s));
+    }
+  }
+});
 
 test('full scores keep all five parts in sync across sections and arrangements', () => {
   for (const score of [buildFullScore(), ...Object.keys(SONG_PIECES).map(buildSongFullScore)]) {

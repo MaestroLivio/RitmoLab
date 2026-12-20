@@ -4,6 +4,7 @@ import { pitchDetector } from '../engine/PitchDetector';
 export function useMicrophone() {
   const [micActive, setMicActive] = useState(false);
   const [livePitch, setLivePitch] = useState(null);
+  const [micError, setMicError] = useState(false);
 
   useEffect(() => () => { pitchDetector.stop(); }, []);
 
@@ -14,6 +15,7 @@ export function useMicrophone() {
   }, []);
 
   const toggle = useCallback(async () => {
+    setMicError(false);
     if (micActive) {
       stop();
       return;
@@ -23,8 +25,9 @@ export function useMicrophone() {
       if (started) setMicActive(true);
     } catch {
       setMicActive(false);
+      setMicError(true);
     }
   }, [micActive, stop]);
 
-  return { micActive, livePitch, toggleMic: toggle, stopMic: stop };
+  return { micActive, livePitch, micError, toggleMic: toggle, stopMic: stop };
 }

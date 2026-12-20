@@ -18,6 +18,8 @@ const reply = {
     Ka o- no Hei ta- ma tū ta- ma Hei ta- ma tū ta- ma Hei ta- ma tū ta- ma`,
   wish: `Good ti- dings _ we _ bring _ to you _ and _ your kin _
     We wish you a mer- ry Christ- mas and a hap- py New Year`,
+  wishThird: `${'Now bring us some fig- gy pud- ding '.repeat(3)}And _ bring it out here!`,
+  wishFourth: `${'We won’t go un- til we get some '.repeat(3)}So _ bring some out here!`,
 };
 
 function peixeReply(notes) {

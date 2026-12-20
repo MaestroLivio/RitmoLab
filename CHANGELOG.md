@@ -2,6 +2,13 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.18.0
+
+- **Mixer flottante**: trascina o riduci il pannello e regola i volumi durante l’esecuzione, anche a schermo intero. Nello Studio audio il mixer controlla le tracce del progetto.
+- **Registrazione multitraccia**: registra concerti, esercizi e strumenti dal mixer. Ogni strumento udibile e il microfono facoltativo diventano tracce sincronizzate in coda al progetto. Salvataggio automatico al limite di 10 minuti o 128 MiB di campioni.
+- **Concerto**: integra il karaoke con testo regolabile, gesti, intonazione e partitura a schermo intero. I blocchi seguono i colori delle impostazioni.
+- **Arrangiamenti**: tre difficoltà per ciascun brano, con seconde voci e accompagnamenti progressivi anche nelle lezioni.
+
 ## RitmoLab 1.17.0
 
 - **Tempo di prova**: nei concerti, nelle lezioni e nelle singole parti puoi accelerare fino al 150% del tempo originale. Usa «100%» per tornare alla velocità di partenza.

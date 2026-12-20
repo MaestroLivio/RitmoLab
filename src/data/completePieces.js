@@ -797,9 +797,9 @@ function buildPart(layerId, rawNotes, lesson, score) {
 }
 
 // Una voce dell’organico per lezione: sono le parti che i gruppi eseguono.
-export function buildLessonParts(lesson) {
+export function buildLessonParts(lesson, arrangedScore) {
   if (!lesson?.play) return [];
-  const score = buildLessonScore(lesson);
+  const score = arrangedScore ?? buildLessonScore(lesson);
   const grouped = new Map();
   for (const track of score.tracks) {
     const notes = grouped.get(track.layerId) || [];
@@ -807,7 +807,7 @@ export function buildLessonParts(lesson) {
     grouped.set(track.layerId, notes);
   }
   return Object.keys(LAYERS)
-    .filter(layerId => grouped.has(layerId))
+    .filter(layerId => grouped.get(layerId)?.length)
     .map(layerId => buildPart(layerId, grouped.get(layerId), lesson, score))
     .filter(Boolean);
 }
