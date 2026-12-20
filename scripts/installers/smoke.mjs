@@ -121,19 +121,24 @@ try {
   })()`));
   assert.ok(await js(`document.fonts.load('40px Bravura', '\\uE050').then(fonts => fonts.length > 0)`));
 
-  await js(`press('Karaoke')`);
-  await waitFor(() => js(`!!document.querySelector('.karaoke-stage')`), 'performance separata');
-  await js(`{
-    const selector = document.querySelector('.karaoke-controls select');
-    selector.value = 'rain';
-    selector.dispatchEvent(new Event('change', { bubbles: true }));
-  }`);
-  await waitFor(() => js(`document.querySelector('.karaoke-stage h2').textContent === 'Rain, Rain, Go Away'`), 'scelta brano');
-  await js(`press('Avvia la base')`);
-  await waitFor(() => js(`!!document.querySelector('.karaoke-count')`), 'conto alla rovescia');
-  await waitFor(() => js(`document.querySelector('.karaoke-syllable-active')?.textContent === 'Rain' &&
-    document.querySelector('.karaoke-gesture strong').textContent === 'Batti i piedi'`), 'testo e gesto sincronizzati');
-  await waitFor(() => js(`document.querySelector('.karaoke-stage [role="status"]')?.textContent === 'Fine del brano!'`), 'fine senza ripetizione', 120_000);
+  await js(`press('Brani')`);
+  await waitFor(() => js(`!!findButton('Rain, Rain, Go Away')`), 'biblioteca');
+  await js(`press('Rain, Rain, Go Away')`);
+  await waitFor(() => js(`!!document.querySelector('.pieces-tabs')`), 'scelta brano');
+  await js(`document.querySelector('.pieces-tabs button:last-child').click()`);
+  await waitFor(() => js(`!!document.querySelector('.concert-guide')`), 'concerto con testo');
+  await js(`document.querySelector('.mix-head button').click()`);
+  await waitFor(() => js(`!!document.querySelector('.mix-rec') && !!document.querySelector('.mix-fader')`), 'mixer e registrazione');
+  await js(`document.querySelector('.mix-head button').click(); press('Non convenzionale')`);
+  await waitFor(() => js(`!!document.querySelector('.ensemble-blocks span')?.style.backgroundColor`), 'blocchi colorati');
+  await js(`document.querySelector('.concert-notation button').click()`);
+  await waitFor(() => js(`!!document.querySelector('.ensemble .music-glyph')`), 'ritorno al pentagramma');
+  await js(`document.querySelector('.ensemble .pieces-play').click()`);
+  await waitFor(() => js(`document.querySelector('.concert-info').textContent.includes('Preparati')`), 'conto alla rovescia');
+  await waitFor(() => js(`document.querySelector('.concert-words [aria-current]')?.textContent === 'Rain' &&
+    document.querySelector('.concert-info').textContent.includes('Cosce')`), 'testo e gesto sincronizzati');
+  await waitFor(() => js(`document.querySelector('.pieces-player').textContent.includes('Fine dell’esecuzione') &&
+    !document.querySelector('.ensemble-cursor')`), 'fine senza ripetizione', 120_000);
 
   await js(`press('Laboratorio')`);
   await waitFor(() => js(`!!findButton('Strumenti')`), 'barra di lavoro');
@@ -389,6 +394,12 @@ try {
     notation.dispatchEvent(new Event('change', { bubbles: true }));
   }`);
   await waitFor(() => js(`!!document.querySelector('.repertoire-blocks span')`), 'partitura a blocchi');
+  await js(`{
+    const notation = [...document.querySelectorAll('.lesson-sheet select')].find(el => el.value === 'blocks');
+    notation.value = 'conventional';
+    notation.dispatchEvent(new Event('change', { bubbles: true }));
+  }`);
+  await waitFor(() => js(`!document.querySelector('.repertoire-blocks')`), 'ripristino notazione condivisa');
   await js(`{
     const mode = document.querySelector('.lesson-toolbar select');
     mode.value = 'orff';
