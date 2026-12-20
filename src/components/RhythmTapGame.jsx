@@ -864,11 +864,11 @@ export default function RhythmTapGame({
               </div>
               <label className="lesson-slow-example">
                 <span>Velocità: {Math.round(practiceTempo * 100)}% · {tempoLabel}</span>
-                <input type="range" min="0.5" max="1" step="0.05" value={practiceTempo}
+                <input type="range" min="0.5" max="1.5" step="0.05" value={practiceTempo}
                   disabled={isPlayingTarget} onChange={event => setPracticeTempo(Number(event.target.value))} />
               </label>
               <div className="flex flex-wrap gap-2">
-                {[0.75, 1].map(tempo => <button key={tempo} type="button" className="editor-icon"
+                {[0.75, 1, 1.25, 1.5].map(tempo => <button key={tempo} type="button" className="editor-icon"
                   disabled={isPlayingTarget} aria-pressed={practiceTempo === tempo}
                   onClick={() => setPracticeTempo(tempo)}>{tempo * 100}%</button>)}
                 <button type="button" className="editor-icon" disabled={isPlayingTarget || !abActive}

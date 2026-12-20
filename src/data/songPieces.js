@@ -1,8 +1,8 @@
-import { CONCERT_SONGS } from './concertSongs.js';
+import { REPERTOIRE } from './repertoire.js';
 import { secondVerse } from './concertVerses.js';
 import { SONG_VERSES } from './songVerses.js';
 import { jingleScore, JINGLE_FORM } from './jingle.js';
-import { getMeter } from '../engine/Transport.js';
+import { getMeter, toMidi } from '../engine/Transport.js';
 import { practicePitch } from './completePieces.js';
 
 // ---------------------------------------------------------------------------
@@ -73,19 +73,19 @@ const PART_META = {
   },
 };
 
-// Un carattere per quarto. Le due parti si rispondono, senza raddoppiare
+// Un carattere per pulsazione. Le due parti si rispondono, senza raddoppiare
 // gli stessi accenti. La barra separa le battute del giro.
 const GROOVES = {
   rain:  { body: 'c.c.|s...', orff: '.l..|..t.', cue: 'Due gocce sulle cosce e un soffio di pioggia.', echo: true },
   hot:   { body: 'p.p.|m...', orff: '.l.l|..t.', cue: 'Due passi e un clap su «buns».' },
   fra:   { body: 'm...|..m.', orff: '..l.|t...', cue: 'Le due campane si rispondono da lontano.', echo: true },
-  row:   { body: 'c..|c..', orff: '..t|.l.', cue: 'Una remata sull’uno, poi lascia scivolare la barca.' },
-  cai:   { body: '.m.m|.m..', orff: 'b...|..l.', cue: 'Il tamburello dà la spinta, le mani fanno salire il palloncino.' },
-  bahia: { body: 'p..m|p...', orff: '..l.|.l..', cue: 'Il clap sul quattro prepara il passo successivo.', echo: true },
+  row:   { body: 'c.|c.', orff: '.t|.l', cue: 'Una remata sull’uno, poi lascia scivolare la barca.' },
+  cai:   { body: '.m|.m', orff: 'b.|l.', cue: 'Il tamburello dà la spinta, le mani fanno salire il palloncino.' },
+  bahia: { body: 'p.|.m', orff: '.l|l.', cue: 'Il clap sul due prepara il passo successivo.', echo: true },
   epo:   { body: 'c.mm|c...', orff: '.b..|..b.', cue: 'Due clap vicini come nel gioco di mani.' },
   hei:   { body: 'p...|m.m.', orff: '..l.|.l..', cue: 'Il piede chiama e due clap rispondono.', echo: true },
   wish:  { body: 'p.m|p..', orff: '.l.|..t', cue: 'Passo di valzer: appoggia il piede sul primo tempo.' },
-  peixe: { body: 'c..c|..m.', orff: '.l..|b...', cue: 'Due onde sulle cosce e una risposta delle mani.', echo: true },
+  peixe: { body: 'c.|.m', orff: '.l|b.', cue: 'Un’onda sulle cosce e una risposta delle mani.', echo: true },
 };
 const SOUNDS = {
   p: ['feet', 'piedi'], c: ['thighs', 'cosce'], m: ['clap', 'mani'], s: ['shh', 'shh'],
@@ -104,9 +104,22 @@ function meter(song) {
   return getMeter(song.timeSignature);
 }
 
+// Il giro successivo parte sul battere anche quando il canto termina
+// con una battuta parziale (Hei tama tū tama). Non allungare le note.
+function concertSong(id) {
+  const song = REPERTOIRE[id];
+  if (!song) return null;
+  const { barSteps } = meter(song);
+  const totalSteps = Math.ceil(song.totalSteps / barSteps) * barSteps;
+  return { ...song, totalSteps };
+}
+
 function melodyTrack(song) {
   return song.notes.map((note, index) => ({
     ...note,
+    ...(note.referencePitch && {
+      pitch: note.referencePitch, rowId: note.referencePitch, midi: toMidi(note.referencePitch),
+    }),
     id: `voce-${index}`,
     instrument: 'choir',
     velocity: note.isRest ? note.velocity : 78,
@@ -123,16 +136,16 @@ function wordsTrack(song) {
 function rhythmTrack(song, pattern, velocity) {
   const beats = pattern.replaceAll('|', '');
   const notes = [];
-  const { barSteps } = meter(song);
+  const { barSteps, pulseSteps } = meter(song);
   const first = song.notes.find(note => !note.isRest).step;
-  const start = first === barSteps - 4 ? barSteps : 0;
+  const start = first >= barSteps - pulseSteps ? barSteps : 0;
   const last = song.notes.findLast(note => !note.isRest).step;
-  for (let step = start; step <= last; step += 4) {
-    const key = beats[((step - start) / 4) % beats.length];
+  for (let step = start; step <= last; step += pulseSteps) {
+    const key = beats[((step - start) / pulseSteps) % beats.length];
     if (key === '.') continue;
     const [sound] = SOUNDS[key];
     const accent = step % barSteps === 0 ? 4 : -3;
-    notes.push({ id: `${sound}-${step}`, step, duration: 4, sound, rowId: sound, velocity: velocity + accent });
+    notes.push({ id: `${sound}-${step}`, step, duration: pulseSteps, sound, rowId: sound, velocity: velocity + accent });
   }
   return notes;
 }
@@ -150,10 +163,10 @@ function harmonyTrack(song, songId) {
     // Let the first voice lead the replies; give the second group only
     // sustained cues and a short closing phrase over the C harmony.
     return [
-      { step: 0, duration: 16, pitch: 'DO' },
-      { step: 64, duration: 16, pitch: 'DO' },
-      { step: 96, duration: 8, pitch: 'SOL' },
-      { step: 112, duration: 16, pitch: 'DO' },
+      { step: 0, duration: 8, pitch: 'DO' },
+      { step: 32, duration: 8, pitch: 'DO' },
+      { step: 48, duration: 4, pitch: 'SOL' },
+      { step: 56, duration: 8, pitch: 'DO' },
     ].map(note => ({ ...note, instrument: 'choir', rowId: note.pitch, id: `voce2-${note.step}`, velocity: 52 }));
   }
   return song.notes.filter(note => !note.isRest && PITCH_BY_MIDI[THIRD_BELOW[note.midi]]).map((note, index) => ({
@@ -201,22 +214,22 @@ function concertForm(id) {
 }
 
 function sectionSteps(id, section) {
-  const song = CONCERT_SONGS[id];
+  const song = concertSong(id);
   if (id === 'jingle') return song.totalSteps / 2;
   // In Peixe Vivo basta la prima frase come interludio e l'ultima come ripresa.
   if (id === 'peixe' && section === 'solo') return 11 * meter(song).barSteps;
-  if (id === 'peixe' && section === 'finale') return 11 * meter(song).barSteps;
+  if (id === 'peixe' && section === 'finale') return 13 * meter(song).barSteps;
   return song.totalSteps;
 }
 
 function barsFor(id, form) {
-  const song = CONCERT_SONGS[id];
+  const song = concertSong(id);
   return (form ? form.reduce((sum, section) => sum + sectionSteps(id, section), 0) : song.totalSteps)
     / meter(song).barSteps;
 }
 
 function concertScore(id, form) {
-  const song = CONCERT_SONGS[id];
+  const song = concertSong(id);
   const tracks = tracksOf(song, id);
   const reply = secondVerse(id, tracks.find(t => t.id === 'voce1').notes);
   const parts = new Map();
@@ -230,6 +243,11 @@ function concertScore(id, form) {
     const first = totalSteps;
     totalSteps += length;
     const within = event => event.step >= source && event.step < source + length;
+    // In Peixe Vivo la nuova frase entra sugli ultimi due sedicesimi:
+    // ometti il levare successivo nel solo e conserva «Sem a» nella ripresa.
+    const phraseStart = id === 'peixe' && section === 'finale' ? source + meter(song).barSteps - 2 : source;
+    const phraseEnd = source + length - (id === 'peixe' && section === 'solo' ? 2 : 0);
+    const inPhrase = note => note.step >= phraseStart && note.step < phraseEnd;
     const at = event => first + event.step - source;
     const changes = song.chords.filter(within);
     if (changes[0]?.step !== source) chords.push({ ...song.chords.findLast(c => c.step <= source), step: first });
@@ -238,7 +256,7 @@ function concertScore(id, form) {
       if (!parts.has(track.id)) parts.set(track.id, { ...track, notes: [] });
       const material = section === 'answer' && track.id === 'voce1' ? reply : track.notes;
       const isLead = track.id === (section === 'solo' ? 'xilo' : 'voce1');
-      const events = material.filter(within).map(note => ({
+      const events = material.filter(inPhrase).map(note => ({
         ...note, id: `${section}-${track.id}-${note.id}`, step: at(note),
         lyric: track.id === 'voce1' ? note.lyric : undefined,
         velocity: track.id === 'xilo' && !isLead ? 48 : note.velocity,
@@ -254,13 +272,13 @@ function concertScore(id, form) {
 
 export function buildSongScore(songId, layers = null, form) {
   if (songId === 'jingle') {
-    const score = jingleScore(layers, form, CONCERT_SONGS.jingle);
+    const score = jingleScore(layers, form);
     if (layers?.includes('corpoParole')) {
       score.tracks.push({ id: 'corpoParole', layerId: 'corpoParole', notes: wordsTrack(score) });
     }
     return score;
   }
-  const song = CONCERT_SONGS[songId];
+  const song = concertSong(songId);
   if (!song) return null;
   if (form || !layers) return concertScore(songId, form || concertForm(songId));
   const wanted = new Set(layers);
@@ -300,7 +318,8 @@ function buildPart(songId, layerId, rawNotes, lesson, score) {
     if (meta.section === 'melody') {
       const pitch = practicePitch(note.pitch);
       return { ...base, pitch, rowId: pitch, accidental: note.accidental || 0,
-        ...(note.instrument === 'choir' ? { instrument: 'choir', referencePitch: note.referencePitch } : {}),
+        ...(note.instrument === 'choir' ? { instrument: 'choir' } : {}),
+        ...(note.referencePitch ? { referencePitch: note.referencePitch } : {}),
         ...(layerId === 'voce1' && note.lyric ? { lyric: note.lyric } : {}) };
     }
     return { ...base, sound: note.sound, rowId: note.sound,
@@ -525,7 +544,7 @@ function lessonText(songId, stage, song) {
 }
 
 export const SONG_PIECES = Object.fromEntries(SONG_ORDER.map(songId => {
-  const song = CONCERT_SONGS[songId];
+  const song = concertSong(songId);
   const info = SONG_INFO[songId];
   const bars = barsFor(songId, concertForm(songId));
   const totalSteps = bars * meter(song).barSteps;

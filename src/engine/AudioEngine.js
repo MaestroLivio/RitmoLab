@@ -1,4 +1,5 @@
 import { settingsManager } from './SettingsManager.js';
+import { channelId } from './ScoreMixer.js';
 import { applySinkId } from './AudioDevices.js';
 import { backingHarmony, createTimeline, toMidi } from './Transport.js';
 
@@ -117,7 +118,7 @@ export class AudioEngine {
     return current;
   }
 
-  #sample(name, time, { rate = 1, volume = 0.6, duration = Infinity, live = false } = {}) {
+  #sample(name, time, { rate = 1, volume = 0.6, duration = Infinity, live = false, output } = {}) {
     const buffer = this.buffers.get(name);
     if (!buffer) {
       if (time == null) {
@@ -139,7 +140,7 @@ export class AudioEngine {
     gain.gain.setValueAtTime(volume, t);
     gain.gain.setValueAtTime(volume, t + length - release);
     gain.gain.linearRampToValueAtTime(0, t + length);
-    source.connect(gain).connect(this.master);
+    source.connect(gain).connect(output ?? this.master);
     if (!live) this.voices.add(source);
     source.onended = () => {
       this.voices.delete(source);
@@ -151,16 +152,16 @@ export class AudioEngine {
     return { source, gain: gain.gain, end: t + length };
   }
 
-  #midi(instrument, midi, duration, time, volume, live = false) {
+  #midi(instrument, midi, duration, time, volume, live = false, output) {
     if (!Number.isFinite(midi) || midi < 0 || midi > 127) return;
     const roots = ROOTS[instrument];
     const root = roots.reduce((a, b) => Math.abs(a - midi) <= Math.abs(b - midi) ? a : b);
-    return this.#sample(`${instrument}-${root}`, time, { rate: 2 ** ((midi - root) / 12), duration, volume, live });
+    return this.#sample(`${instrument}-${root}`, time, { rate: 2 ** ((midi - root) / 12), duration, volume, live, output });
   }
 
-  playSoundByName(name, time = null, volume = 0.58) {
+  playSoundByName(name, time = null, volume = 0.58, output) {
     const key = String(name).toLowerCase();
-    this.#sample(ALIASES[key] || (DRUMS.includes(key) ? key : 'clap'), time, { volume });
+    this.#sample(ALIASES[key] || (DRUMS.includes(key) ? key : 'clap'), time, { volume, output });
   }
 
   playNote(pitch, duration = 0.5, time = null, accidental = 0, volume = 0.66, instrument = this.selectedInstrument()) {
@@ -248,6 +249,7 @@ export class AudioEngine {
       score.timeSignature, score.countIn);
     const { timeAt, pulseSteps, barSteps, stepSeconds, countSteps } = timeline;
     const notesAt = new Map();
+    this.mixer = score.mixer;
     for (const track of score.tracks || []) {
       for (const note of track.notes || []) {
         if (note.isRest) continue;
@@ -255,7 +257,9 @@ export class AudioEngine {
         if (position < 0 || position >= total) continue;
         const step = Math.floor(position);
         if (!notesAt.has(step)) notesAt.set(step, []);
-        notesAt.get(step).push({ ...note, position, sound: note.sound || track.defaultSound });
+        const sound = note.sound || track.defaultSound;
+        const output = score.mixer?.output(channelId(track.layerId, sound), this.master);
+        notesAt.get(step).push({ ...note, position, sound, output });
       }
     }
     const harmony = score.backing === 'melody' ? backingHarmony(score.melody || [], barSteps, total) : [];
@@ -273,6 +277,7 @@ export class AudioEngine {
       const time = this.audibleTime(now);
       const position = timeline.positionAt(time);
       const step = Math.max(0, score.loop ? position % total : Math.min(total, position));
+      score.mixer?.follow?.(step);
       onProgress?.({
         step: Math.floor(step), position: step, totalSteps: total,
         measureBeat: Math.floor((step % barSteps) / pulseSteps) + 1,
@@ -333,10 +338,10 @@ export class AudioEngine {
           const velocity = note.velocity == null ? null : Math.max(1, Math.min(127, note.velocity)) / 127;
           const duration = Math.min(note.midiTiming?.duration ?? (note.duration || 4), total - note.position) * stepSeconds;
           if (note.pitch && note.instrument && ROOTS[note.instrument]) {
-            this.#midi(note.instrument, toMidi(note.pitch, note.accidental || 0), duration, attack, velocity ?? 0.66);
+            this.#midi(note.instrument, toMidi(note.pitch, note.accidental || 0), duration, attack, velocity ?? 0.66, false, note.output);
           } else if (note.pitch) {
-            this.playNote(note.pitch, duration, attack, note.accidental || 0, velocity ?? 0.66);
-          } else if (note.sound) this.playSoundByName(note.sound, attack, velocity ?? 0.58);
+            this.#midi(this.selectedInstrument(), toMidi(note.pitch, note.accidental || 0), duration, attack, velocity ?? 0.66, false, note.output);
+          } else if (note.sound) this.playSoundByName(note.sound, attack, velocity ?? 0.58, note.output);
         }
       }
       // Keep the visual clock alive when requestAnimationFrame is throttled (iOS
@@ -361,6 +366,8 @@ export class AudioEngine {
     this.frame = null;
     this.voices.forEach(source => source.stop());
     this.voices.clear();
+    this.mixer?.disconnect();
+    this.mixer = null;
   }
 }
 

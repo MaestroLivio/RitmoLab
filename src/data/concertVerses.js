@@ -12,7 +12,7 @@ const reply = {
   cai: `Cai cai ba- lão Cai cai ba- lão A- qui na mi- nha mão
     Não vou lá não vou lá não vou lá Te- nho me- do de a- pa-/nhar`,
   bahia: `Na Ba- hi- a tem tem tem tem/Vou/man-/dar
-    bus- car ô bai- a-/na Má- qui- na/de cos-/tu-
+    bus- car ô bai-/a- na Má- qui- na/de cos-/tu-
     ra E fer- ro de/en-/go-/mar`,
   hei: `Ka whā _ Hei ta- ma tū ta- ma Ka ri- ma Hei ta- ma tū ta- ma
     Ka o- no Hei ta- ma tū ta- ma Hei ta- ma tū ta- ma Hei ta- ma tū ta- ma`,
@@ -38,7 +38,7 @@ export function secondVerse(id, notes) {
     if (note.isRest) return [note];
     const text = syllables[index++].split('/');
     const duration = note.duration / text.length;
-    if (![4, 8, 16].includes(duration)) throw new Error(`${id}: durata non valida per ${text}`);
+    if (!Number.isInteger(duration) || duration < 1) throw new Error(`${id}: durata non valida per ${text}`);
     return text.map((lyric, i) => ({
       ...note, id: `${note.id}-${i}`, lyric, duration, step: note.step + i * duration,
     }));

@@ -2,6 +2,12 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.17.0
+
+- **Tempo di prova**: nei concerti, nelle lezioni e nelle singole parti puoi accelerare fino al 150% del tempo originale. Usa «100%» per tornare alla velocità di partenza.
+- **Partitura d’insieme**: tutti i righi scorrono insieme durante il concerto. Puoi togliere o riattivare il suono di ciascuna voce, dello xilofono e delle singole percussioni senza interrompere la musica. Anche i righi silenziati restano visibili.
+- **Melodie**: ripristinati i ritmi del repertorio, comprese le crome e le note puntate di Jingle Bells. Gli ostinati di corpo e Orff seguono la pulsazione del brano.
+
 ## RitmoLab 1.16.0
 
 - **Brani completi**: per ciascuno dei 12 canti puoi confrontare l’arrangiamento originale con tre nuovi accompagnamenti di body percussion e strumentario Orff: Passi leggeri, Botta e risposta e Danza in levare.

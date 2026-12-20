@@ -1,10 +1,48 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { scorePage, ensembleNotes, fillScoreRests } from '../engine/ScoreLayout.js';
+import { scorePage, ensembleNotes, fillScoreRests, concertParts } from '../engine/ScoreLayout.js';
+import { channelId, withMixer } from '../engine/ScoreMixer.js';
 import { getMeter } from '../engine/Transport.js';
 import { LESSONS, buildLessonScore, buildLessonParts, buildFullScore } from '../data/completePieces.js';
 import { SONG_PIECES, buildSongScore, buildSongParts, buildSongFullScore } from '../data/songPieces.js';
 import { arrangements, arrange, tuttiPreview } from '../data/arrangements.js';
+
+test('full scores keep all five parts in sync across sections and arrangements', () => {
+  for (const score of [buildFullScore(), ...Object.keys(SONG_PIECES).map(buildSongFullScore)]) {
+    for (const { id } of arrangements) {
+      const concert = arrange(score, id);
+      const parts = concertParts(concert);
+      assert.deepEqual(parts.map(p => p.layerId), ['voce1', 'voce2', 'xilo', 'orff', 'corpoOstinato']);
+      for (const part of parts) {
+        const displayed = ensembleNotes(part, getMeter(score.timeSignature).barSteps);
+        const played = concert.tracks.filter(t => t.layerId === part.layerId).flatMap(t => t.notes.filter(n => !n.isRest));
+        assert.deepEqual(displayed.map(n => [n.step, n.duration, n.rowId]),
+          played.map(n => [n.step, n.duration, n.sound || n.pitch]));
+      }
+    }
+  }
+});
+
+test('live mixer changes only the requested channel and keeps its state across stops', () => {
+  const { mixer } = withMixer(buildFullScore());
+  const master = { context: { currentTime: 3, createGain() {
+    return {
+      context: this, connect() {}, disconnect() { this.closed = true; },
+      gain: { setTargetAtTime(value, time) { assert.equal(time, 3); this.value = value; } },
+    };
+  } } };
+  const keys = [channelId('voce1'), channelId('voce2'), channelId('xilo'),
+    channelId('orff', 'claves'), channelId('orff', 'triangle'), channelId('corpoOstinato', 'clap')];
+  mixer.setMuted(keys[0], true);
+  const nodes = keys.map(key => mixer.output(key, master));
+  assert.equal(nodes[0].gain.value, 0);
+  mixer.setMuted(keys[0], false);
+  mixer.setMuted(keys[3], true);
+  assert.deepEqual(nodes.map(n => n.gain.value), [1, 1, 1, 0, 1, 1]);
+  mixer.disconnect();
+  assert.ok(nodes.every(n => n.closed));
+  assert.equal(mixer.output(keys[3], master).gain.value, 0);
+});
 
 test('each concert offers distinct four-bar previews with all five parts', () => {
   for (const score of [buildFullScore(), ...Object.keys(SONG_PIECES).map(buildSongFullScore)]) {
@@ -21,6 +59,8 @@ test('each concert offers distinct four-bar previews with all five parts', () =>
         assert.ok(track.notes.every(n => n.step >= 0 && n.step + n.duration <= preview.totalSteps));
       }
       const hits = preview.tracks.filter(t => !melodic(t)).flatMap(t => t.notes);
+      const { pulseSteps } = getMeter(score.timeSignature);
+      assert.ok(hits.every(n => n.step % pulseSteps === 0 && n.duration >= pulseSteps));
       if (id !== 'original') assert.equal(new Set(hits.map(n => n.step)).size, hits.length);
       rhythms.add(JSON.stringify(hits.map(n => [n.step, n.sound])));
     }
@@ -30,19 +70,21 @@ test('each concert offers distinct four-bar previews with all five parts', () =>
 
 test('each percussion line fills every measure and keeps the attacks of the playback score', () => {
   function check(score, parts) {
-    const { barSteps } = getMeter(score.timeSignature);
+    const { barSteps, pulseSteps } = getMeter(score.timeSignature);
     for (const part of parts.filter(p => p.section === 'rhythm')) {
       const actual = ensembleNotes(part, barSteps);
       const playback = score.tracks.filter(t => t.layerId === part.layerId).flatMap(t => t.notes);
       for (const sound of part.allowedSounds) {
-        const line = fillScoreRests(actual.filter(n => n.sound === sound), sound, barSteps, score.totalSteps);
+        const line = fillScoreRests(actual.filter(n => n.sound === sound), sound, barSteps, score.totalSteps, pulseSteps);
         const timing = n => [n.step, n.duration];
         assert.deepEqual(line.filter(n => !n.isRest).map(timing), playback.filter(n => n.sound === sound).map(timing), part.id);
         let step = 0;
         for (const n of line) {
           assert.equal(n.step, step, part.id);
-          assert.ok([4, 8, 16].includes(n.duration));
-          assert.ok(step % barSteps + n.duration <= barSteps, part.id);
+          if (part.layerId !== 'corpoParole') {
+            assert.ok(n.duration >= pulseSteps);
+            assert.ok(step % barSteps + n.duration <= barSteps, part.id);
+          }
           step += n.duration;
         }
         assert.equal(step, score.totalSteps, part.id);

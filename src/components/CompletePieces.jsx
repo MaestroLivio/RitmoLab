@@ -45,6 +45,8 @@ import RhythmTapGame from './RhythmTapGame';
 import EnsembleScore from './EnsembleScore';
 import ArrangementChecklist, { useArrangement } from './ArrangementChecklist';
 import { arrange } from '../data/arrangements';
+import { withMixer } from '../engine/ScoreMixer';
+import TempoControl from './TempoControl';
 
 const LESSON_TABS = [
   { id: 'piano', label: 'Il piano della lezione', icon: Flag },
@@ -60,21 +62,6 @@ function FamilyChip({ familyId }) {
       <span aria-hidden="true">{family.icon}</span>
       {family.label}
     </span>
-  );
-}
-
-function TempoControl({ tempo, onChange, disabled }) {
-  return (
-    <label className="pieces-tempo">
-      <span>Tempo</span>
-      <input
-        type="range" min="50" max="108" step="2" value={tempo}
-        disabled={disabled}
-        onChange={event => onChange(Number(event.target.value))}
-        aria-label="Tempo di prova in battiti al minuto"
-      />
-      <output>{tempo} BPM</output>
-    </label>
   );
 }
 
@@ -105,10 +92,11 @@ export default function CompletePieces() {
   const currentScoreRef = useRef(null);
 
   const lesson = openLessonId ? LESSONS.find(item => item.id === openLessonId) || null : null;
-  const lessonScore = useMemo(() => (lesson ? buildLessonScore(lesson) : null), [lesson]);
+  const lessonScore = useMemo(() => (lesson ? withMixer(buildLessonScore(lesson)) : null), [lesson]);
   const parts = useMemo(() => (lesson ? buildLessonParts(lesson) : []), [lesson]);
   const fullScore = useMemo(() => buildFullScore(), []);
   const choice = useArrangement(COMPLETE_PIECE.id);
+  const concert = useMemo(() => withMixer(arrange(fullScore, choice.selected.id)), [fullScore, choice.selected.id]);
   const sections = useMemo(() => sectionStartBars(), []);
   const summary = useMemo(
     () => (lesson ? piecesProgress.summarize(lesson.id, parts) : null),
@@ -172,7 +160,7 @@ export default function CompletePieces() {
     if (!lessonScore) return;
     start('lesson', lessonScore);
   };
-  const playForm = () => start('form', arrange(fullScore, choice.selected.id));
+  const playForm = () => start('form', concert);
 
   const enterLesson = id => {
     const next = LESSONS.find(item => item.id === id);
@@ -376,7 +364,7 @@ export default function CompletePieces() {
                       </p>
                     )}
                   </div>
-                  <TempoControl tempo={tempo} onChange={setTempo} disabled={Boolean(playing)} />
+                  <TempoControl tempo={tempo} baseBpm={lesson.bpm} onChange={setTempo} disabled={Boolean(playing)} />
                   <button type="button" className="pieces-play" onClick={toggleMic} aria-pressed={micActive}>
                     {micActive ? <MicOff size={17} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
                     {micActive ? 'Microfono acceso' : 'Canta'}
@@ -547,7 +535,7 @@ export default function CompletePieces() {
               <p>{COMPLETE_PIECE.outcome}</p>
             </div>
             <div className="pieces-form-actions">
-              <TempoControl tempo={tempo} onChange={setTempo} disabled={Boolean(playing)} />
+              <TempoControl tempo={tempo} baseBpm={COMPLETE_PIECE.bpm} onChange={setTempo} disabled={Boolean(playing)} />
               <button type="button" className="pieces-play" onClick={playForm}>
                 {playing === 'form'
                   ? <Square size={17} aria-hidden="true" />
@@ -569,6 +557,8 @@ export default function CompletePieces() {
             </span>
           </div>
 
+          <EnsembleScore key={choice.selected.id} score={concert} position={position}
+            playing={playing === 'form'} onPlay={playForm} />
           <ArrangementChecklist choice={choice} score={fullScore} playing={playing}
             onPreview={score => start(score.preview, score)} onStop={stopPlayback} />
           <section className="pieces-ensemble" aria-labelledby="ensemble-title">

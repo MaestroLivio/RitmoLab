@@ -1,3 +1,23 @@
+// Nel concerto una stessa parte può essere distribuita su più sezioni.
+// Conserva il tempo assoluto, compresi i silenzi prima del primo ingresso.
+export function concertParts(score) {
+  const grouped = new Map();
+  for (const { layerId, notes } of score.tracks) {
+    if (!grouped.has(layerId)) grouped.set(layerId, []);
+    const target = grouped.get(layerId);
+    for (const n of notes) {
+      if (!n.isRest) target.push({ ...n, rowId: n.sound || n.pitch, lyric: layerId === 'voce1' ? n.lyric : undefined });
+    }
+  }
+  return ['voce1', 'voce2', 'xilo', 'orff', 'corpoOstinato']
+    .filter(id => grouped.has(id))
+    .map(layerId => ({
+      id: layerId, layerId, entryBar: 1,
+      section: ['orff', 'corpoOstinato'].includes(layerId) ? 'rhythm' : 'melody',
+      targetNotes: grouped.get(layerId).sort((a, b) => a.step - b.step),
+    }));
+}
+
 // Le parti per lo studio iniziano alla prima battuta suonata. Nella
 // partitura d'insieme ogni rigo usa invece il tempo dell'intera lezione.
 export function ensembleNotes(part, barSteps) {
@@ -10,13 +30,14 @@ export function ensembleNotes(part, barSteps) {
 
 // Completa ogni rigo separatamente: un colpo di mani non riempie il
 // tempo mancante sul rigo dei piedi. Le pause servono solo alla lettura.
-export function fillScoreRests(notes, rowId, barSteps, totalSteps) {
+export function fillScoreRests(notes, rowId, barSteps, totalSteps, pulseSteps = 4) {
   const result = [];
   let cursor = 0;
   function restUntil(end) {
     while (cursor < end) {
+      const gap = Math.min(pulseSteps - cursor % pulseSteps, end - cursor);
       const duration = cursor % barSteps === 0 && end - cursor >= barSteps && barSteps === 16
-        ? 16 : Math.min(4, end - cursor);
+        ? 16 : gap === 5 ? 4 : gap;
       result.push({ id: `rest-${rowId}-${cursor}`, rowId, step: cursor, duration, isRest: true });
       cursor += duration;
     }

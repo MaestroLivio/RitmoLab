@@ -68,13 +68,13 @@ assert.equal(wishNote(96).duration, 8, 'We Wish: Year è una minima');
 assert.equal(REPERTOIRE.wish.notes.at(-1).isRest, true, 'We Wish: la battuta finale chiude con una pausa di un quarto');
 const wishXiloPart = buildSongParts('wish', SONG_PIECES.wish.lessons.find(lesson => lesson.id === 'wish-L4'))
   .find(part => part.layerId === 'xilo');
-assert.equal(wishXiloPart.bars, 13, 'We Wish: edizione in quarti per il concerto');
-assert.equal(wishXiloPart.targetNotes.some(note => note.step === 96), false, 'Lo xilofono lascia il Si bemolle alla voce');
+assert.equal(wishXiloPart.bars, 9, 'We Wish: nove battute anche in concerto');
+assert.equal(wishXiloPart.targetNotes.some(note => note.step === 66), false, 'Lo xilofono lascia il Si bemolle alla voce');
 const wishFull = buildSongFullScore('wish');
-const wishVoiceFlat = wishFull.tracks.find(track => track.id === 'voce1').notes.find(note => note.step === 96);
+const wishVoiceFlat = wishFull.tracks.find(track => track.id === 'voce1').notes.find(note => note.step === 66);
 assert.equal(wishVoiceFlat.accidental, -1, 'We Wish voce: il Si bemolle resta');
 const wishSolo = wishFull.spans.find(span => span.id === 'solo');
-const wishXiloFlatFull = wishFull.tracks.find(track => track.id === 'xilo').notes.find(note => note.step === wishSolo.first + 96);
+const wishXiloFlatFull = wishFull.tracks.find(track => track.id === 'xilo').notes.find(note => note.step === wishSolo.first + 66);
 assert.equal(wishXiloFlatFull.isRest, true, 'La partitura diatonica mostra una pausa al Si bemolle');
 const wishVoicePart = buildSongParts('wish', SONG_PIECES.wish.lessons.find(lesson => lesson.id === 'wish-L1'))
   .find(part => part.layerId === 'voce1');
@@ -89,6 +89,11 @@ assert.deepEqual(
   'We Wish parole e voce: stesse posizioni sulla griglia',
 );
 const jingle = buildSongFullScore('jingle');
+const jingleLead = jingle.tracks.find(t => t.id === 'voce1').notes;
+assert.deepEqual(jingleLead.filter(n => n.step >= 16 && n.step < 32).map(n => [n.lyric, n.duration]),
+  [['snow', 12], ['In', 2], ['a', 2]]);
+assert.deepEqual(jingleLead.filter(n => n.step >= 296 && n.step < 320).map(n => [n.lyric, n.duration]),
+  [['all', 6], ['the', 2], ['way!', 16]]);
 const sectionLength = 16 * getMeter('4/4').barSteps;
 assert.equal(REPERTOIRE.jingle.totalSteps, 2 * sectionLength);
 assert.equal(jingle.totalSteps, 5 * sectionLength);
@@ -166,12 +171,15 @@ for (const span of twinkle.spans.filter(s => s.id !== 'intro')) {
 }
 assert.equal(patterns.size, 2);
 for (const score of [twinkle, ...Object.keys(SONG_PIECES).map(buildSongFullScore)]) {
-  const { barSteps } = getMeter(score.timeSignature);
+  const { barSteps, pulseSteps } = getMeter(score.timeSignature);
   for (const track of score.tracks) {
     for (const note of track.notes) {
-      assert.equal(note.step % 4, 0, track.id);
-      assert([4, 8, 16].includes(note.duration), track.id);
-      assert(splitNotation(note, barSteps).every(part => [4, 8, 16].includes(part.duration)), track.id);
+      const notation = splitNotation(note, barSteps);
+      assert.equal(notation.reduce((sum, part) => sum + part.duration, 0), note.duration, track.id);
+      if (['orff', 'corpoOstinato'].includes(track.layerId)) {
+        assert.equal(note.step % pulseSteps, 0, track.id);
+        assert(notation.every(part => part.duration >= pulseSteps), track.id);
+      }
     }
   }
 }
@@ -317,10 +325,25 @@ for (const [id, song] of Object.entries(SONG_PIECES)) {
   for (const lesson of song.lessons) {
     const parts = buildSongParts(id, lesson);
     assert.deepEqual(new Set(parts.map(p => p.layerId)), new Set(lesson.play.layers), lesson.id);
-    for (const part of parts) assert(part.targetNotes.every(n => n.step % 4 === 0 && [4, 8, 16].includes(n.duration)), part.id);
+    const { pulseSteps } = getMeter(score.timeSignature);
+    for (const part of parts.filter(p => ['orff', 'corpoOstinato'].includes(p.layerId))) {
+      assert(part.targetNotes.every(n => n.step % pulseSteps === 0 && n.duration >= pulseSteps), part.id);
+    }
   }
-  const sung = notes => notes.filter(n => !n.isRest).map(n => [n.pitch, n.accidental, n.lyric]);
-  assert.deepEqual(sung(song.song.notes), sung(REPERTOIRE[id].notes), `${id}: altezze e sillabe conservate`);
+  assert.equal(score.timeSignature, REPERTOIRE[id].timeSignature);
+  const sung = notes => notes.filter(n => !n.isRest).map(n => [n.step, n.duration, n.pitch, n.accidental, n.lyric]);
+  const lead = score.tracks.find(t => t.id === 'voce1').notes.filter(n => n.step < REPERTOIRE[id].totalSteps);
+  const original = REPERTOIRE[id].notes.map(n => ({ ...n, pitch: n.referencePitch || n.pitch }));
+  assert.deepEqual(sung(lead), sung(original), `${id}: melodia e ritmo originali`);
+  for (const span of score.spans.filter(s => ['solo', 'finale'].includes(s.id))) {
+    const xilo = score.tracks.find(t => t.id === 'xilo').notes
+      .filter(n => n.step >= span.first && n.step < span.last && !n.isRest);
+    for (const note of xilo) {
+      const source = span.source ?? (span.id === 'finale' ? song.song.totalSteps - (span.last - span.first) : 0);
+      const expected = original.find(n => n.step === source + note.step - span.first);
+      assert.deepEqual([note.pitch, note.duration], [expected.pitch, expected.duration], `${id}: xilofono ${span.id}`);
+    }
+  }
   if (id !== 'jingle') {
     const bySection = section => {
       const { first, last } = score.spans.find(s => s.id === section);
