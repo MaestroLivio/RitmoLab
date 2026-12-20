@@ -133,12 +133,20 @@ try {
   await waitFor(() => js(`!!document.querySelector('.ensemble-blocks span')?.style.backgroundColor`), 'blocchi colorati');
   await js(`document.querySelector('.concert-notation button').click()`);
   await waitFor(() => js(`!!document.querySelector('.ensemble .music-glyph')`), 'ritorno al pentagramma');
+  // Il concerto contiene quattro sezioni. Verifica anche il tempo massimo;
+  // sul runner macOS il clock audio senza periferica può avanzare lentamente.
+  await js(`{
+    const tempo = document.querySelector('.pieces-tempo input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(tempo, tempo.max);
+    tempo.dispatchEvent(new Event('input', { bubbles: true }));
+  }`);
+  await waitFor(() => js(`document.querySelector('.pieces-tempo output').textContent.includes('150%')`), 'tempo al 150%');
   await js(`document.querySelector('.ensemble .pieces-play').click()`);
   await waitFor(() => js(`document.querySelector('.concert-info').textContent.includes('Preparati')`), 'conto alla rovescia');
   await waitFor(() => js(`document.querySelector('.concert-words [aria-current]')?.textContent === 'Rain' &&
     document.querySelector('.concert-info').textContent.includes('Cosce')`), 'testo e gesto sincronizzati');
   await waitFor(() => js(`document.querySelector('.pieces-player').textContent.includes('Fine dell’esecuzione') &&
-    !document.querySelector('.ensemble-cursor')`), 'fine senza ripetizione', 120_000);
+    !document.querySelector('.ensemble-cursor')`), 'fine senza ripetizione', 240_000);
 
   await js(`press('Laboratorio')`);
   await waitFor(() => js(`!!findButton('Strumenti')`), 'barra di lavoro');
