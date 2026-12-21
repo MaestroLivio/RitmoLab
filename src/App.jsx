@@ -26,6 +26,9 @@ import RhythmTapGame from './components/RhythmTapGame';
 import DictationGame from './components/DictationGame';
 import LevelSelector from './components/LevelSelector';
 import PiecesHub from './components/PiecesHub';
+import PhrasePath, { lastPhrase } from './components/PhrasePath';
+import { songFor } from './gym/phrases';
+import { personal, readPersonal } from './engine/Profile';
 import InstrumentariumModal from './components/InstrumentariumModal';
 import OfflineBadge from './components/OfflineBadge';
 import SettingsModal from './components/SettingsModal';
@@ -82,8 +85,25 @@ export default function App() {
   const [updateMode, setUpdateMode] = useState(() => window.ritmoLabAPI?.updates ? 'auto' : null);
   const closeUpdate = React.useCallback(() => setUpdateMode(null), []);
   const [userScoreNotes, setUserScoreNotes] = useState([]);
-  const [sandboxNotes, setSandboxNotes] = useState([]);
-  const [sandboxConfig, setSandboxConfig] = useState(null);
+  const [phrase,setPhrase]=useState(null);
+  const [sandboxNotes, setSandboxNotes] = useState(()=>readPersonal('ritmolab.draft')?.notes||[]);
+  const [sandboxConfig, setSandboxConfig] = useState(()=>readPersonal('ritmolab.draft')?.config||null);
+  const [draftError,setDraftError]=useState(false);
+  useEffect(()=>{
+    if(!sandboxConfig)return;
+    try {
+      localStorage.setItem(personal('ritmolab.draft'),JSON.stringify({notes:sandboxNotes,config:sandboxConfig}));
+      setDraftError(false);
+    }catch{setDraftError(true);}
+  },[sandboxNotes,sandboxConfig]);
+  function openPhrase(id,tempo,world,activity){
+    audioEngine.stopPlayback();
+    const saved=lastPhrase();
+    const source=id?{id,tempo}:saved;
+    setPhrase(world!=null?{...source,activity:activity||['echo','fly','drum','staff','final'][world]}:source);
+    setShowLevelSelector(false);
+    setAppMode('phrase');
+  }
   const [classMode, setClassMode] = useState(false);
   const [rhythmMode, setRhythmMode] = useState('body');
   const [teacherMessage, setTeacherMessage] = useState('');
@@ -500,6 +520,7 @@ export default function App() {
         {appMode === 'curriculum' && !showLevelSelector && (
           <div className="lesson-toolbar" aria-label="Modalità di lavoro">
             <span className="lesson-source-kind">{currentLevel.sourceKind}</span>
+            <button type="button" className="lesson-performance" onClick={()=>openPhrase(songFor(baseLevel),baseLevel.bpm)}>Prova il brano</button>
             {suggestedConcert && <button type="button" className="lesson-performance"
               onClick={() => openPieces(suggestedConcert)}>
               Concerto · Canta il brano intero
@@ -546,8 +567,11 @@ export default function App() {
               setLevelSelectorArea(null);
             }}
           />
+        ) : appMode === 'phrase' ? (
+          <PhrasePath initial={phrase} concert={openPieces} studio={openStudio} classMode={classMode} instruments={setShowInstrumentarium}/>
         ) : appMode === 'home' ? (
           <HomeMenu
+            onPhrase={openPhrase} recordingBusy={recordingBusy}
             section={homeSection}
             onSectionChange={setHomeSection}
             currentLevelId={currentLevelId}
@@ -566,17 +590,17 @@ export default function App() {
             onOpenSettings={() => setShowSettingsModal(true)}
           />
         ) : appMode === 'pieces' ? (
-          <PiecesHub key={concertId} initialConcert={concertId} />
+          <PiecesHub key={concertId} initialConcert={concertId} onPhrase={openPhrase}/>
         ) : appMode === 'sandbox' ? (
           // Free sandbox DAW mode (supports both Rhythmic Tablature and Melodic notation)
-          <GridEditor
+          <>{draftError&&<p role="alert">Bozza temporanea: spazio insufficiente. Esporta una copia.</p>}<GridEditor
             key="sandbox"
             initialNotes={sandboxNotes}
             levelConfig={SANDBOX}
             onNotesChange={setSandboxNotes}
             sandboxConfig={sandboxConfig}
             onSandboxConfigChange={setSandboxConfig}
-          />
+          /></>
         ) : subMode === 'tap' ? (
           // Rhythm Tap Game mode
           <RhythmTapGame
@@ -620,7 +644,8 @@ export default function App() {
 
       {/* Orff & Body Percussion Modal */}
       <InstrumentariumModal
-        isOpen={showInstrumentarium}
+        isOpen={!!showInstrumentarium}
+        practice={typeof showInstrumentarium==='object'?showInstrumentarium:null}
         onClose={() => setShowInstrumentarium(false)}
       />
 

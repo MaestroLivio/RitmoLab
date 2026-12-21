@@ -3,7 +3,11 @@
  * Handles persistence, font-size scaling, timing tolerance, MIDI state, and audio preferences.
  */
 
+import { personal, profile } from './Profile.js';
 const SETTINGS_STORAGE_KEY = 'ritmolab_settings_v1';
+const privateFields=new Set(['fontSize','timingTolerance','forceTrebleClef','showKodalySigns',
+  'continuousLoop','melodicInstrument','melodySurface','noteColors','colorNoteheads',
+  'exerciseBacking','showKeyboardShortcuts','enabledInstruments','midiSustain','midiStrings']);
 
 export const TIMING_TOLERANCES = {
   generous: {
@@ -108,7 +112,12 @@ export class SettingsManager {
       const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        this.settings = { ...this.settings, ...parsed };
+        const shared=Object.fromEntries(Object.entries(parsed).filter(([k])=>!privateFields.has(k)));
+        this.settings = { ...this.settings, ...(profile==='1'?parsed:shared) };
+      }
+      if(profile!=='1'){
+        const prefs=JSON.parse(localStorage.getItem(personal(SETTINGS_STORAGE_KEY))||'{}');
+        this.settings={...this.settings,...prefs};
       }
     } catch (e) {
       console.warn('Could not load settings:', e);
@@ -118,7 +127,17 @@ export class SettingsManager {
   saveSettings() {
     try {
       if (typeof localStorage === 'undefined') return;
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(this.settings));
+      if(profile==='1')localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(this.settings));
+      else {
+        const shared=JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY)||'{}');
+        const prefs={};
+        for(const [k,v] of Object.entries(this.settings)){
+          if(privateFields.has(k))prefs[k]=v;
+          else shared[k]=v;
+        }
+        localStorage.setItem(personal(SETTINGS_STORAGE_KEY),JSON.stringify(prefs));
+        localStorage.setItem(SETTINGS_STORAGE_KEY,JSON.stringify(shared));
+      }
       this.applyRootFontSize();
       this.notify();
     } catch (e) {

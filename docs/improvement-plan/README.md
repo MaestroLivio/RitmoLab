@@ -1,5 +1,7 @@
 # Piano di miglioramento RitmoLab
 
+**[Piano integrato dell’intero programma, dalla versione 1.21.0](piano-integrato.md)** — percorso dal gioco al concerto, interventi per area, priorità, prove di accettazione e checklist di avanzamento. I documenti seguenti descrivono le fasi precedenti.
+
 **[Diagnostica e piano operativo 1.11.2 · 13 dicembre 2026](1.11.2/README.md)** — prove ripetibili, interfacce, 88 missioni, 12 arrangiamenti, priorità e collaudo in classe. Di seguito il piano storico.
 
 **[Stato di attuazione nella 1.13.0](1.13.0.md)** — menu iniziale, lezioni saltabili, studio audio multitraccia, dispositivi e limiti dichiarati.

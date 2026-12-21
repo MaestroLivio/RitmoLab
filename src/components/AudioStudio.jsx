@@ -21,6 +21,7 @@ import { audioProjectStore } from '../engine/audio/AudioProjectStore';
 import { audioBufferToWav, downloadBlob, formatClock, safeFilename } from '../engine/audio/audioFormat';
 import { EFFECT_DEFS } from '../engine/audio/effects';
 import { recordingStore } from '../engine/RecordingStore';
+import { profile } from '../engine/Profile';
 import { useModalFocus } from '../hooks/useModalFocus';
 
 const TIME_SIGNATURES = [
@@ -641,7 +642,7 @@ export default function AudioStudio({ isOpen, onClose }) {
             <span className="audio-studio-mark" aria-hidden="true"><MusicWorld world={1} singing={isRecording} stars={Number(badgesManager.has('producer'))}/></span>
             <div>
               <h2 id="audio-studio-title">Studio audio</h2>
-              <p>Registra più tracce, monta i clip ed esporta il mix.</p>
+              <p>Profilo {profile} · Registra più tracce, monta i clip ed esporta il mix.</p>
             </div>
           </div>
           <label className="audio-project-name">

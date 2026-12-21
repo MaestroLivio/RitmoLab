@@ -45,7 +45,7 @@ export const instruments = {
   guitar:'Chitarra',violin:'Violino',trumpet:'Tromba',clarinet:'Clarinetto',sax:'Sax',harp:'Arpa',marimba:'Marimba',
   kick:'Cassa',clap:'Mani',hat:'Hi-hat',tambourine:'Tamburello',triangle:'Triangolo',claves:'Legnetti',
   feet:'Piedi',thighs:'Cosce',snap:'Dita',snare:'Rullante',conga:'Conga',djembe:'Djembe',
-  chest:'Petto',cymbals:'Piatti',
+  chest:'Petto',cymbals:'Piatti',shh:'Shh',
 };
 export const noteNames = ['DO','DO♯','RE','MI♭','MI','FA','FA♯','SOL','LA♭','LA','SI♭','SI'];
 export const shapes = ['●','▲','★','■','◒','◆','♥'];

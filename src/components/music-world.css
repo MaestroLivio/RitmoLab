@@ -42,3 +42,20 @@
   .studio-shell .concert-info .music-world { display:none; }
 }
 @media print { .music-world { display:none; } }
+.phrase-trail {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  gap:.75rem;padding:.8rem 0;
+}
+.phrase-trail button { display:grid;place-items:center;gap:.45rem;min-width:0; }
+.phrase-trail .music-world.panorama { height:4rem; }
+.phrase-path .gym-tools label { min-width:0;max-width:100%; }
+.phrase-path .gym-tools select { width:auto;max-width:100%; }
+.phrase-path [role=status] { padding:.85rem;border-inline-start:5px solid var(--tone);background:#f5f5ff; }
+@media(max-width:600px){
+  .phrase-trail {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .phrase-trail button:last-child {grid-column:1/-1;}
+  .phrase-trail .music-world.panorama {height:2.8rem;}
+}
+@media(prefers-reduced-motion:reduce){
+  .studio-shell .gym :is(button,.gym-friend,.gym-avatar){animation:none;transition:none;}
+}

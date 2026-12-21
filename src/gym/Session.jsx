@@ -93,8 +93,11 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
       if(r.history.length>8)r.history.shift();
       if(!o.stations)r.team[Math.floor(e.at/x.beats)%2]++;
       if(e.kind==='high')r.altitude=e.keys.indexOf(e.target)-1;
-      if(o.mode!=='Solo visuale'&&!o.quiet&&r.combo%5===0)
-        sound(audio,x.root+12,audio.ctx.currentTime,.25,'glockenspiel',.24);
+      if(o.mode!=='Solo visuale'&&!o.quiet&&r.combo%5===0){
+        const pitch=typeof e.target==='number'?e.target:x.root;
+        sound(audio,pitch,audio.ctx.currentTime,.25,'glockenspiel',.21);
+        if(r.combo%30===0)sound(audio,pitch+12,audio.ctx.currentTime+r.clock.period/2,.27,'glockenspiel',.18);
+      }
     }
     waitNext(r,x,o);
   }
@@ -272,20 +275,20 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
     <header>
       <button onClick={onExit}>Esci</button>
       <strong>{change||x.game.name}</strong>
-      {!o.hide&&!automatic&&<b>★ {r.score} {!o.noCombo&&`×${r.combo}`}</b>}
+      {!o.hide&&o.mode!=='Zen'&&!automatic&&<b>★ {r.score} {!o.noCombo&&`×${r.combo}`}</b>}
       {!o.simple&&<select aria-label="Notazione" value={r.stage} onChange={e=>{r.stage=+e.target.value;draw();}}>
         {[1,2,3,4,5,6,7,8].map(i=><option key={i} value={i}>♪ {i}</option>)}
       </select>}
       <button onClick={pause}>Pausa</button>
     </header>
-    {!o.hide&&!o.simple&&<progress max={20} value={r.energy} aria-label="Energia musicale"/>}
+    {!o.hide&&!o.simple&&o.mode!=='Zen'&&<progress max={20} value={r.energy} aria-label="Energia musicale"/>}
     <Scene exercise={x} run={r} options={o} current={current}/>
     <div className="gym-call" role="status">{r.error?'Audio non disponibile. Riapri il gioco.':message}
       {o.demo&&r.display>=0&&` · ${nameOf(current.target)}`}
       {o.teams&&` · Squadra ${Math.floor(Math.max(0,r.display)/x.beats)%2+1}`}
       {r.wait&&o.mode!=='Solo visuale'&&<button onClick={()=>{
         const start=Math.floor(current.at/x.beats)*x.beats;
-        const from=['echo','answer','bridge','build','duel'].includes(current.kind)?start-x.beats:start;
+        const from=x.phrase&&current.kind==='echo'?0:['echo','answer','bridge','build','duel'].includes(current.kind)?start-x.beats:start;
         const phrase=x.cues.filter(c=>c.at>=from&&c.at<=current.at);
         if(!phrase.length)sound(audio,current.target,audio.ctx.currentTime,.5,current.sound);
         for(const c of phrase)
@@ -295,7 +298,7 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
     <div className="gym-stations">
     {(o.stations?[0,1]:[0]).map(station=><div className="gym-pads" key={station}>
       {o.stations&&<b>{station+1} · ★ {r.team[station]}</b>}
-      {keys.map((key,i)=><button key={key} style={{'--ink':ink(key)}} aria-label={nameOf(key)}
+      {keys.map((key,i)=><button key={key} style={{'--ink':ink(key)}} aria-label={o.orchestra?`Gruppo ${i+1} · ${nameOf(key)}`:nameOf(key)}
         aria-pressed={o.orchestra?r.enabled.has(key):undefined}
         className={o.single&&i===r.scan||o.orchestra&&r.enabled.has(key)||o.demo&&key===current.target?'chosen':''}
         onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);if(!automatic)hit(key,'touch',e.timeStamp,false,station);}}
@@ -304,6 +307,7 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
           if(r.enabled.has(key))r.enabled.delete(key);else r.enabled.add(key);
           draw();
         }else if(!e.detail)hit(key,'touch',e.timeStamp,false,station);}}>
+        {o.orchestra&&`${['●','▲','■','◆'][i]} ${i+1} · `}
         {current.kind==='post'?<MiniNote m={key}/>:<>{typeof key==='number'&&r.stage<7?symbol(key)+' ':''}{nameOf(key)}</>}
         {!lim&&!o.simple&&<small>{mapping[i]?.toUpperCase()}</small>}
       </button>)}

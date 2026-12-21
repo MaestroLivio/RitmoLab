@@ -81,6 +81,11 @@ export function report(run,exercise) {
   const mistakes=notes.filter(e=>!e.result?.correct&&typeof e.result?.key==='number'&&typeof e.target==='number');
   const pair=mistakes.sort((a,b)=>mistakes.filter(e=>e.target===b.target).length-mistakes.filter(e=>e.target===a.target).length)[0];
   const skills={};
+  if(timing!=null)skills['Precisione ritmica']=timing;
+  if(timed.length){
+    skills['Ingressi senza anticipo']=percent(timed,e=>e.result.delta>=-40);
+    skills['Ingressi senza ritardo']=percent(timed,e=>e.result.delta<=40);
+  }
   for(const [name,kinds] of Object.entries({
     'Lettura':['staff','post','drop','rock','run','band'],
     'Altezze':['high','hunt','twins'],'Memoria':['echo','bridge','build','duel'],
@@ -91,7 +96,11 @@ export function report(run,exercise) {
     if(subset.length)skills[name]=percent(subset,e=>e.result?.correct);
   }
   const sung=notes.filter(e=>e.samples?.length);
-  if(sung.length)skills.Intonazione=percent(sung,e=>e.result.correct);
+  if(sung.length){
+    skills.Intonazione=percent(sung,e=>e.result.correct);
+    const stable=sung.filter(e=>e.result.stability!=null);
+    if(stable.length)skills['Stabilità vocale']=percent(stable,e=>e.result.stability<55);
+  }
   if(exercise.stage>=7)skills.Autonomia=accuracy;
   return {accuracy,timing,hit,skills,silence:percent(pauses,e=>!e.played),score:run.score,best:run.best,early:timed.filter(e=>e.result.delta<-40).length,
     late:timed.filter(e=>e.result.delta>40).length,focus:pair?[pair.target,pair.result.key]:[],
@@ -146,6 +155,7 @@ export function schedule(audio,exercise,run,options) {
     if(t<run.resume||t<0||options.click)play(down?'accent':'tick',t,.2,null,.38);
     if(t<run.resume||t<0)continue;
     if(t===end){
+      if(exercise.phrase)continue;
       const opening=exercise.level<3||['M1','M2'].includes(game.lesson?.id);
       for(const n of opening?[0,4,12]:[0,4,7,12])play(root+n,t,1,'piano',.26);
       continue;

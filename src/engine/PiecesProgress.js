@@ -3,7 +3,8 @@
  * Separato dai progressi degli 88 livelli: qui si registra parte per parte.
  */
 
-const STORAGE_KEY = 'ritmolab_pieces_progress_v1';
+import { personal } from './Profile.js';
+const STORAGE_KEY = personal('ritmolab_pieces_progress_v1');
 
 export class PiecesProgress {
   constructor() {

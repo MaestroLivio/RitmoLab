@@ -37,7 +37,7 @@ export default function ProjectManagerModal({
 
   const handleSave = () => {
     const title = projectTitle.trim() || `Partitura ${savedProjects.length + 1}`;
-    levelManager.saveProject({
+    const saved=levelManager.saveProject({
       title,
       notes: currentProjectData?.notes || [],
       bpm: currentProjectData?.bpm || 90,
@@ -48,6 +48,7 @@ export default function ProjectManagerModal({
       viewMode: currentProjectData?.viewMode,
     });
 
+    if(!saved)return window.alert('Partitura non salvata. Libera spazio e riprova.');
     refreshList();
     const earned=currentProjectData?.notes?.some(n=>!n.isRest&&(n.pitch||n.sound))&&badgesManager.award('composer');
     setSaveSuccessMsg(`"${title}" salvato!${earned?' ★ Distintivo Compositore':''}`);
@@ -64,7 +65,7 @@ export default function ProjectManagerModal({
   const handleDelete = (projId, e) => {
     e.stopPropagation();
     if (window.confirm('Vuoi eliminare questa partitura salvata?')) {
-      levelManager.deleteProject(projId);
+      if(!levelManager.deleteProject(projId))return window.alert('Eliminazione non riuscita.');
       refreshList();
     }
   };
@@ -89,7 +90,7 @@ export default function ProjectManagerModal({
       try {
         const parsed = JSON.parse(event.target.result);
         if (parsed && parsed.notes) {
-          levelManager.saveProject(parsed);
+          if(!levelManager.saveProject({...parsed,id:null}))return window.alert('Importazione non riuscita. Controlla lo spazio disponibile.');
           refreshList();
           setActiveTab('list');
         } else {

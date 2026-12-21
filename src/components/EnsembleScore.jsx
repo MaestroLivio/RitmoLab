@@ -6,6 +6,11 @@ import { ALL_RHYTHMIC_ROWS, PENTAGRAM_ROWS } from './StaffRenderer';
 import { ScoreNotes, ScoreStaff } from './ScoreEngraving';
 import { StaffGlyph } from './StaffGlyph';
 import ConcertGuide from './ConcertGuide';
+import { concertBar } from '../gym/phrases';
+import { lessonExercise } from '../gym/lessons';
+import { layers } from '../data/concertForm';
+import { readGym, profile, personal } from '../engine/Profile';
+import Session from '../gym/Session';
 import { useScoreSettings } from '../hooks/useScoreSettings';
 import { blockColors } from '../engine/NoteColors';
 
@@ -109,12 +114,14 @@ const Sheet = memo(function Sheet({ lines, score, barSteps, stepWidth, blocks, p
   </>;
 });
 
-export default function EnsembleScore({ parts, score, position, playing, onPlay, title }) {
+export default function EnsembleScore({ parts, score, position, playing, onPlay, title, tempo }) {
+  const [practice,setPractice]=useState(null);
+  const [feedback,setFeedback]=useState('');
   const stage = useRef(null);
   const [expanded, setExpanded] = useState(false);
   const [count, setCount] = useState(0);
   const [fontSize, setFontSize] = useState(() => {
-    try { return Math.min(60, Math.max(16, Number(localStorage.getItem('ritmolab.lyricSize')) || 32)); }
+    try { return Math.min(60, Math.max(16, Number(localStorage.getItem(personal('ritmolab.lyricSize'))) || 32)); }
     catch { return 32; }
   });
   const sheet = useRef(null);
@@ -129,6 +136,17 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay,
   const lines = useMemo(() => scoreLines(parts ?? concertParts(score), barSteps, score.totalSteps, pulseSteps), [parts, barSteps, score, pulseSteps]);
   const beat = Math.max(0, Math.min(score.totalSteps - pulseSteps, Math.floor(position / pulseSteps) * pulseSteps));
   const active = playing ? Math.floor(beat / barSteps) : bar;
+  const playable=useMemo(()=>concertBar(score,bar+1),[score,bar]);
+  function rehearse(game){
+    const options={...readGym()[profile]?.options,mode:'Allenamento',click:true,
+      bpm:Math.round((tempo||score.bpm||84)*4/pulseSteps),stage:game.kind==='staff'?6:2,
+      orchestra:false,stations:false,teams:false,second:false};
+    if(game.part==='xilo')options.instrument='xylophone';
+    const exercise=lessonExercise(game,options);
+    exercise.phrase=true;
+    exercise.events.forEach(e=>{e.vocal=false;});
+    setPractice({options,exercise});
+  }
   useEffect(() => {
     if (!expanded) return;
     const root = stage.current;
@@ -226,10 +244,18 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay,
       {title && <label>Testo <input type="range" min="16" max="60" step="2" value={fontSize}
         aria-label="Dimensione del testo" aria-valuetext={`${fontSize} px`} onChange={event => {
           setFontSize(Number(event.target.value));
-          try { localStorage.setItem('ritmolab.lyricSize', event.target.value); } catch { /* solo per questa sessione */ }
+          try { localStorage.setItem(personal('ritmolab.lyricSize'), event.target.value); } catch { /* solo per questa sessione */ }
         }} /> {fontSize} px</label>}
     </div>
-    {title && <ConcertGuide title={title} score={score} step={playing ? position : bar * barSteps}
+    {!expanded&&!playing&&<div className="repertoire-actions">
+      <strong>Prova battuta {bar+1}</strong>
+      {playable.map(game=><button key={game.part} onClick={()=>rehearse(game)}>{layers[game.part]}</button>)}
+      {!playable.length&&<span>Pausa di tutte le parti</span>}
+      <span role="status">{feedback}</span>
+    </div>}
+    {practice&&<div className="gym"><Session {...practice} mic={false} onExit={()=>setPractice(null)}
+      onEnd={r=>{setPractice(null);setFeedback(`Battuta ${bar+1} · ${layers[practice.exercise.game.part]} · ${r.hit}%`);}}/></div>}
+    {title && !practice&& <ConcertGuide title={title} score={score} step={playing ? position : bar * barSteps}
       count={playing ? count : 0} playing={playing} expanded={expanded} fontSize={fontSize} />}
     <div ref={sheet} className="ensemble-scroll" tabIndex={0} role="region"
       aria-label="Scorri insieme tutte le parti" onScroll={event => {

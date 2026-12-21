@@ -83,7 +83,7 @@ function SongCard({ piece, index, done, total, onOpen }) {
   );
 }
 
-export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConcert }) {
+export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConcert, onPhrase }) {
   const [songId, setSongId] = useState(initialConcert);
   const [lessonId, setLessonId] = useState(null);
   const [tab, setTab] = useState(initialConcert ? 'partitura' : 'percorso');
@@ -248,6 +248,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
           <div className="pieces-heading">
             <p className="pieces-eyebrow"><ListMusic size={15} aria-hidden="true" /> Brani completi</p>
             <h1 id="songs-title">Biblioteca di classe</h1>
+            <button className="pieces-play" onClick={()=>onPhrase()}>Prova una frase</button>
             <p className="pieces-summary">
               La partitura completa e il percorso di classe per ogni canto del repertorio.
               Scegli un canto per ascoltare, preparare le parti o suonare insieme.
@@ -534,6 +535,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
         <div className="pieces-heading">
           <p className="pieces-eyebrow"><ListMusic size={15} aria-hidden="true" /> {piece.italian}</p>
           <h1 id="song-title"><MusicWorld world={4}/> {piece.song.title}</h1>
+          <button className="pieces-play" onClick={()=>onPhrase(songId,model.data.tempo)}>Prova questa frase</button>
           <p className="pieces-summary">
             La partitura completa del canto, con la melodia, gli accordi, il corpo e lo strumentario.
             {repeatsChorus
@@ -640,7 +642,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
             <p>{fullScore.spans.map(span => `${1 + span.first / barSteps}. ${span.title}`).join(' → ')}</p>
           </div>
 
-          <EnsembleScore key={`${variant}-${model.key}`} score={concert} title={piece.song.title} position={position}
+          <EnsembleScore key={`${variant}-${model.key}`} score={concert} tempo={model.data.tempo} title={piece.song.title} position={position}
             playing={playing === 'score'} onPlay={() => play(concert)} />
           <ArrangementChecklist choice={choice} score={source} playing={playing} onPreview={play} onStop={stopPlayback} />
           <div className="pieces-scores">

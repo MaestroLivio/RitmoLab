@@ -11,6 +11,19 @@
 
 ## Manuale rapido
 
+### Dal primo ascolto al concerto
+
+Dal menu apri **Dal primo ascolto al concerto**. Comincia con le battute 1–2 di *Fra Martino*, oppure scegli un altro canto e una finestra di 1, 2, 4 o 8 battute. Se la finestra supera la fine, l’ascolto termina all’ultima battuta disponibile. **Prova il brano** nelle lezioni porta al canto di riferimento. **Applica al repertorio** dopo una partita propone la competenza del mondo appena visitato.
+
+1. Ascolta l’originale. **Imita** fa ascoltare prima di rispondere. Per cominciare puoi usare lo studio Do–Mi di *Fra Martino* e poi tornare alla frase con il Re.
+2. **Batti** segue la pulsazione della melodia, **Canta** accetta la voce o i tasti, **Leggi** propone il pentagramma e **Suona insieme** aggiunge basso e percussioni. Cambia tempo o notazione prima di giocare. Lo Strumentario riceve metro e pulsazione. In 6/8 il metronomo batte due volte per battuta.
+3. Dopo la prova puoi ripetere una battuta difficile. In Avventura ogni tappa conserva il miglior risultato della frase. Allenamento, Classe e Zen escludono il salvataggio delle stelle.
+4. **Crea una risposta** apre una bozza distinta dalla partitura originale e dal Laboratorio libero. Modifica la seconda battuta, confronta l’originale e torna alla frase. Per **Prova la mia copia** mantieni metro e numero di battute, con una sola melodia senza note sovrapposte. Salva le versioni da conservare anche nei progetti del Laboratorio.
+5. In *Fra Martino* puoi ascoltare il canone con il secondo ingresso alla terza battuta. **Apri concerto originale** lascia intatto l’arrangiamento. A riproduzione ferma, scegli **Battuta**, poi una parte presente sotto **Prova battuta**. Uscendo dal gioco ritrovi la partitura nella stessa posizione.
+6. Per registrare, avvia esplicitamente la registrazione dal mixer, suona, ferma e salva. Apri **Studio audio** per lavorare sulle tracce. Il pulsante Studio da solo non registra né importa automaticamente la partitura.
+
+**Riprendi** riapre brano, battute, attività, notazione, tempo e scelta della copia. Non riattiva il microfono. In **Insegnante · Classe e LIM** puoi dare un nome a una configurazione, salvarla e riusarla in un altro gioco dello stesso profilo. Le opzioni di accessibilità rimangono personali.
+
 ### Tastiera e suono live
 
 In **Impostazioni → Strumento della tastiera MIDI** scegli il timbro e premi **Ascolta** per provare un Do. Le preferenze restano sul dispositivo.
@@ -35,12 +48,16 @@ Le verifiche automatiche confrontano le note di almeno sei sedicesimi con gli ac
 
 Questi controlli non misurano il bilanciamento percepito né la qualità del timbro: per verificarli provare accordi, ribattuti e note lunghe sulla tastiera e sugli altoparlanti usati in classe.
 
-1. Apri **Impara**. Scegli un profilo numerato da 1 a 30. Non è necessario indicare il nome del bambino. Il profilo vale solo per la palestra e viene salvato in questo browser o nell'app locale. Cancellare i dati dell'app elimina anche i progressi.
+1. Scegli un profilo numerato da 1 a 30 nel menu o in **Impara**. Il cambio ricarica l’app. Prima di cambiare, salva il lavoro e termina le registrazioni. Non servono nomi. Ogni profilo ha lezioni, progressi dei brani, distintivi, progetti, registrazioni e opzioni di lettura propri. Porte, volumi generali e calibrazione dei dispositivi restano comuni. I profili sono selezionabili liberamente: non proteggono l’accesso ai dati. Cancellando i dati dell’app si perdono gli archivi locali.
+
+   Dopo l’aggiornamento trovi il precedente archivio comune nel profilo 1. Gli altri profili conservano i risultati della palestra e li ritrovano nelle lezioni. Il JSON del registro copre i livelli e i progetti scritti del profilo attivo: esportare separatamente i concerti e i mix. Non comprende le bozze automatiche, la palestra o le registrazioni.
 2. Scegli **Ritmo** o **Melodia** per un percorso guidato, oppure un mondo per trovare i suoi capitoli e i sei giochi da 20 livelli ciascuno. Ogni quinto livello propone una missione estesa, il ventesimo è il finale.
+
+   Apri il riepilogo sotto i livelli per vedere metro, battute, comandi e strategia di gioco. **Mostrami come** usa l’inizio della sequenza scelta. **Rigioca** mantiene le regole del tentativo precedente. **Varia la sequenza** cambia il numero di generazione, se il docente non lo ha fissato. Alcuni esercizi iniziali seguono una sequenza obbligata.
 3. Usa **Mostrami come** per vedere e ascoltare i primi eventi. Con **Gioca**, aspetta il conto e segui la linea o l'anello. Suona sui pulsanti, con i tasti indicati oppure con una tastiera MIDI collegata. Per le prove a un tasto puoi usare la barra spaziatrice. In Salta a tempo tieni premuto sulle piattaforme lunghe.
 4. Con **Pausa** o Esc puoi ripartire con il conto dalla battuta corrente. Con **Ripeti battuta** riprovi dal suo inizio. Le risposte già date nella battuta vengono azzerate solo se la ripeti. Alla fine puoi rigiocare con lo stesso seed o passare al livello consigliato.
 5. In **Medagliere e progressi** tocca un premio disponibile per attivarlo. Le stelle conservano il risultato migliore di ogni livello. Il conteggio delle serie riparte dopo un errore, i punti già ottenuti restano. Venti colpi riusciti caricano Superstar per quattro battute dalla prossima stanghetta.
-6. Dopo **Il compositore fantastico** o **Costruisci la melodia**, apri **Il mio studio**: cambia note, timbri, durate e pause, ascolta e salva. La mappa riapre l'ultima creazione del profilo. Un nuovo salvataggio sostituisce la precedente. Lo studio della palestra è distinto dal registratore multitraccia.
+6. Dopo **Il compositore fantastico** o **Costruisci la melodia**, apri **Il mio studio**: cambia note, timbri, durate e pause, ascolta e salva. La mappa elenca le creazioni del profilo. Ogni salvataggio aggiunge una versione. Lo studio della palestra è distinto dal registratore multitraccia.
 
 ### I due viaggi guidati
 
@@ -51,7 +68,7 @@ Le 48 missioni di Ritmo e le 40 di Melodia conservano l'ordine originale in 8 e 
 - **Ascolta e trova**: ascolta tutta la frase prima di scegliere una delle tre risposte.
 - **Inventa**: riempi le battute con suoni e pause, riascolta e verifica. In M40 completa entrambe le voci. Puoi riaprire l'ultima composizione riuscita.
 
-La soglia iniziale per l'esecuzione è 80%. Allenamento, Zen e Classe non salvano le missioni. Il profilo 1 condivide progressi e stelle con le lezioni complete, gli altri profili hanno risultati separati. Le prove scritte riuscite si salvano nella palestra senza sostituire i lavori nell'editor. **Apri lezione completa** porta all'attività originale con il registro comune.
+La soglia iniziale per l'esecuzione è 80%. Allenamento, Zen e Classe non salvano le missioni. Ogni profilo condivide progressi e stelle con le proprie lezioni complete. Le prove scritte riuscite si salvano nella palestra senza sostituire i lavori nell'editor. **Apri lezione completa** porta all'attività originale.
 
 ### Memorizzare la tonalità
 

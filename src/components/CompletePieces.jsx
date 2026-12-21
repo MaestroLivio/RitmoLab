@@ -73,7 +73,7 @@ function Stars({ stars = 0 }) {
   );
 }
 
-export default function CompletePieces({ openConcert }) {
+export default function CompletePieces({ openConcert, onPhrase }) {
   const [tab, setTab] = useState(openConcert ? 'forma' : 'percorso');
   const [openLessonId, setOpenLessonId] = useState(null);
   const [lessonTab, setLessonTab] = useState('piano');
@@ -445,6 +445,7 @@ export default function CompletePieces({ openConcert }) {
         <div className="pieces-heading">
           <p className="pieces-eyebrow"><ListMusic size={15} aria-hidden="true" /> Brani completi · percorso di classe</p>
           <h1 id="pieces-title"><MusicWorld world={4} stars={completedLessons}/> {COMPLETE_PIECE.title}</h1>
+          <button className="pieces-play" onClick={()=>onPhrase('twinkle',model.data.tempo)}>Prova questa frase</button>
           <p className="pieces-italian">{COMPLETE_PIECE.italianTitle} · {COMPLETE_PIECE.origin}</p>
           <p className="pieces-summary">{COMPLETE_PIECE.summary}</p>
         </div>
@@ -548,7 +549,7 @@ export default function CompletePieces({ openConcert }) {
             </span>
           </div>
 
-          <EnsembleScore key={`${variant}-${model.key}`} score={concert} title={COMPLETE_PIECE.title} position={position}
+          <EnsembleScore key={`${variant}-${model.key}`} score={concert} tempo={model.data.tempo} title={COMPLETE_PIECE.title} position={position}
             playing={playing === 'form'} onPlay={playForm} />
           <ArrangementChecklist choice={choice} score={fullScore} playing={playing}
             onPreview={score => start(score.preview, score, model.data.tempo)} onStop={stopPlayback} />

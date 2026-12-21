@@ -1,5 +1,9 @@
 import React from 'react';
 import Gym from '../gym/Gym';
+import { profile, selectProfile } from '../engine/Profile';
+import { lastPhrase } from './PhrasePath';
+import { REPERTOIRE } from '../data/repertoire';
+import { activities } from '../gym/phrases';
 import MusicWorld from './MusicWorld';
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Headphones, Home,
@@ -28,6 +32,7 @@ function MenuCard({ icon, eyebrow, title, description, meta, action, onClick, to
 }
 
 export default function HomeMenu({
+  onPhrase, recordingBusy,
   section = 'main',
   onSectionChange,
   currentLevelId,
@@ -48,6 +53,12 @@ export default function HomeMenu({
   const currentLevel = currentLevelId ? levelManager.getLevelById(currentLevelId) : null;
   const currentStatus = currentLevel ? levelManager.getLevelStatus(currentLevel.id) : null;
   const complete = Math.max(0, Math.min(100, stats?.completionPercentage || 0));
+  const saved=lastPhrase();
+  const path=<div className="gym-tools">
+    <button className="pieces-play" onClick={()=>onPhrase()}>{saved?
+      `Riprendi · ${REPERTOIRE[saved.id].title} · battuta ${saved.first} · ${activities[saved.activity]}${saved.variant?' · copia':''}`:
+      'Dal primo ascolto al concerto · Fra Martino'}</button>
+  </div>;
 
   if (section === 'learn') {
     return (
@@ -63,7 +74,8 @@ export default function HomeMenu({
           </span>
         </nav>
 
-        <Gym {...{onOpenLessons,onOpenLesson,onMissionComplete,classMode}} />
+        {path}
+        <Gym {...{onOpenLessons,onOpenLesson,onMissionComplete,classMode,recordingBusy,onPhrase}} />
 
         <div className="home-footer-actions">
           <button type="button" className="editor-icon" onClick={onOpenInstrumentarium}>
@@ -93,11 +105,15 @@ export default function HomeMenu({
           </div>
         </div>
         <div className="home-hero-stats" aria-label="I tuoi progressi">
+          <label>Profilo <select className="text-slate-800 bg-white rounded-lg p-2" value={profile} disabled={recordingBusy}
+            onChange={e=>selectProfile(e.target.value)}>
+            {Array.from({length:30},(_,i)=><option key={i}>{i+1}</option>)}</select></label>
           <span><Trophy className="w-4 h-4" aria-hidden="true" /> {stats?.completedLevels || 0}/88 missioni</span>
           <span><Star className="w-4 h-4" aria-hidden="true" /> {stats?.totalStarsEarned || 0} stelle</span>
           <span><CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {complete}% del percorso</span>
         </div>
       </header>
+      {path}
 
       {currentLevel && showResume && (
         <section className="home-continue" aria-label="Riprendi la lezione">

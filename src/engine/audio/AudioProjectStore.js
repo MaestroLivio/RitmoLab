@@ -7,7 +7,8 @@ import { audioBufferToWav, computePeaks } from './audioFormat.js';
 import { createProject, normalizeProject } from './AudioProject.js';
 import { appendPerformance } from './PerformanceMixer.js';
 
-const DB_NAME = 'ritmolab-audio-studio';
+import { personal } from '../Profile.js';
+const DB_NAME = personal('ritmolab-audio-studio');
 const DB_VERSION = 1;
 const PROJECTS = 'projects';
 const ASSETS = 'assets';

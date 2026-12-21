@@ -4,7 +4,8 @@
 
 import { ALL_LEVELS, RHYTHMIC_LEVELS, MELODIC_LEVELS } from '../data/curriculum.js';
 
-const STORAGE_KEY = 'ritmolab_progress_v1';
+import { personal, profile, readGym } from './Profile.js';
+const STORAGE_KEY = personal('ritmolab_progress_v1');
 const LEVEL_IDS = new Set(ALL_LEVELS.map(level => level.id));
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const validNotes = notes => Array.isArray(notes) && notes.every(note =>
@@ -52,6 +53,16 @@ export class LevelManager {
           scores: parsed.scores || {},
           savedProjects: parsed.savedProjects || [],
         };
+      } else if (profile !== '1') {
+        // Import only the selected child's previous gym results, once.
+        const missions = readGym()[profile]?.missions || {};
+        for (const {id} of ALL_LEVELS) {
+          if (!missions[id]?.completed) continue;
+          this.progress.scores[id] = {...missions[id]};
+          if (!this.progress.unlockedLevels.includes(id)) this.progress.unlockedLevels.push(id);
+          this.unlockNextLevel(id);
+        }
+        if (Object.keys(this.progress.scores).length) this.saveProgress();
       }
     } catch (e) {
       console.warn('Could not load progress from localStorage:', e);
@@ -62,8 +73,10 @@ export class LevelManager {
     if (typeof localStorage === 'undefined') return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.progress));
+      return true;
     } catch (e) {
       console.error('Could not save progress to localStorage:', e);
+      return false;
     }
   }
 
@@ -221,13 +234,17 @@ export class LevelManager {
       createdAt: existingIdx >= 0 ? this.progress.savedProjects[existingIdx].createdAt : now,
     };
 
+    const previous=this.progress.savedProjects.slice();
     if (existingIdx >= 0) {
       this.progress.savedProjects[existingIdx] = projectData;
     } else {
       this.progress.savedProjects.unshift(projectData);
     }
 
-    this.saveProgress();
+    if(this.saveProgress()===false){
+      this.progress.savedProjects=previous;
+      return null;
+    }
     return projectData;
   }
 
@@ -240,8 +257,12 @@ export class LevelManager {
   }
 
   deleteProject(id) {
+    const previous=this.getSavedProjects();
     this.progress.savedProjects = this.getSavedProjects().filter(p => p.id !== id);
-    this.saveProgress();
+    if(this.saveProgress()===false){
+      this.progress.savedProjects=previous;
+      return false;
+    }
     return true;
   }
 }

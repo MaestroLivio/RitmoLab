@@ -41,6 +41,7 @@ export function Friend({world=5,bounce=0,happy=false,singing=false,costume={}}) 
 export function Landscape({world:w,beat=0,lights=0,still=false}) {
   const tint=worlds[w][2];
   const pulse=still?0:Math.cos(beat*Math.PI*2);
+  const unlocked=[1,5,15,30,60,120,240,360].filter(n=>lights>=n).length;
   return <svg className="gym-land" viewBox="0 0 720 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <circle cx="580" cy="68" r="53" fill="#fff2b1"/>
     {[0,1,2].map(i=><path key={i} transform={`translate(${i*308-(still?0:beat*3%308)} ${35+27*(i%2)})`}
@@ -56,6 +57,17 @@ export function Landscape({world:w,beat=0,lights=0,still=false}) {
       </g>)}
     </g>
     <path d="M0 221Q130 197 245 228T480 221T720 222V300H0" fill={w===0?'#16bbda':tint}/>
+    {list(unlocked).map(i=><g key={i} transform={`translate(${360+(i%2?-1:1)*Math.ceil(i/2)*83} ${213+(i%3)*8+pulse*4})`} stroke="#27234e" strokeWidth="3" strokeLinejoin="round">
+      {w===0?<><path d="M-31 0H31L19 15H-16Z" fill="#ffb448"/><path d="M0 -51V0M-3 -47L-27 -6H-3Z" fill="#fff5c3"/>
+        <path d="M5 -42L26 -7H5Z" fill="#ee6280"/></>:
+       w===1?<><path d="M-8 -7Q-44 -39 -37 -5Q-28 11 -6 6M8 -7Q44 -39 37 -5Q28 11 6 6" fill="#fff6cd"/>
+        <ellipse rx="11" ry="17" fill="#ffba38"/><path d="M-6 -4L0 3L6 -4" fill="none"/></>:
+       w===2?<><circle cy="-23" r="20" fill="#8ad362"/><circle cx="-11" cy="-41" r="7" fill="white"/><circle cx="11" cy="-41" r="7" fill="white"/>
+        <path d="M-10 -25Q0 -13 10 -25" fill="none"/><path d="M-21 -10H21L17 14H-17Z" fill="#ffb745"/>
+        <ellipse cy="-10" rx="21" ry="6" fill="#ffedbd"/><path d={`M-27 ${-26+pulse*7}L-13 -10M27 ${-26-pulse*7}L13 -10`} strokeLinecap="round"/></>:
+       w===3?<><path d="M0 16V-42" strokeWidth="5"/><path d="M-13 -49L0 -66 13 -49V-27H-13Z" fill="#ffe478"/></>:
+       <><path d="M0 14Q16 -3 0 -21" fill="none"/><ellipse cy="-41" rx="17" ry="21" fill={['#ffd74d','#31d4c2','#f67ca7'][i%3]}/></>}
+    </g>)}
     {list(Math.min(24,lights)).map(i=><text key={i} x={22+i*87%690} y={275-16*(i%3)+pulse*3} fontSize="27" fill="#ffeb83">★</text>)}
   </svg>;
 }
@@ -77,6 +89,21 @@ export function MiniNote({m}){
 }
 function accidental(m){return label(m).includes('♯')?1:label(m).includes('♭')?-1:null;}
 function Journey({r,kind,pulse,active,beat,height}){
+  if(kind==='drum'||kind==='duel')return <g transform={`translate(52 232) scale(1 ${active?.85:1})`} stroke="#292452" strokeWidth="4">
+    <path d="M-37 -22V23Q0 42 37 23V-22" fill="#ed745b"/>
+    <path d="M-36 -20L-18 25 0 -13 18 25 36 -20" stroke="#ffe8a6" fill="none"/>
+    <ellipse cy="-21" rx="37" ry="13" fill={active?'#ffe989':'#fff8e4'}/>
+    <path d={`M-37 -64L-16 ${active?-19:-34}M37 -64L16 ${active?-19:-34}`} strokeLinecap="round" strokeWidth="7"/>
+  </g>;
+  if(kind==='post')return <g transform={`translate(50 ${244-pulse*4})`} stroke="#292452" strokeWidth="4">
+    <path d="M-33 -34H33V9H-33Z" fill="#fff6da"/><path d="M-33 -34L0 -7 33 -34" fill="#ffbc5f"/>
+  </g>;
+  if(kind==='echo'||kind==='answer'||kind==='twins')return <g fill="none" stroke="#584898" strokeWidth="5" strokeLinecap="round">
+    {[0,1,2].map(i=><path key={i} opacity={.45+pulse*.45} d={`M${55+i*15} ${224-i*9}q${14+i*12} ${15+9*i} 0 ${30+i*18}`}/>)}
+  </g>;
+  if(kind==='choir')return <g>{[0,1,2].map(i=><svg key={i} x={4+i*37} y={230-(i%2)*18-pulse*4} width="49" height="49">
+    <Friend world={i} singing={pulse>.35} happy={active}/>
+  </svg>)}</g>;
   if(kind==='bridge')return <g>
     <path d="M0 235Q360 290 720 235" fill="none" stroke="#286681" strokeWidth="8"/>
     {list(Math.min(16,r.cleared)).map(i=><rect key={i} x={i*45} y={220+32*Math.sin(i/16*Math.PI)} width="42" height="21" rx="4" fill="#e69f49" stroke="#662d18" strokeWidth="2"/>)}
@@ -155,6 +182,8 @@ export function Scene({exercise:x,run:r,options:o,current}) {
           {staff&&e.at%beats===0&&<path d={`M-30 ${93-y}v96`} stroke="#2f4365" strokeWidth="2"/>}
           {!engrave&&<>
           {e.kind==='fly'&&<ellipse rx="32" ry="43" fill="none" stroke="#f9aa16" strokeWidth="6"/>}
+          {e.kind==='hunt'&&<g><circle r="40" fill="#abf4fa" fillOpacity=".75" stroke="#1b7185" strokeWidth="3"/>
+            <path d="M-24 -25Q-15 -34 -3 -34" stroke="white" fill="none" strokeWidth="6" strokeLinecap="round"/></g>}
           {e.kind==='rock'&&<path d="M-42 -19L-12 -52 28 -43 50 0 28 46 -20 53 -51 17Z" fill="#765e94" stroke="#362f68" strokeWidth="5"/>}
           {!e.rest&&(e.vocal||e.kind==='jump'||e.kind==='bridge'||e.kind==='run')&&flow!=='up'&&
             <path d={`M0 ${e.vocal?sungY(m)-y:0}L${width} ${e.vocal?sungY(e.to??m)-y:0}`} stroke={color} opacity=".55" strokeWidth="21" strokeLinecap="round"/>}
@@ -170,7 +199,7 @@ export function Scene({exercise:x,run:r,options:o,current}) {
               <text y="7" fontSize={String(text).length>3?17:23} fill={color}>{text}</text></>}
           {e.accent&&!e.vocal&&!e.hold&&e.kind!=='body'&&<text y={traditional?-44:-30} fontSize="20">›</text>}
           {e.hand&&<text x="34" y="-25" fontSize="18">{e.hand}</text>}
-          {e.syllable&&<text y="-33" fontSize="19">{e.syllable}</text>}
+          {e.syllable&&!mask&&<text y="-33" fontSize="19">{e.syllable}</text>}
           {e.hold&&<text y="-37" fontSize="19">Tieni</text>}
           {e.kind==='body'&&<path d={e.target==='clap'?'M-21 -69L0 -47 21 -69':e.target==='feet'?'M-22 -62V-37H-10M10 -49H22V-73':'M-20 -65V-45M20 -65V-45'} stroke="#392958" fill="none" strokeWidth="7" strokeLinecap="round"/>}
           </>}

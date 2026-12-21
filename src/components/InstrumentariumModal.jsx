@@ -4,7 +4,7 @@ import { audioEngine, SOLFEGE_MAP } from '../engine/AudioEngine';
 import { noteColor } from '../engine/NoteColors';
 import { settingsManager } from '../engine/SettingsManager';
 import { useModalFocus } from '../hooks/useModalFocus';
-import { toMidi } from '../engine/Transport';
+import { getMeter, toMidi } from '../engine/Transport';
 import MusicWorld from './MusicWorld';
 
 const BODY_PADS = [
@@ -55,7 +55,7 @@ function writeStored(key, value) {
   }
 }
 
-export default function InstrumentariumModal({ isOpen, onClose }) {
+export default function InstrumentariumModal({ isOpen, onClose, practice }) {
   const dialogRef = useRef(null);
   const flashTimer = useRef(null);
   const [sounding, setSounding] = useState(null);
@@ -74,7 +74,11 @@ export default function InstrumentariumModal({ isOpen, onClose }) {
 
   useEffect(() => {
     if (!isOpen) setMetronomeOn(false);
-  }, [isOpen]);
+    if(isOpen&&practice){
+      setBpm(practice.bpm);
+      setMeter(practice.meter);
+    }
+  }, [isOpen,practice]);
 
   useEffect(() => {
     writeStored(SURFACE_KEY, surface);
@@ -95,22 +99,26 @@ export default function InstrumentariumModal({ isOpen, onClose }) {
     }
     let running = true;
     let timer = null;
-    let count = 0;
-    const { beats, unit } = METERS.find(entry => entry.id === meter) || METERS[2];
-    const beatMs = (60000 / bpm) * (4 / unit);
-    audioEngine.prepare().catch(console.error);
-    audioEngine.playMetronome(1);
-    setBeat(1);
-    const schedule = () => {
-      timer = setTimeout(() => {
+    const {pulses}=getMeter(meter);
+    const period=60/bpm;
+    audioEngine.prepare().then(()=>{
+      if(!running)return;
+      const start=audioEngine.ctx.currentTime+.05;
+      let next=0;
+      const schedule=()=>{
         if (!running) return;
-        count = (count + 1) % beats;
-        audioEngine.playMetronome(count + 1);
-        setBeat(count + 1);
-        schedule();
-      }, beatMs);
-    };
-    schedule();
+        const now=audioEngine.ctx.currentTime;
+        next=Math.max(next,Math.ceil((now-start-.035)/period));
+        while(start+next*period<now+.09){
+          audioEngine.playMetronome(next%pulses+1,start+next*period);
+          next++;
+        }
+        const heard=Math.floor((audioEngine.audibleTime()-start)/period);
+        setBeat(heard<0?0:heard%pulses+1);
+        timer=setTimeout(schedule,24);
+      };
+      schedule();
+    }).catch(()=>{if(running)setMetronomeOn(false);});
     return () => {
       running = false;
       clearTimeout(timer);
@@ -221,7 +229,7 @@ export default function InstrumentariumModal({ isOpen, onClose }) {
             ))}
           </div>
           <div className="instrumentarium-beats" aria-hidden="true">
-            {Array.from({ length: (METERS.find(entry => entry.id === meter) || METERS[2]).beats }, (_, index) => (
+            {Array.from({ length: getMeter(meter).pulses }, (_, index) => (
               <span key={index} data-active={metronomeOn && beat === index + 1} />
             ))}
           </div>

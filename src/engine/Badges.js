@@ -1,4 +1,5 @@
-const STORAGE_KEY = 'ritmolab_badges_v1';
+import { personal } from './Profile.js';
+const STORAGE_KEY = personal('ritmolab_badges_v1');
 
 export const BADGES = [
   { id: 'composer', name: 'Compositore', desc: 'Salva una partitura con almeno un suono nel Laboratorio.', icon: '🎼' },

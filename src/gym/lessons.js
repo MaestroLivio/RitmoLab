@@ -72,11 +72,14 @@ export function lessonExercise(game,options={}){
   const keys=[...new Set(part.filter(n=>!n.isRest).map(keyFor))];
   if(vocal)keys.sort((a,b)=>a-b);
   const instrument=options.instrument||'piano';
-  const events=[...part].sort((a,b)=>a.step-b.step).map((n,i,notes)=>({
+  const steps=[...new Set(part.map(n=>n.step))].sort((a,b)=>a-b);
+  const gaps=new Map(steps.map((step,i)=>[step,
+    Math.min(step-(steps[i-1]??-Infinity),(steps[i+1]??Infinity)-step)/unit]));
+  const events=[...part].sort((a,b)=>a.step-b.step).map(n=>({
     at:n.step/unit,duration:n.duration/unit,target:n.isRest?keys[0]:keyFor(n),keys,
     vocal,kind,rest:!!n.isRest,sound:instrument,syllable:n.lyric,
     accent:n.velocity>=95||n.step%(unit*beats)===0,
-    gap:Math.min(n.step-(notes[i-1]?.step??-Infinity),(notes[i+1]?.step??Infinity)-n.step)/unit,
+    gap:gaps.get(n.step),
   }));
   const cues=backing.filter(n=>!n.isRest).map(n=>({
     at:n.step/unit,key:keyFor(n),duration:n.duration/unit,sound:vocal?'flute':'piano',volume:.26,

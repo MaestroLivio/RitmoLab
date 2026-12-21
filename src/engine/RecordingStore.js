@@ -1,4 +1,5 @@
-const DB_NAME = 'ritmolab-recordings';
+import { personal } from './Profile.js';
+const DB_NAME = personal('ritmolab-recordings');
 const STORE = 'recordings';
 const VERSION = 1;
 

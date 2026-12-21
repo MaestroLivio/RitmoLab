@@ -13,8 +13,11 @@ import { MissionTrail, Trails, WorldTrails, Workshop } from './Missions';
 import './gym.css';
 import { suggestedBpm } from './music';
 import TempoControl from '../components/TempoControl';
+import { ALL_LEVELS } from '../data/curriculum';
+import { activities, songFor } from './phrases';
+import { gameCard } from './gameCards';
 
-const storage='ritmolab.gym.1';
+import { gymKey as storage, profile, readGym as read, selectProfile } from '../engine/Profile';
 const levels=Array.from({length:20},(_,i)=>i+1);
 const notes=[60,62,64,65,67,69,71,72,74,76,77];
 const stages=['Simboli','Altezze','Linee guida','Simboli sul rigo','Note e nomi','Note colorate','Bianco e nero','Partitura'];
@@ -25,9 +28,6 @@ const flags={
   spoken:'Leggi le istruzioni',noRef:'Caccia senza Do di riferimento',
 };
 const defaults={mode:'Avventura',still:window.matchMedia('(prefers-reduced-motion: reduce)').matches};
-function read(){
-  try{return JSON.parse(localStorage.getItem(storage))||{};}catch{return {};}
-}
 function Select({title,items,value,change}){
   return <label>{title}<select value={value??''} onChange={e=>change(e.target.value)}>
     {items.map(item=>{
@@ -36,7 +36,9 @@ function Select({title,items,value,change}){
     })}
   </select></label>;
 }
-function Controls({o,edit,teacher}){
+const classFields=['className','age','seconds','limit','meter','interval','bassClef','pattern','window','cents','goal','seed','notes','teams','stations','orchestra','groups','bpm','stage','instrument'];
+function Controls({o,edit,teacher,presets=[],savePresets}){
+  const [name,setName]=useState('');
   const [offsets,setOffsets]=useState([]);
   const [unlocked,unlock]=useState(false);
   const ticks=useRef([]);
@@ -51,7 +53,17 @@ function Controls({o,edit,teacher}){
         <input type="number" placeholder="Risposta" onChange={event=>{if(+event.target.value===91)unlock(true);}}/>
       </label>
     </div>:<div className="gym-tools">
-      {teacher?<>{field('Classe','className',[1,2,3,4,5],true)}
+      {teacher?<><fieldset><legend>Configurazioni della classe · profilo {profile}</legend>
+        <label>Nome <input value={name} maxLength={48} onChange={e=>setName(e.target.value)} placeholder="Es. Terza · ritmo"/></label>
+        <button disabled={!name.trim()} onClick={()=>{
+          const config=Object.fromEntries(classFields.map(k=>[k,o[k]]));
+          if(savePresets([...presets,{name:name.trim(),config}]))setName('');
+        }}>Salva configurazione</button>
+        {presets.map(({name,config},i)=><div key={i}>
+          <button onClick={()=>edit({...Object.fromEntries(classFields.map(k=>[k,config[k]])),mode:'Classe'})}>Usa · {name}</button>
+          <button aria-label={`Elimina ${name}`} onClick={()=>{if(window.confirm(`Eliminare ${name}?`))savePresets(presets.filter((_,j)=>i!==j));}}>Elimina</button>
+        </div>)}
+      </fieldset>{field('Classe','className',[1,2,3,4,5],true)}
         {number('Età','age',6,11)}{number('Secondi','seconds',10,240)}{number('Eventi massimi','limit',1,250)}
         {field('Metro','meter',['2/4','3/4','4/4','6/8'])}
         {number('Salto massimo (semitoni)','interval',1,12)}
@@ -129,7 +141,7 @@ function Studio({song,save}){
   return <details className="gym-options" onToggle={e=>setOpen(e.currentTarget.open)}><summary>Il mio studio · {line.length} suoni</summary>
     <div className="gym-tools">
       <button onClick={()=>play(false)}>Ascolta</button><button onClick={()=>play(true)}>Confronta con il modello</button>
-      <button onClick={()=>{save(line);setSaved(true);}}>{saved?'Salvato':'Salva nel profilo'}</button>
+      <button disabled={saved} onClick={()=>setSaved(save(line))}>{saved?'Salvato':'Salva nel profilo'}</button>
       <button onClick={()=>audio.stopPlayback()}>Stop</button>
     </div>
     {open&&line.map((e,i)=><div className="gym-tools" key={i}><Select title={i+1} value={e.key}
@@ -168,19 +180,19 @@ function NotePractice({game,level,options:o,cal}){
   </div>;
 }
 
-export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classMode}){
+export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classMode,recordingBusy,onPhrase}){
   const [db,setDb]=useState(read);
   const [error,setError]=useState('');
   const [world,setWorld]=useState(null);
   const [game,setGame]=useState(null);
   const [level,setLevel]=useState(1);
+  const [example,setExample]=useState(()=>Math.floor(Math.random()*999999)+1);
   const [round,setRound]=useState(null);
   const [result,setResult]=useState(null);
   const [cal,setCal]=useState([]);
   const history=useRef([]);
-  const profile=db.active||'1';
   const player=db[profile]||{};
-  const o={...defaults,...player.options};
+  const o=React.useMemo(()=>({...defaults,...player.options}),[player.options]);
   const stats=player.stats||{};
   const lesson=game?.lesson;
   const micMode=(lesson?lesson.section==='rhythm':world===2)?'percussion':'pitch';
@@ -194,7 +206,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
   const midi=pitchOf(mic.livePitch);
   const [origin,setOrigin]=useState(null);
   const [second,setSecond]=useState(false);
-  const status=l=>profile==='1'?levelManager.getLevelStatus(l.id):player.missions?.[l.id]||{};
+  const status=l=>levelManager.getLevelStatus(l.id);
   const openMission=(l,from=origin)=>{
     const g=lessonGame(l);
     setOrigin(from);setWorld(g.world);setSecond(false);go(g);
@@ -204,10 +216,16 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
   const adaptive=adaptation(record.recent);
   const suggested=suggestedBpm(level,{...o,help:o.mode==='Adattiva'&&['aiuta','semplifica'].includes(adaptive)},lesson);
   const tempo=o.bpm||suggested;
-  const store=(patch,active=profile)=>{
-    const data={...db,active,[profile]:{...player,...patch}};
+  const seed=o.seed||example;
+  const card=React.useMemo(()=>game&&!lesson?gameCard(game,level,seed,{
+    ...o,bpm:tempo,single:o.single&&!o.stations,focus:o.mode==='Adattiva'?record.focus:[],
+    help:o.mode==='Adattiva'&&['aiuta','semplifica'].includes(adaptive),
+  }):null,[game,lesson,level,seed,o,tempo,record.focus,adaptive]);
+  const store=patch=>{
+    const latest=read();
+    const data={...db,...latest,[profile]:{...player,...latest[profile],...patch}};
     setDb(data);
-    try{localStorage.setItem(storage,JSON.stringify(data));}catch{setError('Spazio esaurito: progressi temporanei.');}
+    try{localStorage.setItem(storage,JSON.stringify(data));return true;}catch{setError('Spazio esaurito: progressi temporanei.');return false;}
   };
   const edit=patch=>store({options:{...o,...patch}});
   const stop=()=>{audio.stopPlayback();mic.stop();setCal([]);history.current=[];};
@@ -218,7 +236,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       const msg=new SpeechSynthesisUtterance(g.hint);msg.lang='it-IT';window.speechSynthesis.speak(msg);
     }
   };
-  const start=(demo=false,l=level,seed)=>{
+  const start=(demo=false,l=level,roundSeed=seed,replay=null)=>{
     const options={...o,demo,center:cal[0],high:cal[1],low:cal[2],focus:o.mode==='Adattiva'?record.focus:[],
       help:o.mode==='Adattiva'&&['aiuta','semplifica'].includes(adaptive)};
     if(options.mode==='Classe'){
@@ -229,7 +247,8 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
     if(demo)Object.assign(options,{mode:'Allenamento',limit:4,single:false,stations:false});
     if(options.stations)options.single=false;
     if(lesson)Object.assign(options,{orchestra:false,second});
-    const exercise=lesson?lessonExercise(game,options):generate(game,l,seed||o.seed||Math.floor(Math.random()*999999)+1,options);
+    if(replay)Object.assign(options,replay);
+    const exercise=lesson?lessonExercise(game,options):generate(game,l,roundSeed,options);
     exercise.micMode=micMode;
     audio.stopPlayback();
     audio.init();
@@ -244,9 +263,8 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       const progress={stars:Math.max(data.stars,status(lesson).stars||0,1),accuracy:data.hit,completed:true};
       const patch={};
       if(data.savedNotes)patch.scores={...player.scores,[lesson.id]:data.savedNotes};
-      if(profile==='1')onMissionComplete({levelId:lesson.id,...progress,savedNotes:null,
+      onMissionComplete({levelId:lesson.id,...progress,savedNotes:null,
         autoAdvance:false,perfect:data.hit===100});
-      else patch.missions={...player.missions,[lesson.id]:progress};
       if(Object.keys(patch).length)store(patch);
     }
   }
@@ -263,8 +281,8 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
     const song=['compose','build'].includes(game.id)?x.events.filter(e=>typeof e.target==='number')
       .map(e=>({key:typeof e.result?.key==='number'?e.result.key:e.target,target:e.target,bpm:x.bpm,rest:e.rest||!e.result?.grade,
         duration:e.duration,originalDuration:e.duration,originalSound:e.sound,sound:e.sound})):null;
-    setResult({...data,seed:x.seed,next,song,action});
-    if(!o.orchestra&&!['Allenamento','Zen'].includes(o.mode)){
+    setResult({...data,seed:x.seed,next,song,action,replay:round.options});
+    if(!classMode&&!o.orchestra&&!['Allenamento','Zen','Classe'].includes(o.mode)){
       const stars={...record.stars,[level]:Math.max(record.stars?.[level]||0,data.stars)};
       const skills={...player.skills};
       for(const [name,n] of Object.entries(data.skills))skills[name]=[...(skills[name]||[]),n].slice(-5);
@@ -281,7 +299,8 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       ['kick','snare','hat','tambourine','conga','triangle'];
   const classes=`gym ${o.upper?'gym-upper':''} ${o.big?'gym-big':''} ${o.contrast?'gym-contrast':''} ${o.still?'gym-still':''}`;
   if(round)return <div className={classes}><Session {...round} mic={mic.micActive&&!round.options.demo&&!round.options.stations} onEnd={complete} onExit={()=>{stop();setRound(null);}}/></div>;
-  const save=song=>store({song});
+  const versions=player.versions || (player.song?[player.song]:[]);
+  const save=song=>store({versions:[...versions,song],song:undefined});
   return <section className={classes} style={{'--tone':worlds[world]?.[2]||'#453588'}}>
     <div className="gym-tools">
       {world==null?<Friend/>:<button onClick={()=>{
@@ -291,7 +310,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       <h2>{game?.name||worlds[world]?.[0]||'Palestra musicale'}</h2>
       <strong>★ {count}</strong>
       <Select title="Profilo" value={profile} items={Array.from({length:30},(_,i)=>String(i+1))}
-        change={id=>{go(null);setWorld(null);store({},id);}}/>
+        change={id=>{if(recordingBusy)return setError('Termina la registrazione prima di cambiare profilo.');stop();selectProfile(id);}}/>
     </div>
     {error&&<p role="alert">{error}</p>}
     {world==null?<><Trails status={status} open={l=>openMission(l,null)}/>
@@ -306,7 +325,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
         <button onClick={()=>onOpenLessons('rhythm')}>Apri tutte le lezioni di ritmo</button>
         <button onClick={()=>onOpenLessons('melody')}>Apri tutte le lezioni di melodia</button>
       </div>
-      {player.song&&<Studio song={player.song} save={save}/>}
+      {versions.map((song,i)=><div key={i}>Creazione {i+1}<Studio song={song} save={save}/></div>)}
       <details className="gym-options"><summary>Medagliere e progressi</summary>
         <div className="gym-tools">{collection.map(([threshold,title,k])=><button key={k} disabled={count<threshold}
           aria-pressed={!!o[k]} onClick={()=>edit({[k]:!o[k]})}>{title} · ★ {threshold}</button>)}</div>
@@ -338,16 +357,29 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
         <button onClick={()=>setResult(null)}>Rigioca</button>
         {nextMission&&<button className="gym-primary" onClick={()=>openMission(nextMission)}>Prossima missione · {nextMission.id}</button>}
         <button onClick={()=>{go(null);setWorld(world);}}>Gioca con {worlds[world][1]}</button>
-      </div>:<div className="gym-tools"><button onClick={()=>start(false,level,result.seed)}>Rigioca</button>
+      </div>:<div className="gym-tools"><button onClick={()=>start(false,level,result.seed,result.replay)}>Rigioca</button>
+        {!o.seed&&<button onClick={()=>{setExample(example%999999+1);setResult(null);}}>Varia la sequenza</button>}
         <button onClick={()=>{setLevel(result.next);setResult(null);}}>Livello consigliato · {result.next}</button>
         <span>Seed {result.seed}</span></div>}
       {result.song?.length>0&&<Studio song={result.song} save={save}/>}
+      {card&&<p>{card.strategy}</p>}
+      <button onClick={()=>onPhrase(lesson?songFor(ALL_LEVELS.find(l=>l.id===lesson.id)):undefined,
+        lesson?.bpm,world,card?.activity)}>Applica al repertorio{card?` · ${activities[card.activity]}`:''}</button>
     </div>:<>
       {lesson&&<MissionTrail selected={game} status={status} open={openMission} classic={onOpenLesson}/>}
+      {lesson?.song?.title==='Studio in Do maggiore'&&<p>Studio preparatorio · la lezione completa usa la melodia del repertorio.</p>}
       <div className="gym-tools"><Friend world={world} costume={o}/><strong>{!lesson&&o.orchestra?'Ogni gruppo segue una corsia. Suonate sulla linea.':game.hint}</strong></div>
       {!lesson&&<div className="gym-levels">{levels.map(l=><button key={l} aria-pressed={l===level} onClick={()=>setLevel(l)}>
         {l}<small>{'★'.repeat(record.stars?.[l]||0)|| (l%5===0?'◆':'·')}</small>
       </button>)}</div>}
+      {card&&!o.simple&&<details className="gym-options">
+        <summary>{card.phase} · {card.bars} battute in {card.meter} · {card.actions} azioni</summary>
+        <p>{card.strategy}</p>
+        <p>Comandi: {card.keys.join(' · ')}. {card.vocal?'Puoi usare la voce o i tasti.':''}
+          {card.simultaneous?' Per suonare a turno attiva Un pulsante in Accessibilità.':''}</p>
+        <p>Notazione {card.stage} · {card.rests} pause scritte · Sequenza {card.seed}</p>
+        {!o.seed&&<button onClick={()=>setExample(example%999999+1)}>Varia la sequenza</button>}
+      </details>}
       <div className="gym-tools">
         <TempoControl tempo={tempo} baseBpm={suggested} min={40} max={160}
           onChange={bpm=>edit({bpm:bpm===suggested?undefined:bpm})}/>
@@ -369,7 +401,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
           mode={micMode}
           title={micMode==='percussion'?'Microfono per la percussione':'Microfono per il canto'}
           description={micMode==='percussion'
-            ? 'Prima di giocare regola gain e soglia del rumore. Il microfono riconosce solo la famiglia del colpo; in alternativa usa i pulsanti o la tastiera MIDI.'
+            ? 'Il microfono rileva quando arriva il colpo. Per distinguere i gesti usa i pulsanti o la tastiera MIDI.'
             : 'Prima di giocare regola gain e soglia del rumore. Misura il silenzio, prova una nota e attiva il microfono: l’ottava resta libera.'}
           micActive={mic.micActive}
           onToggle={mic.toggle}
@@ -400,7 +432,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
         <button onClick={()=>start(true)}>Mostrami come</button>
         <button onClick={()=>edit(defaultsReset(o))}>Impostazioni iniziali</button>
       </div>
-      <Controls o={o} edit={edit} teacher/>
+      <Controls o={o} edit={edit} teacher presets={player.presets} savePresets={presets=>store({presets})}/>
       </>}
     </>}
     {!result&&<Controls o={o} edit={edit}/>}

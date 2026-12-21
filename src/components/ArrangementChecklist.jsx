@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
+import { personal } from '../engine/Profile';
 import { arrangements, difficulties, tuttiPreview } from '../data/arrangements';
 
 export function useArrangement(songId) {
-  const key = `ritmolab.arrangement.${songId}`;
+  const key = personal(`ritmolab.arrangement.${songId}`);
   const [updates, setUpdates] = useState({});
   const saved = useMemo(() => {
     try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }

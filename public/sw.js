@@ -1,9 +1,9 @@
 // Bump this string on every release. A new worker installs and deletes the
 // previous cache; network-first navigation below prevents a cached, old index
 // from pointing to asset files that the new deploy has already removed.
-const CACHE_NAME = 'ritmolab-shell-v1.21.0';
+const CACHE_NAME = 'ritmolab-shell-v1.22.0';
 const APP_SHELL = [
-  './', './manifest.webmanifest', './icons/ritmolab.svg',
+  './manifest.webmanifest', './icons/ritmolab.svg',
   './fonts/Bravura.woff2',
   './samples/shh.mp3', './samples/choir-55.mp3', './samples/choir-60.mp3',
   './samples/choir-64.mp3', './samples/choir-67.mp3',
@@ -21,13 +21,25 @@ const APP_SHELL = [
   './samples/xylophone-77.mp3',
 ];
 
+// On the first visit the page may load its bundles before the worker controls it.
+// Only commit the offline index after its matching scripts and styles are ready.
+async function cachePage(cache,response){
+  const html=await response.clone().text();
+  const files=[...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+\.(?:js|css))"/g)].map(m=>m[1]);
+  if(!files.some(url=>url.endsWith('.js')))throw new Error('Indice RitmoLab incompleto');
+  await Promise.all(files.map(async file=>{
+    if(!await cache.match(file))await cache.add(file);
+  }));
+  await cache.put('./',response);
+}
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache =>
-    // Precache the shell and samples. Use allSettled so a single missing file
-    // does not block the whole install.
-    Promise.allSettled(APP_SHELL.map(url => cache.add(url).catch(() => null)))
-  ));
-  self.skipWaiting();
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE_NAME);
+    const page=await fetch('./',{cache:'reload'});
+    if(!page.ok)throw new Error('RitmoLab non disponibile');
+    await Promise.all([cachePage(cache,page),cache.addAll(APP_SHELL)]);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -58,7 +70,7 @@ self.addEventListener('fetch', event => {
         const response = await fetch(request);
         if (response.ok) {
           const cache = await caches.open(CACHE_NAME);
-          await cache.put('./', response.clone());
+          await cachePage(cache,response.clone()).catch(()=>{});
         }
         return response;
       } catch {

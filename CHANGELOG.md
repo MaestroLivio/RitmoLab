@@ -2,6 +2,14 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.22.0
+
+- **Dopo l’aggiornamento**: il profilo 1 conserva gli archivi prima condivisi, comprese le registrazioni. Gli altri profili ritrovano nelle lezioni i propri risultati della palestra. Il cambio di profilo ricarica l’app: salva prima il lavoro. I profili locali sono liberamente selezionabili.
+- **Dal primo ascolto al concerto**: scegli una frase dei 12 brani, imitala, batti il tempo, canta, leggi e suona insieme. Crea una copia nel Laboratorio o prova una singola parte dalla battuta selezionata in concerto.
+- **Impara e classe**: schede per i 30 giochi, sequenze ripetibili, creazioni multiple, configurazioni docente salvabili e nuovi elementi nelle ambientazioni.
+- **Tempo e uso offline**: il metronomo dello Strumentario segue due pulsazioni in 6/8. La versione web prepara anche codice e stili per la riapertura offline.
+- Restano da verificare la resa musicale in classe, la latenza con dispositivi fisici e le prestazioni sulle LIM scolastiche.
+
 ## RitmoLab 1.21.0
 
 - **Tastiera live**: rilascio più morbido, sustain e archi sintetici regolabili. Puoi silenziare la tastiera MIDI fuori dagli esercizi continuando a registrare e assegnare i tasti.
