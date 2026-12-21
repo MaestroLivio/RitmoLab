@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RitmoLab · I cinque mondi</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#231f43;background:#fff9ed;font:1.04rem/1.45 system-ui}
+main{max-width:950px;margin:auto;padding:clamp(12px,3vw,30px)}
+header,nav,.controls,#pads{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:16px}
+a{color:#443189;font-weight:700}
+nav>*{flex:1}
+button,nav a,select{background:white;border:2px solid #443189;color:#33246c;min-height:48px;padding:8px 13px;border-radius:16px;font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:4px solid #007381;outline-offset:3px}
+[aria-pressed=true],#play{background:#443189;color:white}
+[aria-pressed=true]::before{content:'✓ '}
+#view{aspect-ratio:4;margin-top:16px;border-radius:20px;background:url(mockup/atlante.webp) center 0 / 100% auto no-repeat}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.1;margin:18px 0 8px}
+p{margin:6px 0 14px}
+#stage{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0}
+.tile{background:#fce1a8;text-align:center;min-height:76px;border:3px solid transparent;border-radius:16px;padding:9px 2px;font-weight:750;display:grid;place-items:center}
+.tile.on{outline:3px solid #211d42;background:#07574b;color:white;border-color:white}
+.tile small{font-weight:550}
+#stage svg{width:100%;height:130px;grid-column:1/-1;background:white;border-radius:16px}
+#pads button{flex:1;background:#07574b;color:white;border-color:#07574b;min-height:58px}
+button:disabled,select:disabled{background:#ebe7f2!important;color:#595368!important;border-color:#aaa4ba!important;cursor:default}
+output{display:block;min-height:3.3em;font-weight:700;margin:14px 0}
+#mic{background:#fff;color:#8a1740;border-color:currentColor}
+#flight{height:92px;position:relative;background:#e9e3ff;border-radius:20px;margin-top:12px}
+#flight::before{content:'';position:absolute;inset:calc(50% - 21px) auto auto calc(50% - 21px);width:34px;height:34px;border:4px solid #443189;border-radius:50%}
+#flight span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#07574b;width:22px;height:22px;border-radius:50%}
+summary{cursor:pointer;font-weight:700;padding:10px 0}
+details{border-top:1px solid #bcb4c7}
+[hidden]{display:none!important}
+@media(max-width:600px){nav{display:grid;grid-template-columns:repeat(3,1fr)}nav a{grid-column:3;grid-row:1}button,nav a,select{font-size:.95rem;padding:6px}#pads{display:grid;grid-template-columns:repeat(2,1fr)}#pads button:only-child{grid-column:1/-1}#stage{font-size:.9rem}.tile{overflow-wrap:anywhere}#view{margin-top:10px}}
+@media(max-height:500px){#view{display:none}}
+</style>
+<main>
+<header><a href="index.html">← Atlante</a><strong>RitmoLab · Prove musicali</strong></header>
+<nav aria-label="Mondi"><button>Eco</button><button>Voce</button><a href="prova.html">Salta ↗</a><button>Postino</button><button>Orchestra</button></nav>
+<div id="view" aria-hidden="true"></div>
+<h1></h1>
+<p id="task"></p>
+<div class="controls">
+<button id="play">Ascolta</button><button id="stop" disabled>Ferma</button>
+<label id="speed">BPM <select id="tempo"><option>60</option><option selected>80</option><option>90</option></select></label>
+<button id="change">Cambia frase</button>
+</div>
+<div id="stage"></div>
+<div id="pads"></div>
+<output role="status" id="feedback"></output>
+<div id="voice" hidden>
+<div id="flight" hidden aria-hidden="true"><span hidden></span></div>
+<p>Microfono facoltativo. Analisi locale per 6 secondi, senza registrazione. Usa le cuffie e canta in un registro comodo.</p>
+<button id="mic">Attiva microfono</button>
+<p id="offline" hidden>Per usare il microfono apri questa pagina dal server locale di RitmoLab. I tasti funzionano anche senza server.</p>
+</div>
+<details><summary>Per chi insegna</summary>
+<p id="guide"></p>
+<p>Prototipo senza salvataggio. I timbri sono sintetici. Le prove si interrompono uscendo dalla scheda. Puoi usare Tab, Invio e Spazio.</p>
+</details>
+</main>
+<script>
+const $=s=>document.querySelector(s)
+const nav=[...document.querySelectorAll('nav button')]
+const stage=$('#stage'),pads=$('#pads'),feedback=$('#feedback'),tempo=$('#tempo')
+const play=$('#play'),stopButton=$('#stop'),change=$('#change'),mic=$('#mic')
+const notes=['Do','Re','Mi','Fa','Sol','La'],midi=[60,62,64,65,67,69]
+const groups=['Mani','Legnetti','Triangolo','Tamburo']
+const info=[
+ ['L’eco musicale','Ascolta i quattro suoni di Pip. Quando finiscono, ripetili sui tasti.','La sequenza resta nascosta. Dopo un errore, chiedi di localizzare il primo cambiamento. La prova misura l’ordine, senza vincoli di tempo.'],
+ ['Vola con la voce','Ascolta la nota di Luna. Ritrovala sui tasti o cantala al microfono.','I tasti verificano la scelta. Con il microfono la stima confronta le altezze anche in ottave diverse. Obiettivo di prova: mezzo secondo consecutivo entro 60 cent. La rilevazione non identifica chi canta.'],
+ ['Il postino delle note','A quale nota va la lettera? Leggi il rigo in chiave di violino.','Usa il Sol sulla seconda linea come riferimento. «Aiuto sonoro» fa sentire la soluzione; distinguere il riconoscimento aiutato dalla lettura autonoma.'],
+ ['La grande orchestra','Ogni gruppo entra per un battito. Segui il conto, poi tocca il gruppo illuminato.','Quattro colpi di preparazione, poi quattro ingressi. Prova individuale: un gesto per pulsazione, finestra ±¼ di battito. In classe, dirigere gli strumenti reali senza toccare lo schermo: il docente osserva gli ingressi.']
+]
+const patterns=[[0,2,4,0],[4,2,0,2],[0,4,2,0],[2,0,2,4]]
+let mode=0,variant=0,ctx,frame,token=0,voices=new Set(),detector,timer
+let response=[],phase='idle',start=0,period=0,order=[],target,assisted=false
+function message(text){if(feedback.textContent!==text)feedback.textContent=text}
+function highlight(i){[...stage.children].forEach((el,j)=>el.classList.toggle('on',i===j))}
+function lock(state){
+ play.disabled=tempo.disabled=change.disabled=mic.disabled=state
+ stopButton.disabled=!state
+ for(const b of pads.children)b.disabled=state&&phase!=='conduct'
+}
+function halt(){
+ token++;cancelAnimationFrame(frame);clearTimeout(timer)
+ detector?.stop();detector=null
+ $('#flight').hidden=$('#flight span').hidden=true
+ voices.forEach(v=>v.disconnect());voices.clear()
+ phase='idle';response=[];lock(false);highlight(-1)
+ if(mode===0)for(const b of pads.children)b.disabled=true
+ if(mode===3)for(const b of pads.children)b.disabled=true
+}
+function sound(key,time,length,type='sine'){
+ const oscillator=ctx.createOscillator(),gain=ctx.createGain()
+ oscillator.type=type
+ oscillator.frequency.value=440*2**((key-69)/12)
+ gain.gain.setValueAtTime(0,time)
+ gain.gain.linearRampToValueAtTime(.12,time+.008)
+ gain.gain.exponentialRampToValueAtTime(.0001,time+length)
+ oscillator.connect(gain);gain.connect(ctx.destination)
+ voices.add(oscillator);oscillator.onended=()=>voices.delete(oscillator)
+ oscillator.start(time);oscillator.stop(time+length)
+}
+async function audio(fn){
+ const current=token
+ try{
+  ctx??=new AudioContext()
+  if(ctx.state!=='running')await ctx.resume()
+  if(token===current)fn()
+ }catch{if(token===current){halt();message('Audio non disponibile. Riprova.')}}
+}
+function tiles(labels){
+ stage.innerHTML=labels.map((s,i)=>`<div class="tile"><small>${i+1}</small><span>${s}</span></div>`).join('')
+}
+function staff(){
+ const y=138-target*10
+ const pos=['taglio addizionale sotto il rigo','sotto la prima linea','prima linea','primo spazio','seconda linea','secondo spazio'][target]
+ stage.innerHTML=`<svg viewBox="0 0 400 150" role="img" aria-label="Chiave di violino, ${pos} dal basso">
+ <text x="16" y="24" font-size="17" fill="#33246c">Chiave di violino</text>
+ <path d="M16 38H384M16 58H384M16 78H384M16 98H384M16 118H384" stroke="#413963" stroke-width="2"/>
+ <g transform="translate(200 ${y})"><ellipse rx="15" ry="10" transform="rotate(-20)" fill="#07574b"/><path d="M13 -3v-34" stroke="#07574b" stroke-width="4"/></g>
+ <g transform="translate(300 ${y-14})"><path d="M0 0h46v28H0z M0 0l23 16 23-16" fill="#ffda87" stroke="#443189" stroke-width="3"/></g></svg>`
+}
+function render(){
+ halt();assisted=false
+ const [title,task,guide]=info[mode]
+ nav.forEach((b,i)=>b.setAttribute('aria-pressed',mode===i))
+ $('#view').style.backgroundPosition=`center ${[0,25,75,100][mode]}%`
+ $('h1').textContent=title;$('#task').textContent=task;$('#guide').textContent=guide
+ $('#voice').hidden=mode!==1;$('#speed').hidden=mode===1||mode===2
+ play.textContent=['Ascolta','Ascolta la nota','Aiuto sonoro','Dai il via'][mode]
+ change.textContent=['Cambia frase','Altra nota','Altra lettera','Cambia ordine'][mode]
+ target=mode===2?[4,2,3,5,1][variant%5]:[2,0,4][variant%3]
+ order=groups.map((_,i)=>(i+variant)%4)
+ if(mode===2)staff()
+ else tiles(mode===3?order.map(i=>groups[i]):mode===1?['Ascolta','Respira','Canta','Riposa']:Array(4).fill('·'))
+ pads.replaceChildren()
+ const keys=mode===3?[0,1,2,3]:mode===2?[1,2,3,4,5]:[0,2,4]
+ for(const k of keys){
+  const b=document.createElement('button')
+  b.textContent=mode===3?groups[k]:notes[k]
+  b.disabled=mode===0||mode===3
+  b.onclick=()=>audio(()=>respond(k))
+  pads.append(b)
+ }
+ message(['Prima ascolta Pip.','Microfono spento.','Trova la nota senza aiuti, se vuoi.','Preparati per quattro battiti.'][mode])
+}
+function respond(k){
+ if(mode===3){
+  if(phase!=='conduct')return
+  const pos=(ctx.currentTime-start)/period-4,i=Math.round(pos)
+  if(i<0||i>3||response[i])return
+  response[i]={group:k===order[i],time:Math.abs(pos-i)<=.25}
+  sound([75,81,91,42][k],ctx.currentTime,[.09,.12,.48,.25][k],'triangle')
+  stage.children[i].querySelector('small').textContent=`${i+1} · ${groups[k]}`
+  return
+ }
+ sound(midi[k],ctx.currentTime,.55)
+ if(mode===0){
+  const i=response.push(k)-1
+  stage.children[i].querySelector('span').textContent=notes[k];highlight(i)
+  if(i<3){message(`Hai suonato ${i+1} note su 4.`);return}
+  const error=response.findIndex((v,j)=>v!==patterns[variant%4][j])
+  message(error<0?'Eco riuscita! Ora cambia frase.':`Riascolta il suono ${error+1}. Poi riparti.`)
+  for(const b of pads.children)b.disabled=true
+  stopButton.disabled=true
+ }else{
+  message(k===target?mode===1?'Nota trovata sui tasti.':`Lettera consegnata a ${notes[k]}${assisted?' con aiuto sonoro':''}!`:
+   mode===1?'Ascolta ancora la nota di Luna.':k<target?'Cerca più in alto sul rigo.':'Cerca più in basso sul rigo.')
+ }
+}
+play.onclick=()=>{
+ halt();phase='listen';lock(true)
+ audio(()=>{
+  period=60/Number(tempo.value);start=ctx.currentTime+.08
+  if(mode===1||mode===2){
+   assisted=true;sound(midi[target],start,1.1);message('Ascolta…')
+   if(mode===1)highlight(0)
+   timer=setTimeout(()=>{lock(false);phase='idle';if(mode===1)highlight(1);message('Ora prova tu.')},1250)
+   return
+  }
+  if(mode===0){
+   tiles(Array(4).fill('·'));message('Ascolta senza suonare.')
+   patterns[variant%4].forEach((n,i)=>sound(midi[n],start+i*period,period*.92))
+  }else{
+   tiles(order.map(i=>groups[i]));message('Conta quattro battiti.')
+   for(let i=0;i<8;i++)sound(i===4?86:74,start+i*period,.085)
+  }
+  function draw(){
+   const pos=(ctx.currentTime-start)/period,i=Math.floor(pos)
+   if(mode===0&&i>=4){
+    lock(false);phase='reply';stopButton.disabled=false;highlight(-1)
+    message('Ora ripeti i quattro suoni.');return
+   }
+   if(mode===3){
+    if(pos>=3.5&&phase==='listen'){phase='conduct';lock(true);message('Tocca ai gruppi!')}
+    if(i>=8){
+     const count=response.filter(Boolean).length
+     const result=count?`Gruppi giusti: ${response.filter(x=>x.group).length}/4. A tempo: ${response.filter(x=>x.time).length}/4. Ingressi mancanti: ${4-count}.`:'Nessun tocco. Come sono entrati i gruppi in classe?'
+     halt();message(result);return
+    }
+    highlight(i-4)
+    if(i>=0&&i<4)stage.children[i].querySelector('small').textContent=`Conta ${i+1}`
+    if(i===4)for(const [j,el] of [...stage.children].entries())if(!response[j])el.querySelector('small').textContent=j+1
+   }else highlight(i)
+   frame=requestAnimationFrame(draw)
+  }
+  draw()
+ })
+}
+mic.onclick=async()=>{
+ halt();lock(true);message('In attesa del permesso…')
+ const current=token
+ try{
+  const {PitchDetector}=await import('../../src/engine/PitchDetector.js')
+  if(current!==token)return
+  detector=new PitchDetector()
+  let since=null,last=null
+  const marker=$('#flight span')
+  const finish=text=>{halt();highlight(3);message(text+' Microfono spento.')}
+  const ok=await detector.start(p=>{
+   if(current!==token||!p)return
+   const now=performance.now()
+   if(!p.isConfident||p.isSilent||!(p.exactFrequency>0)){
+    marker.hidden=true
+    since=null;message(p.isSilent?'Microfono attivo · canta piano, se vuoi.':'Microfono attivo · suono poco chiaro.');return
+   }
+   const offset=69+12*Math.log2(p.exactFrequency/440)-midi[target]
+   const cents=(offset-12*Math.round(offset/12))*100
+   marker.hidden=false
+   marker.style.top=`${50-Math.max(-36,Math.min(36,cents/6))}%`
+   if(Math.abs(cents)>60){
+    since=null;message(cents<0?'Microfono attivo · sali un poco.':'Microfono attivo · scendi un poco.')
+   }else{
+    if(since===null||now-last>150)since=now
+    message('Microfono attivo · tieni la nota.')
+    if(now-since>=500){finish('Nota raggiunta con la voce.');return}
+   }
+   last=now
+  })
+  if(current!==token||!ok)return
+  $('#flight').hidden=false
+  highlight(2)
+  timer=setTimeout(()=>finish('Fai una pausa. Puoi riprovare con i tasti.'),6000)
+ }catch{if(current===token){halt();message('Microfono non disponibile. Puoi usare i tasti.')}}
+}
+function cancel(){halt();message('Prova interrotta. Microfono spento.')}
+stopButton.onclick=cancel
+change.onclick=()=>{variant++;render()}
+nav.forEach((b,i)=>b.onclick=()=>{mode=i;variant=0;render()})
+$('#offline').hidden=location.protocol!=='file:'
+if(!$('#offline').hidden)mic.hidden=true
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
+window.addEventListener('pagehide',halt)
+const params=new URLSearchParams(location.search)
+mode=Math.max(0,['echo','fly','post','conduct'].indexOf(params.get('id')))
+if(params.has('classe')&&window!==parent){
+ for(const el of document.querySelectorAll('header,nav,#view'))el.hidden=true
+ if(['60','75','80','90'].includes(params.get('bpm')))tempo.value=params.get('bpm')
+}
+render()
+</script>
+</html>

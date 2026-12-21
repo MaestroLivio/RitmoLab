@@ -1,5 +1,7 @@
 # RitmoLab · Laboratorio musicale
 
+**[Anteprima dei prototipi didattici](https://maestrolivio.github.io/RitmoLab/docs/ritmolab-evolution/piazza.html)** · [Biblioteca e Laboratorio](https://maestrolivio.github.io/RitmoLab/docs/ritmolab-evolution/biblioteca.html) · [Piano di evoluzione](docs/ritmolab-evolution/00-stato-progetto.md). Le anteprime online sono separate dall’app stabile e conservano le prove nel browser con chiavi dedicate.
+
 **[Dal primo ascolto al concerto · guida pratica](docs/IMPARA.md#dal-primo-ascolto-al-concerto)** — scegli una frase del repertorio, allenala nei cinque mondi, scrivi una risposta nel Laboratorio e prova le singole parti del concerto. Il profilo 1 conserva gli archivi comuni delle versioni precedenti.
 
 RitmoLab è un'app desktop offline per la scuola primaria. Riunisce un editor di partiture, la body percussion, lo strumentario Orff e la solmisazione Kodály in **88 livelli**: 48 ritmici e 40 melodici.

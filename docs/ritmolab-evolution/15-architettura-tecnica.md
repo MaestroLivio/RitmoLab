@@ -1,0 +1,9 @@
+# Conservare un solo tempo e distinguere le prove
+
+`App.jsx` collega HomeMenu, Gym, PhrasePath, biblioteca, editor e finestre. `curriculum.js → lessons.js → Session` prepara le missioni, `music.js → generate → Session` i giochi; `phrases.js` ritaglia temi e parti. `Missions.jsx → WrittenExercise` tratta la scrittura. `Transport.js` definisce metro e griglia, `performance.Clock` converte fra secondi e pulsazioni, `Scene` disegna lo stato. Conservare questi confini: unificare solo le conversioni ripetute con prove 2/4, 3/4, 4/4 e 6/8.
+
+Proposta: evento con ID stabile, posizione razionale, durata, voce, strumento, altezza scritta e suonata, legame al precedente, fonte e variante. Separare modello immutabile e tentativo con aiuti, attacco, rilascio, omissione, canale e qualità segnale. La scena legge il tempo udibile; alla ripresa ricalcola la posizione assoluta. Verificare stessa sequenza dopo perdita di fotogrammi, cambio notazione e pausa.
+
+`Profile.js` lascia le chiavi storiche al profilo 1 e suffissa le altre; cambio tramite reload. `LevelManager`, `RecordingStore`, `AudioProjectStore` e preferenze hanno responsabilità distinte. Prima di introdurre varianti: copia esportabile di chiavi e archivi binari, inventario conteggi e dimensioni, versione di schema; scrittura parallela temporanea, riapertura di ogni progetto e verifica riferimenti clip, poi attivazione. Conservare archivio precedente e funzione Ripristina. Su quota o interruzione usare la vecchia versione. Mai dedurre la variante storica: mostrare «risultato precedente». Testare profili 1, 2, 30, cambio a salvataggio pendente e importazione ripetuta.
+
+`public/sw.js`: verificare aggiornamento interrotto e cache fredda/calda; includere fondali leggeri e suoni essenziali, escludere registrazioni private dalla cache pubblica. Nessun asset remoto obbligatorio.

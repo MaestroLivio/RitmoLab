@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RitmoLab · Piazza della musica</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff9ed;color:#211d42;font:1.04rem/1.45 system-ui}
+main{max-width:1120px;padding:clamp(12px,3vw,32px);margin:auto}
+header,.row,footer,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1,h2{line-height:1.12;letter-spacing:-.03em;margin:15px 0}
+h1{font-size:clamp(1.9rem,4vw,3rem)}
+button,select,a{font:inherit;font-weight:700;color:#33246c}
+button,select{border-radius:16px;background:white;border:2px solid #443189;padding:8px 14px;min-height:48px;cursor:pointer;max-width:100%}
+button:hover{box-shadow:0 3px 0 #443189}
+:focus-visible{outline:4px solid #007381;outline-offset:3px}
+.primary{background:#443189;color:white}
+.go{color:white;background:#07574b;border-color:#07574b}
+button:disabled{background:#ede9f1;color:#57516b;border-color:#aaa4ba;cursor:default;box-shadow:none}
+small{font-size:.92rem;font-weight:600;display:block}
+#map{margin:18px 0;display:grid;gap:12px}
+#map button{text-align:left;padding:14px}
+#map button small{color:#07574b}
+#map:not(.simple){position:relative;display:block;aspect-ratio:2.08;background:#93ddd6 url(piazza.svg) center/cover;border-radius:26px;box-shadow:inset 0 0 0 2px #211d4222}
+#map:not(.simple) button{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);background:#fffaf0;text-align:center;box-shadow:0 5px 0 #211d42;min-width:16%;padding:8px 14px}
+#map:not(.simple) button:hover{background:#ffe5a0}
+#map:not(.simple) small{display:none}
+#home footer{border-top:1px solid #d9cee2;padding-top:16px}
+.panel,li{border:1px solid #d9cee2;border-radius:20px;padding:16px;background:white}
+.panel{background:#efeafa}
+ol{padding:0;list-style:none}
+li{margin:10px 0}
+li.current{border:3px solid #07574b}
+li .row{margin-top:8px}
+li button{padding:6px 12px}
+li label{display:grid;gap:4px;max-width:100%;font-size:.95rem;font-weight:650}
+li label:first-child{flex:1;min-width:min(100%,210px)}
+li p{margin:8px 0}
+output{display:block;color:#714000;font-weight:650}
+#player{display:flex;flex-direction:column;min-height:calc(100dvh - 60px)}
+#player iframe{width:100%;border:0;min-height:420px;flex:1}
+#player footer{position:sticky;bottom:0;background:#fff9ed;border-top:2px solid #d9cee2;padding:10px 0}
+#prompt{padding:12px 0;font-size:1.25rem}
+#player h1{font-size:1.45rem}
+@media(max-width:720px){
+ #map:not(.simple){display:grid;grid-template-columns:repeat(2,1fr);aspect-ratio:auto;background-size:100% auto;background-position:top center;background-repeat:no-repeat;padding:49% 8px 14px}
+ #map:not(.simple) button{position:static;transform:none;padding:8px;min-width:0}
+ #map:not(.simple) button:last-child{grid-column:1/-1}
+ button,select{font-size:.94rem;padding:8px 10px}
+ #player footer{gap:6px}
+ #player iframe{min-height:470px}
+}
+@media print{header,button,output,#setup .panel{display:none}li{break-inside:avoid}select{border:none;appearance:none}body{background:white;color:black}}
+</style>
+<main>
+<header><a href="index.html">← Atlante</a><strong>RitmoLab · Prototipo</strong><button id="back" hidden>Piazza</button></header>
+<section id="home">
+<div class="row"><h1 tabindex="-1">Piazza della musica</h1><button id="layout">Menu semplice</button></div>
+<div id="map" aria-label="Attività musicali"></div>
+<footer><a href="biblioteca.html">Biblioteca e Laboratorio →</a><button class="primary" id="prepare">Prepara una lezione</button><button class="go" id="resume" hidden></button></footer>
+</section>
+<section id="setup" hidden>
+<h1 tabindex="-1">Regia della classe</h1>
+<div class="panel">
+<div class="row"><label>Modello <select id="duration"></select></label><button id="apply">Usa modello</button></div>
+<p>Le durate sono indicative. Salva il piano per riprendere dal passo corrente dopo la chiusura. Questo prototipo conserva una sola lezione nel browser.</p>
+<div class="row"><button id="save">Salva sul dispositivo</button><button id="print">Stampa piano</button><button class="primary" id="start">Inizia dal primo passo</button></div>
+</div>
+<h2 id="total"></h2>
+<ol id="steps"></ol>
+<footer><button id="add">Aggiungi passo</button><button class="go" id="continue">Avvia dal passo selezionato</button></footer>
+</section>
+<section id="player" hidden>
+<h1 tabindex="-1" id="position"></h1>
+<div id="prompt"></div>
+<footer><button id="previous">← Prima</button><button id="exit">Torna al piano</button><button class="go" id="next">Passo successivo →</button></footer>
+</section>
+<output role="status" id="notice"></output>
+</main>
+<script>
+const $=q=>document.querySelector(q)
+const activities={
+ echo:['Eco','Memoria melodica','Ripetete la frase dopo il modello. Chi ricorda il primo suono?',17,40],
+ fly:['Voce','Intonazione','Alternate un canto breve e un respiro. I tasti verificano solo la scelta.',50,29],
+ post:['Postino','Lettura','Indicate la linea o lo spazio prima di ascoltare la nota.',83,40],
+ jump:['Salta','Durata','Un gesto breve, uno lungo, poi mani ferme. Osservate il rilascio.',27,83],
+ conduct:['Orchestra','Ingressi','Un gruppo per timbro. Il direttore anticipa ogni ingresso con la mano.',73,83],
+ R1:['R1 · Il battito','Pulsazione','Battete sull’uno e contate fino a quattro senza altri colpi.'],
+ M1:['M1 · Do–Mi','Altezza','Cantate Do–Mi e seguite la salita con la mano.'],
+ rain:['M1 · Rain','Trasferimento','Ascoltate Sol–Mi. In quale direzione si muove la voce?'],
+ create:['Inventa una risposta','Improvvisazione','A propone quattro pulsazioni. B cambia l’ultimo suono mantenendo il tempo. Poi scambiate i ruoli.'],
+ reflect:['Racconta e ripeti','Ascolto critico','Quale gesto vi ha aiutato? Ripetete la frase senza lo schermo e confrontate le due versioni.']
+}
+const durations={5:[1,1,0,1,1,1],10:[1,2,1,3,2,1],15:[2,3,2,4,3,1],30:[3,5,5,8,6,3],45:[5,8,6,12,10,4],60:[6,10,8,16,14,6]}
+const roles=['Tutti insieme','A suona, B ascolta','B suona, A ascolta','Quattro gruppi']
+const tempos=[60,75,80,90]
+const storageKey='ritmolab.prototipo.piazza.v1'
+function model(minutes){
+ return durations[minutes].map((min,i)=>({id:['R1','echo','M1','conduct','create','reflect'][i],min,bpm:i?80:75,role:[0,1,2,3,1,0][i]})).filter(s=>s.min)
+}
+function valid(plan){
+ return plan&&Array.isArray(plan.steps)&&plan.steps.length>0&&plan.steps.length<=20&&
+ Number.isInteger(plan.index)&&plan.index>=0&&plan.index<plan.steps.length&&
+ plan.steps.every(s=>s&&Object.hasOwn(activities,s.id)&&tempos.includes(s.bpm)&&Number.isInteger(s.min)&&s.min>=1&&s.min<=60&&Number.isInteger(s.role)&&s.role>=0&&s.role<roles.length)
+}
+let plan={steps:model(15),index:0},saved=false,dirty=false,solo=false,unreadable=false
+try{
+ const raw=localStorage.getItem(storageKey)
+ if(raw!==null){
+  const parsed=JSON.parse(raw)
+  if(!valid(parsed))throw Error()
+  plan=parsed;saved=true
+ }
+}catch{unreadable=true;$('#notice').textContent='Piano non leggibile. Puoi lavorare in memoria senza sovrascriverlo.'}
+function save(){
+ try{
+  if(unreadable)throw Error()
+  localStorage.setItem(storageKey,JSON.stringify(plan))
+  saved=true;dirty=false
+  $('#notice').textContent=`Piano salvato · passo ${plan.index+1}.`
+ }catch{$('#notice').textContent='Salvataggio non disponibile. Il piano resta solo in questa pagina.'}
+}
+function options(values,value,labels=values){
+ return values.map((v,i)=>`<option value="${v}" ${v===value?'selected':''}>${labels[i]}</option>`).join('')
+}
+function show(page){
+ const frame=$('#player iframe')
+ if(frame){
+  try{frame.contentDocument?.querySelector('#stop:not(:disabled)')?.click()}catch{}
+  frame.remove()
+ }
+ for(const name of ['home','setup','player'])$('#'+name).hidden=name!==page
+ $('#back').hidden=page==='home'
+ $('header').hidden=page==='player'
+ $('#notice').textContent=dirty?'Modifiche in memoria. Salva il piano prima di chiudere.':''
+ $('#'+page+' h1').focus()
+ window.scrollTo(0,0)
+}
+function home(){
+ show('home')
+ $('#resume').hidden=!saved&&!dirty
+ $('#resume').textContent=`Riprendi · ${plan.index+1}. ${activities[plan.steps[plan.index].id][0]}`
+}
+function summary(){
+ $('#total').textContent=`${plan.steps.reduce((sum,s)=>sum+s.min,0)} min · ${plan.steps.length} passi`
+ $('#add').disabled=plan.steps.length>=20
+ $('#continue').textContent=`Avvia dal passo ${plan.index+1}`
+}
+function edit(){dirty=true;$('#notice').textContent='Modifiche in memoria. Salva per ritrovarle alla riapertura.';summary()}
+function draw(focusIndex,control){
+ const list=$('#steps')
+ list.replaceChildren()
+ plan.steps.forEach((s,i)=>{
+  const li=document.createElement('li')
+  if(i===plan.index)li.className='current'
+  const ids=Object.keys(activities)
+  li.innerHTML=`<strong>Passo ${i+1}${i===plan.index?' · Ripresa':''}</strong>
+   <div class="row">
+   <label>Attività<select data-field="id">${options(ids,s.id,ids.map(k=>activities[k][0]))}</select></label>
+   <label>Minuti<select data-field="min">${options(Array.from({length:60},(_,j)=>j+1),s.min)}</select></label>
+   <label>Gruppo<select data-field="role">${options([0,1,2,3],s.role,roles)}</select></label>
+   <label ${['post','fly','reflect','create'].includes(s.id)?'hidden':''}>BPM<select data-field="bpm">${options(tempos,s.bpm)}</select></label></div>
+   <p>${activities[s.id][1]} · ${activities[s.id][2]}</p>
+   <div class="row"><button data-act="up" ${i===0?'disabled':''}>↑ Su</button><button data-act="down" ${i===plan.steps.length-1?'disabled':''}>↓ Giù</button>
+   <button data-act="remove" ${plan.steps.length===1?'disabled':''}>Rimuovi</button><button data-act="select">Riprendi da qui</button></div>`
+  for(const field of li.querySelectorAll('select'))field.onchange=()=>{
+   const key=field.dataset.field
+   s[key]=key==='id'?field.value:Number(field.value)
+   edit()
+   if(key==='id')draw(i,'select')
+  }
+  for(const button of li.querySelectorAll('button')){
+   button.setAttribute('aria-label',`${button.textContent} · passo ${i+1}`)
+   button.onclick=()=>{
+    const act=button.dataset.act,active=plan.steps[plan.index]
+    let j=i
+    if(act==='select')plan.index=i
+    else{
+     if(act==='remove'){plan.steps.splice(i,1);j=Math.min(i,plan.steps.length-1)}
+     else{j=i+(act==='up'?-1:1);[plan.steps[i],plan.steps[j]]=[plan.steps[j],plan.steps[i]]}
+     plan.index=plan.steps.includes(active)?plan.steps.indexOf(active):j
+    }
+    edit();draw(j,`[data-act="${act}"]:enabled`)
+   }
+  }
+  list.append(li)
+ })
+ summary()
+ const item=list.children[focusIndex]
+ if(item)(item.querySelector(control)||item.querySelector('select')).focus()
+}
+function setup(){show('setup');draw()}
+function launch(one){
+ solo=!!one
+ const s=one||plan.steps[plan.index]
+ const [title,skill,instruction]=activities[s.id]
+ $('#position').textContent=solo?title:`${plan.index+1}/${plan.steps.length} · ${title} · ${s.min} min`
+ $('#prompt').textContent=solo?skill:`${roles[s.role]} · ${instruction}`
+ $('#previous').hidden=$('#next').hidden=solo
+ $('#previous').disabled=plan.index===0
+ $('#next').textContent=plan.index===plan.steps.length-1?'Concludi':'Passo successivo →'
+ $('#exit').textContent=solo?'Torna in piazza':'Torna al piano'
+ show('player')
+ if(!solo&&!dirty&&saved)save()
+ if(['create','reflect'].includes(s.id))return
+ const frame=document.createElement('iframe')
+ const src=['R1','M1','rain','jump'].includes(s.id)?'prova':'mondi'
+ frame.title=title
+ frame.src=`${src}.html?classe=1&id=${s.id}&bpm=${s.bpm}`
+ $('#player').insertBefore(frame,$('#player footer'))
+}
+for(const [id,[title,skill,,x,y]] of Object.entries(activities)){
+ if(!x)continue
+ const b=document.createElement('button')
+ b.style.setProperty('--x',x+'%');b.style.setProperty('--y',y+'%')
+ b.innerHTML=`${title}<small>${skill}</small>`
+ b.onclick=()=>launch({id,bpm:80})
+ $('#map').append(b)
+}
+$('#duration').innerHTML=options(Object.keys(durations),'15',Object.keys(durations).map(n=>n+' min'))
+$('#apply').onclick=()=>{
+ if((dirty||saved)&&!confirm('Sostituire il piano in memoria? La copia salvata resterà fino al prossimo salvataggio.'))return
+ plan={steps:model($('#duration').value),index:0};edit();draw()
+}
+$('#add').onclick=()=>{
+ plan.steps.push({id:'jump',min:2,bpm:80,role:0});edit();draw(plan.steps.length-1,'select')
+}
+$('#layout').onclick=()=>{$('#layout').textContent=$('#map').classList.toggle('simple')?'Mostra città':'Menu semplice'}
+$('#prepare').onclick=setup
+$('#back').onclick=home
+$('#exit').onclick=()=>solo?home():setup()
+$('#start').onclick=()=>{plan.index=0;launch()}
+$('#resume').onclick=$('#continue').onclick=()=>launch()
+$('#previous').onclick=()=>{plan.index--;launch()}
+$('#next').onclick=()=>{
+ if(plan.index+1===plan.steps.length){
+  plan.index=0;home()
+  if(saved&&!dirty)save()
+  $('#notice').textContent+=' Lezione conclusa. Puoi ripartire dal primo passo.'
+ }else{plan.index++;launch()}
+}
+$('#print').onclick=()=>window.print()
+$('#save').onclick=save
+if(saved)home()
+</script>
+</html>

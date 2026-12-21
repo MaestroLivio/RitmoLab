@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 500">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#92dbe7"/><stop offset="1" stop-color="#fff5c9"/></linearGradient>
+  <linearGradient id="park" x2=".2" y2="1"><stop stop-color="#bddf84"/><stop offset="1" stop-color="#6ac199"/></linearGradient>
+  <g id="tree" stroke="#264955" stroke-width="4">
+   <ellipse cy="28" rx="33" ry="9" stroke="none" fill="#326650" opacity=".3"/>
+   <path d="M0 26V-25" stroke="#70454c" stroke-width="12"/>
+   <path d="M-25 0Q-42-10-23-35Q-17-62 0-60Q18-60 25-35Q47-4 18 2Z" fill="#2b9979"/>
+   <path d="M-21-19Q-19-40-4-48" stroke="#a9df76" stroke-linecap="round" stroke-width="8" fill="none"/>
+  </g>
+  <g id="note" fill="#443189"><ellipse rx="12" ry="8" transform="rotate(-22)"/><path d="M7 0v-44q18 5 19 24L13-30V0Z"/></g>
+  <g id="hall" stroke="#302a53" stroke-width="5" stroke-linejoin="round">
+   <ellipse cy="45" rx="113" ry="17" stroke="none" fill="#28785d" opacity=".4"/>
+   <path fill="#fff1bc" d="M-86 35V-40H86V35Z"/>
+   <path fill="currentColor" d="M-105-35L-82-78H82L105-35Z"/>
+   <path fill="#fdf2d5" d="M-36 35V-50L0-85L36-50V35Z"/>
+   <path fill="#534573" d="M-18 35V8A18 18 0 0 1 18 8V35Z"/>
+   <path fill="#8ce5df" d="M-72-16H-49V12H-72ZM49-16H72V12H49Z"/>
+   <use href="#note" transform="translate(-4 -31) scale(.64)" stroke="none"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H1040V500H0Z"/>
+ <circle cx="723" cy="69" r="52" fill="#fff4b6"/>
+ <path fill="#fffdf3" d="M30 71Q30 47 64 46Q98-6 146 41Q182 39 186 71ZM840 45Q848 25 868 30Q903-6 930 30Q966 23 971 45Z"/>
+ <path fill="#87c7b2" d="M0 195Q130-21 297 133Q394-30 591 125Q738-8 832 129Q935 26 1040 95V500H0Z"/>
+ <path fill="url(#park)" d="M0 162Q250 207 382 115T712 149Q928 208 1040 125V500H0Z"/>
+ <path fill="#52b8c2" d="M0 248Q184 273 140 393Q123 461 203 500H0ZM1040 237Q922 254 953 375Q969 427 872 500H1040Z"/>
+ <path d="M165 189Q486 316 861 179M520 116V260M275 401Q520 128 757 400M520 247V500" stroke="#ffe0a2" stroke-width="48" stroke-linecap="round" fill="none"/>
+ <path d="M166 189Q486 316 861 179M520 116V260M275 401Q520 128 757 400M520 247V500" stroke="#fff4cf" stroke-width="6" stroke-dasharray="4 16" stroke-linecap="round" fill="none"/>
+ <use href="#hall" transform="translate(176 155)" color="#f17960"/>
+ <use href="#hall" transform="translate(520 110)" color="#a58adb"/>
+ <use href="#hall" transform="translate(864 155)" color="#6989e1"/>
+ <g transform="translate(520 270)" stroke="#433768" stroke-width="5">
+  <ellipse rx="85" ry="39" fill="#faf2ca"/><ellipse rx="70" ry="28" fill="#79d6d6"/>
+  <path d="M-8 0L-18-44H18L8 0Z" fill="#ffb24c"/>
+  <use href="#note" transform="translate(-3 -52)" stroke="none"/>
+ </g>
+ <g transform="translate(280 358)" stroke="#352e51" stroke-width="5">
+  <path d="M-83-24L-62 34Q0 68 62 34L83-24Z" fill="#d77b4d"/>
+  <path d="M-71-9L-49 32L-25 2L0 44L25 2L49 32L71-9" fill="none" stroke="#ffe8a0"/>
+  <ellipse cy="-23" rx="83" ry="29" fill="#fff3c1"/>
+  <path d="M-84-92L-12-33M96-89L33-24" stroke-linecap="round" stroke-width="10"/>
+ </g>
+ <g transform="translate(759 361)" stroke="#302a53" stroke-width="5" stroke-linejoin="round">
+  <path d="M-105 34V-43H105V34Z" fill="#623760"/>
+  <path d="M-105-43H105L0-117Z" fill="#fff4c9"/>
+  <path d="M-105-43L0-117L-43-43ZM43-43L0-117L105-43Z" fill="#e05262"/>
+  <path d="M-105-43H-44Q-58 17-105 34ZM105-43H44Q58 17 105 34Z" fill="#ea6a74"/>
+  <path d="M0-117V-149L41-137L0-128" fill="#ffcc5e"/>
+  <use href="#note" transform="translate(-6 11) scale(.86)" fill="white" stroke="#ffe294"/>
+ </g>
+ <g>
+  <use href="#tree" x="48" y="185"/><use href="#tree" x="309" y="151"/><use href="#tree" x="365" y="173"/>
+  <use href="#tree" x="681" y="158"/><use href="#tree" x="1002" y="180"/>
+  <use href="#tree" x="179" y="343"/><use href="#tree" x="902" y="356"/>
+  <use href="#tree" x="415" y="441"/><use href="#tree" x="610" y="425"/>
+  <use href="#tree" x="66" y="470"/><use href="#tree" x="986" y="470"/>
+ </g>
+</svg>

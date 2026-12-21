@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RitmoLab · Tre prove musicali</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff8e9;color:#211d42;font:1.08rem/1.45 system-ui}
+main{max-width:1000px;padding:clamp(10px,3vw,32px);margin:auto}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+a{color:#443189;font-weight:700}
+nav{margin:18px 0}
+button,select{font:inherit;font-weight:700;color:inherit;background:white;min-height:50px;border:2px solid #443189;border-radius:16px;padding:8px 14px;cursor:pointer}
+button{flex:auto;touch-action:manipulation}
+[aria-pressed=true],#listen{background:#443189;color:white}
+[aria-pressed=true]::before{content:'✓ '}
+:focus-visible{outline:4px solid #00677a;outline-offset:3px}
+button:disabled{background:#e8e4ef!important;color:#595368!important;border-color:#aaa4ba;cursor:default}
+.hero{aspect-ratio:4/1;border-radius:22px;background:url(mockup/atlante.webp) center 50% / 100% auto no-repeat}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.15;margin:16px 0 8px}
+p{margin:8px 0 16px}
+#strip{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0;gap:4px}
+.beat{border-radius:14px;background:#ffcf77;text-align:center;padding:12px 0;font-weight:800;border:3px solid transparent}
+.beat small{display:block;font-weight:600}
+.quiet{background:#eee9ff}
+.beat.now{background:#07574b;color:white;border-color:#211d42;outline:3px solid white;box-shadow:0 0 0 5px #211d42}
+#pads button{background:#07574b;color:white;border-color:#07574b;min-height:66px;font-size:1.25rem}
+#status{display:block;min-height:3.2em;margin:12px 0;font-weight:700}
+#chooser{display:flex;gap:6px;flex-wrap:wrap}
+details{margin-top:24px;border-top:1px solid #998faf;padding-top:12px}
+summary{cursor:pointer;font-weight:bold}
+@media(max-width:540px){nav button{font-size:.94rem;padding:6px}nav{gap:4px;margin:10px 0}.beat{font-size:.94rem}main{padding:12px}.hero{border-radius:12px}body{font-size:1rem}}
+@media(max-height:500px){.hero{display:none}}
+</style>
+<main>
+<header><a href="index.html">← Atlante</a><strong>RitmoLab · Prototipo</strong></header>
+<a href="mondi.html">Gli altri quattro mondi →</a>
+<nav aria-label="Attività"><button>Salta</button><button>R1 · Ritmo</button><button>M1 · Melodia</button></nav>
+<div class="hero" aria-hidden="true"></div>
+<h1></h1>
+<div id="chooser"></div>
+<p id="task"></p>
+<div class="row"><button id="listen">Ascolta</button><button id="stop" disabled>Ferma</button>
+<label>Tempo <select id="tempo" aria-label="Tempo in battiti al minuto"><option>60</option><option>75</option><option>80</option><option>90</option></select></label></div>
+<div id="strip"></div>
+<div class="row" id="pads"></div>
+<output id="status" role="status"></output>
+<details><summary>Per chi insegna</summary>
+<p>Estratti di una battuta. Nessun microfono o salvataggio. I suoni sono sintetici. Il modello segue il tempo audio. La risposta parte al primo gesto, senza giudicarne l’anticipo.</p>
+<p>Salta: primo tocco breve, secondo per iniziare la tenuta, terzo per lasciarla. Il secondo gesto è atteso dopo un battito, il terzo dopo altri due. Tolleranza di prova ±25% di una pulsazione. R1: il pad rileva soltanto il primo attacco; osservare il gesto fino al quarto battito. M1: la risposta ai tasti misura la sequenza, senza valutare canto o tempo.</p>
+<p>Alternare prova guidata e ripetizione su materiale nuovo. Registrare separatamente gli aiuti utilizzati. Cambiando attività si azzera la risposta in corso.</p>
+</details>
+</main>
+<script>
+const $=q=>document.querySelector(q)
+const nav=[...document.querySelectorAll('nav button')]
+const statusLine=$('#status'),tempo=$('#tempo'),strip=$('#strip'),pads=$('#pads')
+const activities=[
+ ['Salta a tempo','Tocca, poi inizia la nota lunga. Lasciala sul quattro.',['Tocca','Inizia','Tieni','Lascia'],[60,64,null,null]],
+ ['Il battito del cuore','Batti sull’uno. Tieni le mani unite e conta fino a quattro.',['Batti','Tieni','Tieni','Tieni'],[60,null,null,null]],
+ ['L’eco delle note','Ascolta. Poi ripeti sui tasti, con calma.',['Do','Mi','Do','Mi'],[60,64,60,64]],
+ ['L’eco delle note','Ascolta la discesa di Rain, Rain. Poi ripeti sui tasti.',['Sol','Mi','Sol','Mi'],[67,64,67,64]]
+]
+let mode=0,ctx,voices=[],frame,sequence=0,step=0,start,second,answer=[],busy=false
+const period=()=>60/Number(tempo.value)
+function light(index){
+ Array.from(strip.children).forEach((el,i)=>el.classList.toggle('now',i===index))
+}
+function reset(msg){
+ sequence++
+ cancelAnimationFrame(frame)
+ voices.forEach(v=>v.disconnect())
+ voices=[];step=0;answer=[];busy=false
+ light(-1)
+ $('#stop').disabled=true
+ $('#listen').disabled=tempo.disabled=false
+ for(const b of pads.children)b.disabled=false
+ if(mode===0&&pads.firstChild)pads.firstChild.textContent='Tocca'
+ statusLine.textContent=msg
+}
+function tone(midi,t,d){
+ const v=ctx.createOscillator(),gain=ctx.createGain()
+ v.frequency.value=440*2**((midi-69)/12)
+ gain.gain.setValueAtTime(0,t)
+ gain.gain.linearRampToValueAtTime(.14,t+.012)
+ gain.gain.setValueAtTime(.14,t+d*.72)
+ gain.gain.linearRampToValueAtTime(0,t+d)
+ v.connect(gain);gain.connect(ctx.destination)
+ v.onended=()=>{voices=voices.filter(node=>node!==v)}
+ v.start(t);v.stop(t+d);voices.push(v)
+}
+async function ready(action){
+ if(busy)return
+ busy=true
+ const token=sequence
+ try{
+  ctx??=new AudioContext()
+  await ctx.resume()
+  if(token===sequence)action()
+ }catch{if(token===sequence)reset('Audio non disponibile. Riprova in un browser con audio attivo.')}
+ finally{if(token===sequence)busy=false}
+}
+function run(t,done){
+ const beat=period()
+ function draw(){
+  const i=Math.floor((ctx.currentTime-t)/beat)
+  if(i>=4){done();return}
+  light(i);frame=requestAnimationFrame(draw)
+ }
+ draw()
+}
+$('#listen').onclick=()=>{
+ reset('Ascolta il modello.')
+ $('#stop').disabled=false
+ $('#listen').disabled=tempo.disabled=true
+ for(const b of pads.children)b.disabled=true
+ ready(()=>{
+  const t=ctx.currentTime+.08
+  activities[mode][3].forEach((m,i)=>{
+   if(m)tone(m,t+i*period(),mode===1?.12:period()*(mode===0&&i===1?1.98:.88))
+  })
+  run(t,()=>reset('Ora tocca a te.'))
+ })
+}
+$('#stop').onclick=()=>reset('Prova interrotta. Puoi ricominciare.')
+function respond(m){
+ const now=ctx.currentTime,beat=period()
+ $('#stop').disabled=false;tempo.disabled=true
+ if(mode>=2){
+  if(answer.length===4){answer=[];light(-1)}
+  const i=answer.length
+  answer.push(m);tone(m,now,.32);light(i)
+  const wrong=answer.findIndex((v,j)=>v!==activities[mode][3][j])
+  statusLine.textContent=i<3?`${i+1} di 4`:wrong<0?'Sequenza giusta! Prova a cantarla.':`Riascolta la nota ${wrong+1}. Poi riparti dalla prima.`
+  if(i===3){tempo.disabled=false;$('#stop').disabled=true}
+  return
+ }
+ if(step===0){
+  start=now;step++;tone(60,now,.12)
+  if(mode===1){
+   pads.firstChild.disabled=true
+   statusLine.textContent='Continua a contare.'
+   run(start,()=>reset('Hai dato l’attacco. Sei arrivato a quattro con il gesto?'))
+  }else{
+   pads.firstChild.textContent='Inizia la nota lunga'
+   statusLine.textContent='Inizia sul due.'
+   run(start,()=>reset(step===1?'Manca il secondo gesto.':'Lascia sul quattro. Riprova.'))
+  }
+ }else if(step===1){
+  second=now;step++;tone(64,now,2*beat)
+  pads.firstChild.textContent='Lascia'
+  statusLine.textContent='Tieni fino al quattro.'
+ }else{
+  const timing=(second-start)/beat,held=(now-second)/beat
+  const entry=timing<.75?'Inizio anticipato.':timing>1.25?'Inizio in ritardo.':'Inizio a tempo.'
+  const duration=held<1.75?'Tieni ancora.':held>2.25?'Lascia prima.':'Durata giusta.'
+  reset(`${entry} ${duration} Hai tenuto per ${held.toFixed(1).replace('.',',')} battiti.`)
+ }
+}
+function choose(n){
+ reset('Puoi ascoltare o provare subito.')
+ mode=n
+ nav.forEach((b,i)=>b.setAttribute('aria-pressed',i===Math.min(n,2)))
+ const [title,task,labels]=activities[n]
+ $('h1').textContent=title;$('#task').textContent=task
+ $('.hero').style.backgroundPosition=n<2?'center 50%':'center 25%'
+ tempo.value=n===1?'75':'80'
+ strip.replaceChildren();pads.replaceChildren()
+ labels.forEach((s,i)=>{
+  const box=document.createElement('div')
+  box.className='beat'+(!n&&i===3?' quiet':'')
+  box.innerHTML=`<small>${i+1}</small>${s}`
+  strip.append(box)
+ })
+ const choices=$('#chooser')
+ if(n>=2&&!choices.children.length){
+  for(const [i,s] of ['Studio · Do–Mi','Rain · Sol–Mi'].entries()){
+   const b=document.createElement('button');b.textContent=s;b.onclick=()=>choose(i+2);choices.append(b)
+  }
+ }
+ if(n<2)choices.replaceChildren()
+ Array.from(choices.children).forEach((b,i)=>b.setAttribute('aria-pressed',i+2===n))
+ for(const [name,midi] of n<2?[[labels[0],60]]:[['Do',60],['Mi',64],['Sol',67]]){
+  const b=document.createElement('button')
+  b.textContent=name;b.onclick=()=>ready(()=>respond(midi));pads.append(b)
+ }
+}
+nav.forEach((b,i)=>b.onclick=()=>choose(i))
+document.addEventListener('visibilitychange',()=>{if(document.hidden)reset('Prova sospesa. Riparti quando vuoi.')})
+const params=new URLSearchParams(location.search)
+choose(Math.max(0,['jump','R1','M1','rain'].indexOf(params.get('id'))))
+if(params.has('classe')&&window!==parent){
+ for(const el of document.querySelectorAll('header,main>a,nav,.hero'))el.hidden=true
+ if(['60','75','80','90'].includes(params.get('bpm')))tempo.value=params.get('bpm')
+}
+</script>
+</html>

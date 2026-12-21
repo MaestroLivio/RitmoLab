@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RitmoLab · Biblioteca e Laboratorio</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:#211d42;background:#fff9ed;font:1.04rem/1.45 system-ui}
+main{max-width:1080px;margin:auto;padding:clamp(12px,3vw,30px)}
+header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between}
+h1,h2{line-height:1.15;letter-spacing:-.03em;margin:18px 0 10px}
+h1{font-size:clamp(1.9rem,4vw,3rem)}
+h2{font-size:1.35rem}
+p{margin:8px 0 14px}
+a,button,select{font:inherit;font-weight:700;color:#443189}
+button,select{border:2px solid #443189;background:white;padding:8px 13px;border-radius:15px;cursor:pointer;min-height:48px;max-width:100%}
+button:hover{box-shadow:0 3px #443189}
+:focus-visible{outline:4px solid #007381;outline-offset:3px}
+.primary,[aria-pressed=true]{background:#443189;color:white}
+.go{background:#07574b;color:white;border-color:#07574b}
+button:disabled,select:disabled{background:#eeeaf3;color:#5e596a;border-color:#aaa4ba;box-shadow:none;cursor:default}
+#shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin:18px 0}
+.book{display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:0 0 14px;overflow:hidden;text-align:left;border:1px solid #c9c1e0;border-radius:20px}
+.book strong,.book small{padding:0 14px}
+.book strong{font-size:1.2rem;color:#211d42}
+.book small{color:#07574b}
+.book svg{width:100%;display:block}
+.bar{background:white;border:1px solid #d9cee2;padding:14px;border-radius:18px;margin:12px 0}
+#roll{margin:12px 0;overflow:auto;padding:6px;border-radius:16px;background:#efeafa}
+#score{display:flex;align-items:flex-end;position:relative;padding-top:12px;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--beat) - 2px),#998daf 0 var(--beat));min-height:172px}
+.note{margin:0;flex:none;padding:0 1px;border-radius:11px;background:#fff0c3;color:#211d42;border-color:#98600a;min-height:58px;overflow:hidden;font-size:.95rem;white-space:nowrap}
+.note[aria-pressed=true]{border-color:#443189;background:#443189;color:white}
+.note[aria-pressed=true]::before{content:'✓ '}
+.note.now{outline:4px solid #07574b;outline-offset:1px;background:#baf0d2;color:#12383b}
+.note small{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.note.rest{border-style:dashed}
+#keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px}
+#keys button{padding:6px}
+#keys button[aria-pressed=true]{background:#07574b}
+#state{font-weight:750;color:#07574b}
+output{display:block;font-weight:650;margin-top:8px}
+#words{font-size:1.17rem}
+#studio{border-left:6px solid #07574b}
+@media(max-width:550px){.bar{padding:10px}button,select{font-size:.94rem;padding:8px}.row{gap:6px}#keys{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main>
+<header><a href="piazza.html">← Piazza</a><strong>RitmoLab · Prototipo</strong></header>
+<p id="load">Apertura del repertorio…</p>
+<section id="library" hidden>
+<h1 tabindex="-1">Scegli un canto</h1>
+<p>Ascolta una frase, cambia qualche suono e confronta le due melodie.</p>
+<label>Metro <select id="filter"><option value="">Tutti</option><option>2/4</option><option>3/4</option><option>4/4</option><option>6/8</option></select></label>
+<div id="shelf"></div>
+</section>
+<section id="piece" hidden>
+<div class="row"><button id="back">← Tutti i canti</button><span id="state"></span></div>
+<h1 tabindex="-1"></h1>
+<p id="origin"></p>
+<div class="row">
+<label>Frase <select id="phrase"></select></label>
+<label>Tempo <select id="tempo"><option>60</option><option>72</option><option selected>80</option><option>90</option><option>100</option></select> BPM</label>
+<span id="meter"></span>
+</div>
+<p id="goal"></p>
+<div class="row">
+<button id="original" class="primary">Ascolta originale</button>
+<button id="mine" class="go" hidden>Ascolta copia</button>
+<button id="stop" disabled>Ferma</button>
+<button id="edit">Crea la mia copia</button>
+</div>
+<div id="roll" tabindex="0" role="region" aria-label="Melodia della frase, scorrimento orizzontale"><div id="score"></div></div>
+<p id="words"></p>
+<output role="status" id="status"></output>
+<p id="hint"></p>
+<div id="studio" class="bar" hidden>
+<div class="row"><strong>Laboratorio · Copia</strong><button id="advanced" aria-pressed="false">Avanzata</button><button id="undo">Annulla modifica</button></div>
+<h2 id="selected"></h2>
+<div id="keys"></div>
+<div id="tools" hidden>
+<p id="length"></p>
+<div class="row"><button id="split">Dividi in due</button><button id="merge">Unisci alla successiva</button></div>
+<small>Puoi unire due suoni uguali se il secondo non ha sillaba. Le modifiche mantengono la durata della frase.</small>
+</div>
+<p>Una copia per brano in questo browser, separata dai dati dell’app. Salva prima di uscire.</p>
+<div class="row"><button class="go" id="save">Salva copia</button><button id="reset">Ripristina frase</button></div>
+</div>
+</section>
+</main>
+<script type="module">
+const $=q=>document.querySelector(q)
+let songs,getMeter
+try{
+ const [a,b]=await Promise.all([import('../../src/data/repertoire.js'),import('../../src/engine/Transport.js')])
+ songs=a.REPERTOIRE;getMeter=b.getMeter
+ $('#load').hidden=true
+}catch{
+ $('#load').innerHTML='Apri la <a href="http://localhost:5255/docs/ritmolab-evolution/biblioteca.html">biblioteca sul server locale di RitmoLab</a> per leggere i brani originali.'
+}
+const noteNames=['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','Sol♯','La','Si♭','Si','Do²']
+const name=m=>m===null?'Pausa':noteNames[m-60]
+const prompts={
+ twinkle:'Riconosci il salto iniziale e il ritorno della prima frase.',
+ rain:'Segui con la mano la discesa Sol–Mi.',
+ hot:'Inventa un finale usando Mi, Re e Do.',
+ fra:'Un gruppo canta. Il secondo entra dopo due battute.',
+ row:'Conta due pulsazioni per battuta. Suddividi ognuna in tre.',
+ cai:'Continua a contare durante le pause.',
+ bahia:'Pronuncia le sillabe brevi senza accelerare.',
+ epo:'Accompagna la melodia con due gesti alternati.',
+ hei:'Sostieni l’ultimo Do oltre la stanghetta, senza ripeterlo.',
+ wish:'Cerca il Si♭ nella terza frase. Confrontalo con il Si naturale.',
+ peixe:'Individua un respiro prima di ripetere una frase lunga.',
+ jingle:'Cambia una delle note ripetute e riascolta la differenza.'
+}
+const palette=[['#a3d8e9','#453384'],['#c4ead8','#07574b'],['#ffdaa0','#90354e'],['#eadbff','#443189']]
+const shelf=$('#shelf'),score=$('#score'),phrase=$('#phrase'),tempo=$('#tempo'),status=$('#status')
+let id,song,source,draft,part,selected,editing,advanced,history=[],dirty=false,blocked=false
+let ctx,nodes=new Set(),frame,ticket=0
+const storage=()=>`ritmolab.prototipo.melodia.v1.${id}`
+const show=text=>status.textContent=text
+const clone=x=>x.map(n=>({...n}))
+const sum=events=>events.reduce((a,n)=>a+n.d,0)
+function phrases(s){
+ return s.phraseStarts.map((start,i)=>s.notes.filter(n=>n.step>=start&&n.step<(s.phraseStarts[i+1]??s.totalSteps))
+  .map(n=>({m:n.isRest?null:n.midi,d:n.duration,text:n.lyric||''})))
+}
+function valid(data){
+ return Array.isArray(data)&&data.length===source.length&&data.every((row,i)=>Array.isArray(row)&&row.length<=sum(source[i])&&
+ row.every(n=>n&&(n.m===null||Number.isInteger(n.m)&&n.m>=60&&n.m<=72)&&Number.isInteger(n.d)&&n.d>0&&typeof n.text==='string')&&
+ sum(row)===sum(source[i])&&row.map(n=>n.text).join('')===source[i].map(n=>n.text).join(''))
+}
+function cover(s,i){
+ const [bg,ink]=palette[i%4]
+ const line=s.notes.filter(n=>!n.isRest).slice(0,8).map((n,j)=>[30+38*j,91-(n.midi-60)*4])
+ return `<svg viewBox="0 0 330 116" aria-hidden="true"><rect width="330" height="116" fill="${bg}"/>
+ <circle cx="${i%2?70:260}" cy="32" r="52" fill="#fff9ed" opacity=".66"/>
+ <path d="M0 94Q92 ${10+i*6} 172 92T340 68V116H0Z" fill="${ink}" opacity=".16"/>
+ <polyline points="${line.map(v=>v.join(',')).join(' ')}" fill="none" stroke="${ink}" stroke-width="3" stroke-dasharray="4 5"/>
+ ${line.map(([x,y])=>`<g transform="translate(${x} ${y})" fill="${ink}"><ellipse rx="9" ry="6" transform="rotate(-20)"/><rect x="6" y="-29" width="3" height="29"/></g>`).join('')}</svg>`
+}
+function library(focus){
+ stop();$('#piece').hidden=true;$('#library').hidden=false;shelf.replaceChildren()
+ Object.entries(songs).forEach(([key,s],i)=>{
+  if($('#filter').value&&$('#filter').value!==s.timeSignature)return
+  const b=document.createElement('button');b.className='book';b.dataset.id=key
+  b.innerHTML=cover(s,i)+`<strong>${s.title}</strong><small>${s.timeSignature} · ${s.phraseStarts.length} frasi</small>`
+  b.onclick=()=>open(key);shelf.append(b)
+  if(focus===key)b.focus()
+ })
+}
+function open(key){
+ id=key;song=songs[id];source=phrases(song);draft=null;blocked=false;dirty=false
+ try{
+  const raw=localStorage.getItem(storage())
+  if(raw!==null){draft=JSON.parse(raw);if(!valid(draft))throw Error()}
+ }catch{draft=null;blocked=true}
+ part=selected=0;editing=advanced=false;history=[]
+ $('#library').hidden=true;$('#piece').hidden=false
+ $('#piece h1').textContent=song.title;$('#piece h1').focus()
+ $('#origin').textContent=song.origin
+ $('#goal').textContent=prompts[id]
+ phrase.innerHTML=source.map((_,i)=>`<option value="${i}">${i+1} di ${source.length}</option>`).join('')
+ $('#meter').textContent=`${song.timeSignature} · ${getMeter(song.timeSignature).pulses} pulsazioni per battuta`
+ show(blocked?'Archivio non leggibile. Le modifiche restano in memoria.':'')
+ render()
+}
+function stop(){
+ ticket++;cancelAnimationFrame(frame);nodes.forEach(n=>n.disconnect());nodes.clear()
+ $('#stop').disabled=true;tempo.disabled=false
+ score.querySelectorAll('.now').forEach(n=>n.classList.remove('now'))
+}
+function tone(m,t,d){
+ if(m===null)return
+ const v=ctx.createOscillator(),gain=ctx.createGain()
+ v.frequency.value=440*2**((m-69)/12)
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.14,t+.012)
+ gain.gain.linearRampToValueAtTime(.085,t+d*.8);gain.gain.linearRampToValueAtTime(0,t+d)
+ v.connect(gain);gain.connect(ctx.destination);nodes.add(v);v.onended=()=>nodes.delete(v)
+ v.start(t);v.stop(t+d)
+}
+async function play(which){
+ stop()
+ const serial=ticket
+ const single=typeof which==='number'
+ const events=single?[current()[which]]:which==='original'?source[part]:draft[part]
+ const unit=60/Number(tempo.value)/getMeter(song.timeSignature).pulseSteps
+ $('#stop').disabled=false;tempo.disabled=true
+ try{
+  ctx??=new AudioContext();await ctx.resume()
+  if(serial!==ticket)return
+  const start=ctx.currentTime+.05
+  let step=0
+  for(const n of events){tone(n.m,start+step*unit,single ? .36 : n.d*unit*.98);step+=n.d}
+  if(!single)show(which==='original'?'Ascolto · originale':'Ascolto · copia')
+  let last=-1
+  function draw(){
+   const elapsed=ctx.currentTime-start
+   if(elapsed>=(single ? .38 : step*unit)){stop();if(!single)show('Ascolto terminato.');return}
+   const pos=single?Number(score.children[which].dataset.start):elapsed/unit
+   const index=Array.from(score.children).findIndex(b=>pos>=Number(b.dataset.start)&&pos<Number(b.dataset.end))
+   if(index!==last){
+    score.children[last]?.classList.remove('now');last=index
+    const b=score.children[index]
+    if(b){
+     b.classList.add('now')
+     const r=$('#roll'),box=b.getBoundingClientRect(),bounds=r.getBoundingClientRect()
+     if(box.right>bounds.right||box.left<bounds.left)r.scrollLeft=b.offsetLeft
+    }
+   }
+   frame=requestAnimationFrame(draw)
+  }
+  draw()
+ }catch{stop();show('Audio non disponibile. Puoi continuare a modificare la frase.')}
+}
+const current=()=>editing?draft[part]:source[part]
+function render(){
+ const events=current(),meter=getMeter(song.timeSignature)
+ $('#state').textContent=(editing?'Copia':'Originale')+(dirty?' · modifiche da salvare':'')
+ $('#edit').textContent=editing?'Vedi originale':draft?'Apri la mia copia':'Crea la mia copia'
+ $('#mine').hidden=!draft;$('#studio').hidden=!editing
+ $('#hint').textContent=editing?'Scegli un suono, poi cambialo con i tasti qui sotto.':'Tocca un suono per ascoltarlo. La larghezza indica la durata.'
+ $('#words').textContent=events.map(n=>n.text).filter(Boolean).join(' ').replace(/- /g,'')
+ score.replaceChildren()
+ const scale=Math.max(16,72/Math.min(...events.map(n=>n.d)),($('#roll').clientWidth-12)/sum(events))
+ score.style.width=`${sum(events)*scale}px`
+ score.style.setProperty('--beat',`${meter.pulseSteps*scale}px`)
+ score.style.backgroundPositionX=`${-song.phraseStarts[part]%meter.pulseSteps*scale}px`
+ let start=0
+ events.forEach((n,i)=>{
+  const b=document.createElement('button')
+  b.className='note'+(n.m===null?' rest':'')
+  b.dataset.start=start;b.dataset.end=start+n.d
+  b.style.width=`${n.d*scale}px`;b.style.marginBottom=`${n.m===null?0:(n.m-60)*7}px`
+  const across=Math.floor((song.phraseStarts[part]+start)/meter.barSteps)!==Math.floor((song.phraseStarts[part]+start+n.d-1)/meter.barSteps)
+  b.textContent=name(n.m)
+  const text=document.createElement('small');text.textContent=(across?'⌒ ':'')+n.text;b.append(text)
+  b.setAttribute('aria-label',`${i+1}. ${name(n.m)}, ${n.d} sedicesimi${across?', continua nella battuta successiva':''}`)
+  if(editing)b.setAttribute('aria-pressed',selected===i)
+  b.onclick=()=>{
+   if(editing){selected=i;controls()}
+   play(i);show(`${name(n.m)}${across?' · continua oltre la battuta':''}`)
+  }
+  score.append(b);start+=n.d
+ })
+ if(editing)controls()
+}
+function controls(){
+ const events=current(),n=events[selected],next=events[selected+1]
+ Array.from(score.children).forEach((b,i)=>b.setAttribute('aria-pressed',selected===i))
+ $('#selected').textContent=`${selected+1}. ${name(n.m)} · ${n.text||'senza sillaba'}`
+ $('#length').textContent=`Durata: ${n.d}/16 · Totale della frase: ${sum(events)}/16`
+ $('#advanced').setAttribute('aria-pressed',advanced)
+ $('#tools').hidden=!advanced;$('#undo').disabled=!history.length
+ $('#split').disabled=n.d<2||n.d%2!==0
+ $('#merge').disabled=!next||next.m!==n.m||!!next.text
+ $('#save').disabled=blocked||!dirty
+ const pitches=advanced?noteNames.map((_,i)=>60+i):[60,62,64,65,67,69,71,72]
+ if(n.m!==null&&!pitches.includes(n.m))pitches.push(n.m)
+ $('#keys').replaceChildren()
+ for(const m of [...pitches.sort((a,b)=>a-b),null]){
+  const b=document.createElement('button');b.textContent=name(m);b.dataset.pitch=String(m)
+  b.setAttribute('aria-pressed',n.m===m)
+  b.onclick=()=>{
+   if(n.m!==m)modify(row=>row[selected].m=m)
+   play(selected);$('#keys [data-pitch="'+m+'"]').focus()
+  }
+  $('#keys').append(b)
+ }
+}
+function modify(fn){
+ stop()
+ history.push({part,selected,row:clone(draft[part])})
+ fn(draft[part]);dirty=true;render();show('Copia modificata. L’originale è intatto.')
+}
+$('#undo').onclick=()=>{
+ stop();const h=history.pop();part=h.part;selected=h.selected;phrase.value=part;draft[part]=h.row
+ dirty=true;render();show('Ultima modifica annullata.')
+}
+$('#split').onclick=()=>modify(row=>{
+ const n=row[selected];n.d/=2;row.splice(selected+1,0,{...n,text:''})
+})
+$('#merge').onclick=()=>modify(row=>{row[selected].d+=row.splice(selected+1,1)[0].d})
+$('#reset').onclick=()=>modify(()=>{draft[part]=clone(source[part]);selected=0})
+$('#save').onclick=()=>{
+ try{
+  if(!valid(draft))throw Error()
+  localStorage.setItem(storage(),JSON.stringify(draft))
+  dirty=false;history=[];render();show('Copia salvata in questo browser.')
+ }catch{show('Salvataggio non riuscito. Tieni aperta questa pagina.')}
+}
+$('#advanced').onclick=()=>{advanced=!advanced;controls()}
+$('#edit').onclick=()=>{
+ stop();draft??=source.map(clone);editing=!editing;selected=0;render();show('')
+}
+function compare(copy){
+ if(editing!==copy){
+  const at=Number(score.children[selected].dataset.start)
+  editing=copy
+  let end=0
+  selected=current().findIndex(n=>(end+=n.d)>at)
+  render()
+ }
+ play(copy?'mine':'original')
+}
+$('#original').onclick=()=>compare(false)
+$('#mine').onclick=()=>compare(true)
+$('#stop').onclick=()=>{stop();show('Ascolto interrotto.')}
+phrase.onchange=()=>{stop();part=Number(phrase.value);selected=0;render();$('#roll').scrollLeft=0;show('')}
+$('#filter').onchange=()=>library()
+$('#back').onclick=()=>{
+ if(dirty&&!confirm('Tornare ai canti e perdere le modifiche non salvate?'))return
+ dirty=false;library(id)
+}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('#stop').disabled){stop();show('Ascolto sospeso.')}})
+if(songs)library()
+</script>
+</html>

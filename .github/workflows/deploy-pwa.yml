@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Include educational prototypes on Pages only
+        run: bash docs/ritmolab-evolution/report/pages.sh
       - name: Verify PWA build
         run: |
           test -s dist/index.html

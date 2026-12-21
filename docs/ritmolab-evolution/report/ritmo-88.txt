@@ -1,0 +1,88 @@
+R1 R1 · Il Battito del Cuore
+R2 R2 · Due Grandi Passi
+R3 R3 · Quattro Passi Costanti
+R4 R4 · Metà e Quarti
+R5 R5 · La Marcia degli Orsetti
+R6 R6 · Il Respiro Lungo
+R7 R7 · Alternanza Dolce
+R8 R8 · Gran Finale dei Fondamentali
+R9 R9 · I Cavallini al Trotto
+R10 R10 · Trotteggiare Regolare
+R11 R11 · Ta e Ti-Ti a Confronto
+R12 R12 · Il Treno a Vapore
+R13 R13 · Saltarello Antico
+R14 R14 · Rimbalzi Doppi
+R15 R15 · La Pioggia Fine
+R16 R16 · Ricostruisci gli Ottavi
+R17 R17 · La Corsa delle Formiche
+R18 R18 · Quartina a Metà
+R19 R19 · Doppia Raffica
+R20 R20 · Cascata di Note
+R21 R21 · Groove Sincopato
+R22 R22 · Tamburello Veloce
+R23 R23 · Rullo da Concerto
+R24 R24 · Componi la Quartina
+R25 R25 · I Piedi della Terra
+R26 R26 · Tamburo sulle Cosce
+R27 R27 · Passo e Battito (Rock Beat)
+R28 R28 · Danza dei Tre Livelli
+R29 R29 · Trotteggio con le Cosce
+R30 R30 · Il Gigante e il Folletto
+R31 R31 · Lo Schiocco delle Dita
+R32 R32 · La Piramide Corporea
+R33 R33 · Discesa a Spirale
+R34 R34 · Poliritmia Corporea
+R35 R35 · Body Percussion Groove
+R36 R36 · Costruisci il tuo Body Groove
+R37 R37 · Il Suono del Silenzio (Pausa di Quarto 1/4)
+R38 R38 · Il Battito del Petto
+R39 R39 · Piccolo Respiro (Pausa di Ottavo 1/8)
+R40 R40 · Il Tamburo del Cuore
+R41 R41 · Groove Maestoso con Pause
+R42 R42 · La Pausa Mancante
+R43 R43 · Dettato 1: Quarti o Ottavi?
+R44 R44 · Dettato 2: Dov'è la Pausa?
+R45 R45 · Dettato 3: Ricostruzione ad Orecchio
+R46 R46 · La Magia del Quattro Quarti
+R47 R47 · Composizione a Due Battute
+R48 R48 · Il Concerto Finale del Ritmo
+M1 M1 · L’eco di Do e Mi
+M2 M2 · Il Do lungo
+M3 M3 · Arriva il Sol
+M4 M4 · La risposta del Sol
+M5 M5 · Domanda e risposta
+M6 M6 · La triade in ottavi
+M7 M7 · La triade con le mani
+M8 M8 · Costruisci la triade
+M9 M9 · Da Do a Sol
+M10 M10 · Arriva il Re
+M11 M11 · Frase pentatonica
+M12 M12 · Prima frase del canto
+M13 M13 · Gioco di risposta
+M14 M14 · Riconosci e ripeti
+M15 M15 · Canta con il testo
+M16 M16 · Costruisci una risposta
+M17 M17 · Sul pentagramma
+M18 M18 · Mi e Fa naturali
+M19 M19 · Il Si naturale
+M20 M20 · Do acuto
+M21 M21 · In levare
+M22 M22 · Melodia completa
+M23 M23 · Riconosci l’inciso
+M24 M24 · Costruisci la risposta
+M25 M25 · Do tenuto
+M26 M26 · Bordone Do–Sol
+M27 M27 · Canto e ostinato
+M28 M28 · Entrare a canone
+M29 M29 · Prima metà del canone
+M30 M30 · Canone completo
+M31 M31 · Due parti in ascolto
+M32 M32 · Scrivi la seconda voce
+M33 M33 · Fraseggio
+M34 M34 · Mi–Fa
+M35 M35 · Si–Do
+M36 M36 · Verso il Do acuto
+M37 M37 · Completa la frase
+M38 M38 · Dettato di cadenza
+M39 M39 · Canto e Orff
+M40 M40 · Composizione a due voci
