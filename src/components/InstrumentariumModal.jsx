@@ -59,6 +59,16 @@ export default function InstrumentariumModal({ isOpen, onClose, practice }) {
   const dialogRef = useRef(null);
   const flashTimer = useRef(null);
   const [sounding, setSounding] = useState(null);
+  const [family,setFamily]=useState('Corpo');
+  const [held,setHeld]=useState(new Map());
+  const releaseKey=key=>{
+    audioEngine.releaseMidiKey(key);
+    setHeld(previous=>{
+      if(!previous.has(key))return previous;
+      const next=new Map(previous);next.delete(key);return next;
+    });
+  };
+  const active=new Set(held.values());
   const [surface, setSurface] = useState(() => readStored(SURFACE_KEY) === 'piano' ? 'piano' : 'xylophone');
   const [bpm, setBpm] = useState(() => {
     const saved = Number(readStored(BPM_KEY));
@@ -73,7 +83,8 @@ export default function InstrumentariumModal({ isOpen, onClose, practice }) {
   useModalFocus(isOpen, dialogRef, onClose);
 
   useEffect(() => {
-    if (!isOpen) setMetronomeOn(false);
+    if (!isOpen){setMetronomeOn(false);setSounding(null);setHeld(new Map());}
+    else setFamily(practice?'Melodia':'Corpo');
     if(isOpen&&practice){
       setBpm(practice.bpm);
       setMeter(practice.meter);
@@ -127,32 +138,31 @@ export default function InstrumentariumModal({ isOpen, onClose, practice }) {
 
   useEffect(() => {
     if (!isOpen) return undefined;
-    const flash = id => {
-      setSounding(id);
-      clearTimeout(flashTimer.current);
-      flashTimer.current = setTimeout(() => setSounding(null), 140);
-    };
     const handleKeyDown = event => {
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target?.tagName)) return;
       if (PAD_BY_CODE[event.code]) {
         event.preventDefault();
-        audioEngine.playSoundByName(PAD_BY_CODE[event.code]);
-        flash(PAD_BY_CODE[event.code]);
+        const pad=PAD_BY_CODE[event.code];
+        setFamily(current=>current==='Tutti'?current:BODY_PADS.some(p=>p.id===pad)?'Corpo':'Strumentario Orff');
+        playPad(pad);
       } else if (NOTE_BY_CODE[event.code]) {
         event.preventDefault();
         const pitch = NOTE_BY_CODE[event.code];
-        audioEngine.playMidiKey({key:event.code,midiNote:toMidi(pitch),velocity:.7,instrument:surface});
-        flash(pitch);
+        setFamily(current=>current==='Tutti'?current:'Melodia');
+        playPitch(pitch,0,event.code);
       }
     };
-    const release=event=>audioEngine.releaseMidiKey(event.code);
+    const release=event=>{if(NOTE_BY_CODE[event.code])releaseKey(event.code);};
+    const reset=()=>{audioEngine.releaseMidiKeys();setHeld(new Map());setSounding(null);};
+    window.addEventListener('blur',reset);
     window.addEventListener('keyup', release);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', release);
-      audioEngine.releaseMidiKeys();
+      window.removeEventListener('blur',reset);
+      reset();
       clearTimeout(flashTimer.current);
     };
   }, [isOpen, surface]);
@@ -171,10 +181,8 @@ export default function InstrumentariumModal({ isOpen, onClose, practice }) {
 
   const playPitch = (pitch, accidental, key=Symbol()) => {
     audioEngine.playMidiKey({key,midiNote:toMidi(pitch,accidental),velocity:.7,instrument:surface});
-    if(typeof key==='symbol')setTimeout(()=>audioEngine.releaseMidiKey(key),500);
-    setSounding(accidental ? `${pitch}:${accidental}` : pitch);
-    clearTimeout(flashTimer.current);
-    flashTimer.current = setTimeout(() => setSounding(null), 140);
+    if(typeof key==='symbol')setTimeout(()=>releaseKey(key),500);
+    setHeld(previous=>new Map(previous).set(key,accidental?`${pitch}:${accidental}`:pitch));
   };
 
   const keyProps = (pitch, accidental = 0) => ({
@@ -183,7 +191,7 @@ export default function InstrumentariumModal({ isOpen, onClose, practice }) {
       event.currentTarget.setPointerCapture(event.pointerId);
       playPitch(pitch,accidental,event.pointerId);
     },
-    onLostPointerCapture:event=>audioEngine.releaseMidiKey(event.pointerId),
+    onLostPointerCapture:event=>releaseKey(event.pointerId),
     onClick: event => { if (event.detail === 0) playPitch(pitch, accidental); },
   });
 
@@ -235,10 +243,14 @@ export default function InstrumentariumModal({ isOpen, onClose, practice }) {
           </div>
         </section>
 
-        <div className="instrumentarium-grid">
-          <section className="instrumentarium-section" aria-labelledby="instrumentarium-pads-title">
+        <div className="creation-switch" role="group" aria-label="Famiglia di strumenti">
+          {['Corpo','Strumentario Orff','Melodia','Tutti'].map(group=><button type="button" className="instrumentarium-toggle"
+            key={group} aria-pressed={family===group} onClick={()=>setFamily(group)}>{group}</button>)}
+        </div>
+        <div className={`instrumentarium-grid ${family==='Tutti'?'':'one-family'}`}>
+          {family!=='Melodia'&&<section className="instrumentarium-section" aria-labelledby="instrumentarium-pads-title">
             <h4 id="instrumentarium-pads-title">Percussioni</h4>
-            {[['Corpo', BODY_PADS], ['Strumentario Orff', ORFF_PADS]].map(([groupName, pads]) => (
+            {[['Corpo', BODY_PADS], ['Strumentario Orff', ORFF_PADS]].filter(([name])=>family==='Tutti'||family===name).map(([groupName, pads]) => (
               <div className="instrumentarium-pad-group" key={groupName}>
                 <p className="instrumentarium-pads-label">{groupName}</p>
                 <div className="instrumentarium-pads">
@@ -259,9 +271,9 @@ export default function InstrumentariumModal({ isOpen, onClose, practice }) {
             <p className="instrumentarium-pads-note">
               Da tastiera: Z X C V B Q per il corpo, N M , . per lo strumentario.
             </p>
-          </section>
+          </section>}
 
-          <section className="instrumentarium-section" aria-labelledby="instrumentarium-keys-title">
+          {(family==='Tutti'||family==='Melodia')&&<section className="instrumentarium-section" aria-labelledby="instrumentarium-keys-title">
             <h4 id="instrumentarium-keys-title">Strumento melodico</h4>
             <div className="instrumentarium-surface" role="group" aria-label="Strumento melodico">
               {[['xylophone', 'Xilofono'], ['piano', 'Tastiera']].map(([value, label]) => (
@@ -281,14 +293,14 @@ export default function InstrumentariumModal({ isOpen, onClose, practice }) {
                     <div className="lesson-key-slot" key={pitch}
                       style={{ '--note-color': color, '--bar-size': `${100 - index * 4.5}%` }}>
                       <button type="button" className="lesson-natural-key" data-pitch={pitch}
-                        data-in-lesson="true" data-sounding={sounding === pitch}
+                        data-in-lesson="true" data-sounding={active.has(pitch)}
                         aria-label={`Suona ${label}`} {...keyProps(pitch)}>
                         <span>{label}</span>
                         {shortcut && <kbd aria-hidden="true">{shortcut}</kbd>}
                       </button>
                       {surface === 'piano' && index < notes.length - 1 && CHROMATIC_AFTER.has(pitch.replace('_HIGH', '')) &&
                         <button type="button" className="lesson-sharp-key"
-                          data-sounding={sounding === `${pitch}:1`}
+                          data-sounding={active.has(`${pitch}:1`)}
                           aria-label={`Suona ${label} diesis`} {...keyProps(pitch, 1)} >
                           <span aria-hidden="true">{syllable}♯</span>
                         </button>}
@@ -300,7 +312,7 @@ export default function InstrumentariumModal({ isOpen, onClose, practice }) {
             <p className="instrumentarium-pads-note">
               Da tastiera: A S D F G H J K per le note. Con la tastiera a schermo puoi suonare anche i tasti neri.
             </p>
-          </section>
+          </section>}
         </div>
       </div>
     </div>

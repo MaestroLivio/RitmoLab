@@ -2,6 +2,15 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.23.0
+
+- **Palestra**: Piazza e menu semplice, 30 giochi con prove guidate e ripasso, otto notazioni, confronto degli aiuti e album musicale. Le scelte sui tasti sono distinte dalle prove vocali.
+- **88 missioni**: esercitati su una, due o quattro battute; nei canoni scegli una voce. Nelle attività con tessere puoi correggere, annullare e ripristinare senza ricominciare.
+- **Regia docente**: da Impara scegli un modello da 5 a 60 minuti. Prepara la scaletta, stampa le consegne, esporta una copia e riprendi offline. L’orchestra usa quattro gruppi senza microfono né stelle individuali.
+- **Creazione**: vista essenziale, spostamento delle figure senza trascinare, famiglie dello Strumentario. Nello Studio conferma prima di registrare. Se il salvataggio dell’audio fallisce, scarica il WAV o riprova prima di chiudere.
+- **Teatro**: ripresa dalla battuta scelta, numerazione locale e complessiva, avvisi degli ingressi, prova del canone di Fra Martino e testo per voce.
+- **Distribuzione graduale**: le verifiche didattiche, l’ascolto delle armonie e il collaudo con periferiche e LIM fisiche restano aperti. Conserva copie dei progetti e delle registrazioni. La scaletta è locale al profilo; il relativo file non contiene i progetti o l’audio.
+
 ## RitmoLab 1.22.0
 
 - **Dopo l’aggiornamento**: il profilo 1 conserva gli archivi prima condivisi, comprese le registrazioni. Gli altri profili ritrovano nelle lezioni i propri risultati della palestra. Il cambio di profilo ricarica l’app: salva prima il lavoro. I profili locali sono liberamente selezionabili.

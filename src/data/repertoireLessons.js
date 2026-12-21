@@ -141,7 +141,7 @@ export function repertoireLesson(level) {
     'Ricostruisci l’inciso di Twinkle riconoscendo dove si passa dal Fa al Mi.',
     'Ascolta la cadenza di Peixe Vivo e riconosci la nota finale.',
     'Canta il brano completo mentre una seconda parte accompagna.',
-    'Componi una risposta di almeno otto battute con due parti in Do maggiore.',
+    'Componi otto battute con due parti in Do maggiore. Completa ogni voce con suoni o pause.',
   ][number - 33] : canonDelay ? 'Ascolta la prima voce. La seconda entra dopo due battute e termina due battute più tardi.'
     : fullSong ? `Canta ${song.title} dall’inizio alla fine seguendo il rigo.`
     : phrase ? `Esegui l’inciso indicato di ${song.title}. Ascolta il modello, poi ripeti seguendo le note del rigo.`

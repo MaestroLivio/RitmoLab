@@ -350,7 +350,7 @@ export class AudioEngine {
       const time = this.audibleTime(now);
       const position = timeline.positionAt(time);
       const step = Math.max(0, score.loop ? position % total : Math.min(total, position));
-      score.mixer?.follow?.(step, timeline.countAt(time));
+      score.mixer?.follow?.(step+(score.concertOffset??0), timeline.countAt(time));
       onProgress?.({
         step: Math.floor(step), position: step, totalSteps: total,
         measureBeat: Math.floor((step % barSteps) / pulseSteps) + 1,

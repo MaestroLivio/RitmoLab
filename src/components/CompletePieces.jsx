@@ -38,6 +38,7 @@ import {
 } from '../data/completePieces';
 import RhythmTapGame from './RhythmTapGame';
 import EnsembleScore from './EnsembleScore';
+import { scoreFromBar } from '../engine/Theatre';
 import ConcertEditor, { useConcert } from './ConcertEditor';
 import { formatClock } from '../engine/audio/audioFormat';
 import ArrangementChecklist, { ArrangementControls, groupTask, lessonInstructions, useArrangement } from './ArrangementChecklist';
@@ -137,7 +138,7 @@ export default function CompletePieces({ openConcert, onPhrase }) {
     setStatus('ready');
   };
 
-  const start = (source, sourceScore, bpm = tempo) => {
+  const start = (source, sourceScore, bpm = tempo, index=0) => {
     if (playing === source) {
       stopPlayback();
       return;
@@ -148,13 +149,15 @@ export default function CompletePieces({ openConcert, onPhrase }) {
     setPlaying(source);
     setStatus('playing');
     setTotal(sourceScore.totalSteps);
-    setPosition(0);
+    const playback=scoreFromBar(sourceScore,index);
+    const origin=playback.concertOffset??0;
+    setPosition(origin);
     audioEngine.startScorePlayback({
-      ...sourceScore,
+      ...playback,
       bpm,
       countIn: !sourceScore.preview,
     }, ({ step }) => {
-      setPosition(Math.max(0, step));
+      setPosition(origin+Math.max(0, step));
     }, () => {
       owner.current = false;
       setPlaying(null);
@@ -376,7 +379,7 @@ export default function CompletePieces({ openConcert, onPhrase }) {
               </div>
 
               <EnsembleScore key={`${lesson.id}-${variant}`} parts={parts} score={lessonScore} title={COMPLETE_PIECE.title}
-                position={position} playing={playing === 'lesson'} onPlay={playLesson} />
+                position={position} tempo={tempo} playing={playing === 'lesson'} onPlay={index=>start('lesson',lessonScore,tempo,index)} />
             </div>
           )}
 
@@ -550,7 +553,7 @@ export default function CompletePieces({ openConcert, onPhrase }) {
           </div>
 
           <EnsembleScore key={`${variant}-${model.key}`} score={concert} tempo={model.data.tempo} title={COMPLETE_PIECE.title} position={position}
-            playing={playing === 'form'} onPlay={playForm} />
+            playing={playing === 'form'} onPlay={index=>start('form',concert,model.data.tempo,index)} />
           <ArrangementChecklist choice={choice} score={fullScore} playing={playing}
             onPreview={score => start(score.preview, score, model.data.tempo)} onStop={stopPlayback} />
           <section className="pieces-ensemble" aria-labelledby="ensemble-title">

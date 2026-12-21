@@ -5,7 +5,7 @@ import { clamp } from '../../engine/audio/AudioProject';
 const LANE_HEIGHT = 88;
 const RULER_HEIGHT = 30;
 
-function Waveform({ clip, peaks, width }) {
+export function Waveform({ clip, peaks, width }) {
   const canvasRef = useRef(null);
   useEffect(() => {
     const canvas = canvasRef.current;

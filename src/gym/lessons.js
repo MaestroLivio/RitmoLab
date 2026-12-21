@@ -27,6 +27,90 @@ const studies={
   M8:['Costruisci la triade','DO MI SOL DO','Scrivi quattro quarti: Do, Mi, Sol e di nuovo Do.'],
   M9:['Da Do a Sol','DO DO SOL SOL SOL MI DO DO','Riconosci il salto Do–Sol. Torna a Do passando da Mi.'],
 };
+export const notationStages=['Simboli','Altezze','Linee guida','Simboli sul rigo','Note e nomi','Note colorate','Bianco e nero','Partitura'];
+
+// Keep the full lesson separate from the preparatory study and its saved score.
+export function repertoireLesson(study){
+  if(!studies[study.id])return null;
+  return LEARNING_PATHS.find(p=>p.id==='melody').levels.find(l=>l.id===study.id);
+}
+
+export function openingBar(lesson){
+  return practicePassage(lesson).lesson;
+}
+
+export function practicePassage(lesson,{second=false,first=1,count=1,solo=false}={}){
+  const {barSteps}=getMeter(lesson.timeSignature);
+  const part=second?lesson.targetNotesTrack2:lesson.targetNotes;
+  const attacks=part?.filter(n=>!n.isRest)??[];
+  const bars=[...new Set(attacks.map(n=>1+Math.floor(n.step/barSteps)))].sort((a,b)=>a-b);
+  if(!bars.length)return null;
+  const startBar=bars.includes(first)?first:bars[0];
+  const start=(startBar-1)*barSteps;
+  const end=Math.min(lesson.totalSteps,start+count*barSteps);
+  const last=Math.ceil(end/barSteps);
+  const crop=notes=>notes?.filter(n=>n.step>=start&&n.step<end)
+    .map(n=>({...n,step:n.step-start,duration:Math.min(n.duration,end-n.step)}));
+  const name=last!==startBar?`Battute ${startBar}–${last}`:startBar===1?'Prima battuta':`Battuta ${startBar}`;
+  return {bars,first:startBar,last,name,lesson:{...lesson,totalSteps:end-start,bars:last-startBar+1,
+    targetNotes:solo&&second?[]:crop(lesson.targetNotes),
+    targetNotesTrack2:solo&&!second?[]:crop(lesson.targetNotesTrack2),
+    guide:solo?[]:crop(lesson.guide)}};
+}
+
+const chapterTasks={
+  rhythm:[
+    'Conta anche mentre il suono si spegne. Ripeti senza contare a voce alta.',
+    'Cammina sul battito. Con le mani dividi ogni passo in due.',
+    'Pronuncia quattro sillabe uguali per battito. Poi batti solo le figure scritte.',
+    'Prova i gesti senza suono. Poi alternali sul battito.',
+    'Indica la parte del corpo che suonerà dopo. Ripeti senza fermarti.',
+    'Apri le mani nelle pause. Rientra al battito giusto.',
+    'Ascolta la frase intera. Ripetila con il corpo prima di scegliere.',
+    'Inventa una battuta, riascoltala e spiega una scelta.',
+  ],
+  melody:[
+    'Indica con la mano dove il suono sale o scende. Poi canta o usa i tasti.',
+    'Cerca i suoni che ritornano. Ripeti la frase senza dire i nomi.',
+    'Segui le note sul rigo. Prima di suonare, indica la nota di arrivo.',
+    'Ascolta una voce alla volta. Mantieni la tua parte quando entra l’altra.',
+    'Scegli dove respirare. Unisci due frasi senza cambiare pulsazione.',
+  ],
+};
+
+const writtenTasks={
+  R8:'Inserisci una metà e due quarti. Conta quattro battiti in tutto.',
+  R16:'Dividi il secondo battito in due ottavi. Gli altri tre restano interi.',
+  R24:'Al terzo battito inserisci quattro sedicesimi. Mantieni il quarto battito libero per l’ultimo suono.',
+  R36:'Ricostruisci i quattro gesti in ordine, uno per battito.',
+  R42:'Inserisci la pausa di un quarto nel punto in cui le mani si fermano.',
+  R43:'Ascolta dove un solo battito contiene due suoni. Poi scegli la frase.',
+  R44:'Conta anche il battito che non senti. Poi scegli la frase.',
+  R45:'Ascolta prima i piedi, poi le mani. Ricostruisci una battuta a orecchio.',
+  R46:'Riempi quattro battiti con suoni o pause. Inserisci almeno un suono.',
+  R47:'Inventa una domanda nella prima battuta. Nella seconda cambia almeno un suono, una durata o una pausa.',
+  R48:'Completa due battute con almeno due timbri diversi.',
+  M8:'Scrivi quattro quarti: Do, Mi, Sol e Do. Poi confronta la tua frase con il modello.',
+  M16:'Ricostruisci la risposta di quattro note con le tessere. Cerca la nota che ritorna.',
+  M24:'Inserisci Do, Re, Mi e Do. Scegli un quarto per ogni nota.',
+  M32:'Ascolta la seconda voce da sola. Inserisci i tre attacchi nelle battute 1 e 4. La prima voce è già scritta.',
+  M37:'Ascolta dove il Fa scende al Mi. Ricostruisci i quattro suoni.',
+  M38:'Ascolta fino alla fine della seconda battuta. Qual è la nota di arrivo?',
+  M40:'Completa otto battute per voce. Usa almeno un suono in ciascuna parte e ascoltale insieme.',
+};
+
+export function missionTask(l){
+  return writtenTasks[l.id]??chapterTasks[l.section][l.areaNumber-1];
+}
+
+export function reviewCandidates(levels,status,now=Date.now()){
+  return levels.flatMap(lesson=>{
+    const saved=status(lesson);
+    if(!saved.completed||saved.teacherPassed||!saved.completedAt)return [];
+    const days=Math.floor((now-Date.parse(saved.completedAt))/86400000);
+    return days>=1?[{lesson,days}]:[];
+  }).sort((a,b)=>b.days-a.days);
+}
 function arcadeLesson(l){
   if(!studies[l.id])return l;
   const [title,pattern,description]=studies[l.id];
@@ -107,4 +191,29 @@ export function tile(lesson,key,figure,step,voice){
   const isRest=figure.startsWith('rest');
   return {step,duration:values[figure],isRest,id:`${prefix}tile-${step}`,rowId:prefix+key,
     ...(melodic?{pitch:key,midi:toMidi(key)}:{sound:key})};
+}
+
+export const voiceOf=n=>n.rowId?.startsWith('v2:')?2:1;
+
+// Keep M32's authored entrances fixed. In the other exercises the ribbon
+// is contiguous, so changing a duration moves later tiles of this voice only.
+export function replaceTile(lesson,notes,selected,replacement){
+  if(!notes.includes(selected))return null;
+  const voice=voiceOf(selected);
+  const fixed=lesson.id==='M32';
+  if(fixed&&(voice!==2||!replacement))return null;
+  if(replacement&&(voiceOf(replacement)!==voice||replacement.step!==selected.step))return null;
+  const delta=(replacement?.duration??0)-selected.duration;
+  const changed=notes.flatMap(n=>{
+    if(n===selected)return replacement?[replacement]:[];
+    if(fixed||!delta||voiceOf(n)!==voice||n.step<=selected.step)return [n];
+    const step=n.step+delta;
+    return [{...n,step,id:`${voice===2?'v2:':''}tile-${step}`}];
+  });
+  let end=0;
+  for(const n of changed.filter(n=>voiceOf(n)===voice).sort((a,b)=>a.step-b.step)){
+    if(n.step<end||n.step+n.duration>lesson.totalSteps)return null;
+    end=n.step+n.duration;
+  }
+  return changed;
 }

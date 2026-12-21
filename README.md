@@ -1,5 +1,7 @@
 # RitmoLab · Laboratorio musicale
 
+**1.23.0 · [Apri sul web](https://maestrolivio.github.io/RitmoLab/) · [Distribuzione di prova](https://github.com/MaestroLivio/RitmoLab/releases/tag/v1.23.0) · [Guida a regia e laboratori](docs/IMPARA.md#regia-docente)**. Prima di aggiornare conserva copie locali dei lavori. Le prove in classe e su dispositivi scolastici sono ancora in corso.
+
 **[Anteprima dei prototipi didattici](https://maestrolivio.github.io/RitmoLab/docs/ritmolab-evolution/piazza.html)** · [Biblioteca e Laboratorio](https://maestrolivio.github.io/RitmoLab/docs/ritmolab-evolution/biblioteca.html) · [Piano di evoluzione](docs/ritmolab-evolution/00-stato-progetto.md). Le anteprime online sono separate dall’app stabile e conservano le prove nel browser con chiavi dedicate.
 
 **[Dal primo ascolto al concerto · guida pratica](docs/IMPARA.md#dal-primo-ascolto-al-concerto)** — scegli una frase del repertorio, allenala nei cinque mondi, scrivi una risposta nel Laboratorio e prova le singole parti del concerto. Il profilo 1 conserva gli archivi comuni delle versioni precedenti.
@@ -31,7 +33,7 @@ Le missioni avanzate possono essere aperte anche se hanno ancora il lucchetto: c
 
 ## Scrivi e ascolta una partitura
 
-1. Apri **Laboratorio libero → Strumenti**. Scegli ritmo o melodia; per la melodia puoi usare il pentagramma, il bigramma, il trigramma o il doppio rigo.
+1. Apri **Laboratorio libero → Strumenti avanzati**. Scegli ritmo o melodia; per la melodia puoi usare il pentagramma, il bigramma, il trigramma o il doppio rigo.
 2. Scegli **Blocchi** per lavorare con le durate proporzionali oppure **Notazione** per modificare il rigo con figure convenzionali. Usa il menu del metro per cambiare tra 2/4, 3/4, 4/4 e 6/8.
 3. Scegli una nota o una pausa nella tavolozza e fai clic sul rigo. Seleziona una figura già inserita per cambiarne la durata o l'alterazione. Nel laboratorio puoi usare anche il punto di valore; i valori inferiori al sedicesimo non sono previsti.
 4. Trascina per spostare la figura. Da tastiera: **Tab** porta al rigo, **frecce** spostano il cursore, **Invio** inserisce, **Maiusc + frecce** sposta la figura selezionata e **Canc** la elimina. Le frecce sopra l'editor annullano e ripristinano; dal rigo funzionano anche **Ctrl/⌘+Z** e **Ctrl/⌘+Maiusc+Z**.
@@ -55,9 +57,11 @@ In **Impostazioni → Dispositivi audio e MIDI** scegli microfono, uscita audio,
 
 La tastiera MIDI suona anche nel menu. Scegli il timbro in **Impostazioni → Strumento della tastiera MIDI**. La PWA richiede un browser con Web MIDI e può richiedere un primo tocco per attivare l’audio.
 
-Nel **Laboratorio libero**, imposta tempo e numero di battute da **Strumenti**, poi premi **Registra MIDI** e aspetta il conteggio. La registrazione si aggiunge alla partitura e mantiene il tempo suonato. Se vuoi allinearla alla griglia, scegli quarti, ottavi o sedicesimi e premi **Quantizza**. Puoi tornare al tempo originale con **Annulla**.
+Nel **Laboratorio libero**, imposta tempo e numero di battute da **Strumenti avanzati**, poi premi **Registra MIDI** e aspetta il conteggio. La registrazione si aggiunge alla partitura e mantiene il tempo suonato. Se vuoi allinearla alla griglia, scegli quarti, ottavi o sedicesimi e premi **Quantizza**. Puoi tornare al tempo originale con **Annulla**.
 
 ### Studio audio multitraccia
+
+Scegli una traccia e premi **Prepara registrazione**. Chiedi il permesso a chi è presente. **Avvia registrazione** apre il microfono; **Ferma e salva** conclude la presa. Se compare un errore, scarica la copia WAV prima di ricaricare. **Montaggio avanzato** apre la linea del tempo e l’esportazione.
 
 Lo **Studio audio** si apre dal menu principale o dall’intestazione. Crea più tracce, assegna a ciascuna ingresso e uscita, regola volume e pan e registra con il conteggio. Durante l’overdub senti le tracce già incise; puoi disattivare il monitoraggio per evitare il rientro del microfono.
 
@@ -119,6 +123,6 @@ npm run build
 
 Su una macchina del sistema di destinazione, `npm run electron:build -- macos` crea il DMG Apple Silicon, mentre `npm run electron:build -- windows` crea l'installer NSIS x64. I file finiscono rispettivamente in `installers/macOS/` e `installers/Windows/`.
 
-Per pubblicare una nuova versione, aggiorna la versione in `package.json`, nel lockfile, in `public/sw.js` e in `android/app/build.gradle`, porta le modifiche su `main` e avvia **Actions → Release RitmoLab → Run workflow**. Il workflow esegue i test, crea DMG macOS, installer Windows e APK Android e pubblica soltanto gli artefatti verificati.
+Per pubblicare una nuova versione, aggiorna la versione in `package.json`, nel lockfile, in `public/sw.js` e in `android/app/build.gradle`, porta le modifiche su `main` e avvia **Actions → Release RitmoLab → Run workflow**. Il workflow esegue i test, crea DMG macOS, installer Windows e APK Android e pubblica soltanto gli artefatti verificati. L’opzione `prerelease` è attiva per impostazione iniziale. Per promuovere un’anteprima già pubblicata, modifica la release esistente dopo il collaudo, mantenendo lo stesso tag e gli stessi file.
 
 `src/engine/Transport.js` gestisce tempo, metro e armonizzazione; `AudioEngine.js` carica e programma i campioni. La visualizzazione convenzionale è in `src/components/ScoreEngraving.jsx`. Per rigenerare i soli campioni dal soundfont originale, vedi [`scripts/render-samples.py`](scripts/render-samples.py).

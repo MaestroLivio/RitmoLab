@@ -11,6 +11,32 @@
 
 ## Manuale rapido
 
+### Regia docente
+
+1. Apri **Impara → Regia docente**. Scegli 5, 10, 15, 30, 45 o 60 minuti e premi **Usa modello**. I tempi sono indicativi. La classe passa al passo successivo quando lo decide il docente.
+2. Seleziona un passo. Puoi spostarlo con **Su/Giù**, duplicarlo, rimuoverlo o scegliere tra 70 missioni esecutive, 30 giochi, orchestra, invenzione e chiusura. Regola il tempo e il metronomo; i giochi hanno anche un livello. Invenzione e chiusura si svolgono a voce o con strumenti reali.
+3. Assegna quattro timbri diversi ai gruppi dell’orchestra. **Avvia passo** apre la prova senza microfono. Tocca i nomi per isolare le parti. **Stop** apre la pausa; riprendi con il conto o ripeti una battuta. **Esci** torna alla scaletta. Nessun risultato individuale viene assegnato.
+4. **Salva scaletta** conserva un piano nel profilo corrente. Dopo il salvataggio, i cambi di passo aggiornano la posizione. Dopo una modifica, salva di nuovo. **Concludi** torna al primo passo. **Stampa consegne** usa il dialogo di sistema, se disponibile.
+5. **Esporta scaletta** crea un JSON per conservare più piani. **Importa scaletta** e **Ripristina copia precedente** aprono una copia a schermo: controlla gruppi e posizione e premi **Salva scaletta**. La copia precedente è quella dell’ultima scrittura, anche se cambiava solo il passo. Se manca spazio, esporta prima di uscire.
+
+I profili locali sono selezionabili da chi usa il dispositivo. Evita dati identificativi. Per lavorare offline sul web, apri prima il sito online e attendi il completamento della cache. Verifica una riapertura senza rete prima della lezione. Non cancellare i dati del sito.
+
+### Esercitarsi con e senza aiuto
+
+**Due azioni guidate** attende le risposte e non assegna stelle. Dopo una partita puoi ascoltare una trasformazione del ritmo riuscito, riprovare la battuta e cambiare sequenza. **Solo suoni necessari** nasconde la trasformazione. **Nascondi punti** riduce i punteggi visibili in palestra; per una prova senza salvataggio usa Allenamento o Zen.
+
+**Il mio album musicale** mostra otto aree. «Da osservare» indica che manca una prova pertinente. I tasti non misurano il canto. Un suggerimento su due note può comparire dopo due prove comparabili nella stessa visita con almeno quattro risposte ciascuna. Ignoralo o disattiva il ripasso. In Accessibilità puoi riabilitarlo. Con due postazioni, Maiusc più il tasto della risposta serve il secondo gruppo. Da **Pausa** puoi scegliere un puntatore e ripartire a turni dalla stessa battuta.
+
+Nelle missioni scegli una, due o quattro battute. Le voci dei canoni si possono isolare. In scrittura, **Correggi una tessera** consente sostituzione, annullamento e ripristino. Le bozze delle tessere restano in memoria solo durante la permanenza in palestra e fino alla verifica riuscita.
+
+### Creazione, registrazione e teatro
+
+Nel Laboratorio seleziona la figura e usa le frecce a schermo o Maiusc + frecce sulla griglia. **Strumenti avanzati** apre le opzioni MIDI e di notazione. Nello Strumentario scegli Corpo, Orff, Melodia o Tutti.
+
+Lo Studio chiede conferma anche se premi R. Dopo il permesso dei partecipanti scegli **Avvia registrazione**. Ferma e riascolta. Se manca spazio scarica il WAV o riprova prima di ricaricare. Per conservare le singole tracce apri **Montaggio avanzato → Stem**. Un mix WAV non conserva le modifiche separate delle tracce.
+
+In **Brani → Concerto**, scegli la battuta e usa **Ascolta dalla battuta**. Il numero della strofa riparte da uno per ogni sezione; quello del concerto continua. Il segnalibro resta in memoria durante la visita allo stesso arrangiamento. Per *Fra Martino* scegli **Prova il canone** e segui il testo della voce 2. Il secondo gruppo aspetta due battute e conclude da solo. **Torna all’arrangiamento** recupera la forma precedente.
+
 ### Dal primo ascolto al concerto
 
 Dal menu apri **Dal primo ascolto al concerto**. Comincia con le battute 1–2 di *Fra Martino*, oppure scegli un altro canto e una finestra di 1, 2, 4 o 8 battute. Se la finestra supera la fine, l’ascolto termina all’ultima battuta disponibile. **Prova il brano** nelle lezioni porta al canto di riferimento. **Applica al repertorio** dopo una partita propone la competenza del mondo appena visitato.

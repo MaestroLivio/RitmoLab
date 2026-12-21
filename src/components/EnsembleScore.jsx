@@ -9,6 +9,7 @@ import ConcertGuide from './ConcertGuide';
 import { concertBar } from '../gym/phrases';
 import { lessonExercise } from '../gym/lessons';
 import { layers } from '../data/concertForm';
+import { stagePlan } from '../engine/Theatre';
 import { readGym, profile, personal } from '../engine/Profile';
 import Session from '../gym/Session';
 import { useScoreSettings } from '../hooks/useScoreSettings';
@@ -126,7 +127,8 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay,
   });
   const sheet = useRef(null);
   const cursor = useRef(null);
-  const [bar, setBar] = useState(0);
+  // The mixer belongs to this arrangement only and is never exported.
+  const [bar, setBar] = useState(()=>score.mixer.resumeBar??0);
   const { blocks, setBlocks, palette, colorNoteheads } = useScoreSettings();
   const [zoom, setZoom] = useState(13);
   const stepWidth = blocks ? zoom * 2 : zoom;
@@ -136,7 +138,19 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay,
   const lines = useMemo(() => scoreLines(parts ?? concertParts(score), barSteps, score.totalSteps, pulseSteps), [parts, barSteps, score, pulseSteps]);
   const beat = Math.max(0, Math.min(score.totalSteps - pulseSteps, Math.floor(position / pulseSteps) * pulseSteps));
   const active = playing ? Math.floor(beat / barSteps) : bar;
+  const plan=useMemo(()=>stagePlan(score),[score]);
+  const here=plan[active];
+  const next=plan[active+1];
+  const entering=next?[...next.attacks].filter(id=>!here.attacks.has(id)&&!here.held.has(id)):[];
+  const partNames=ids=>[...ids].map(id=>layers[id]??id).join(', ');
+  const [lyricPart,setLyricPart]=useState('voce1');
   const playable=useMemo(()=>concertBar(score,bar+1),[score,bar]);
+  useEffect(()=>{
+    sheet.current.scrollLeft=(score.mixer.resumeBar??0)*barWidth;
+  },[score,barWidth]);
+  useEffect(()=>{
+    if(!playing)score.mixer.resumeBar=bar;
+  },[score,playing,bar]);
   function rehearse(game){
     const options={...readGym()[profile]?.options,mode:'Allenamento',click:true,
       bpm:Math.round((tempo||score.bpm||84)*4/pulseSteps),stage:game.kind==='staff'?6:2,
@@ -172,7 +186,9 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay,
     const el = sheet.current;
     const name = el.querySelector('.ensemble-name');
     const marker = cursor.current;
+    let last=active;
     score.mixer.follow = (step, remaining) => {
+      last=Math.min(bars-1,Math.floor(step/barSteps));
       setCount(remaining);
       const visible = el.clientWidth - name.offsetWidth;
       const x = step * stepWidth;
@@ -181,7 +197,10 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay,
     };
     return () => {
       score.mixer.follow = null;
-      setBar(Math.min(bars - 1, Math.floor(el.scrollLeft / (stepWidth * barSteps))));
+      score.mixer.resumeBar=last;
+      setBar(last);
+      setCount(0);
+      el.scrollLeft=last*barSteps*stepWidth;
     };
   }, [playing, score, stepWidth, barSteps, bars]);
 
@@ -215,7 +234,7 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay,
   return <section ref={stage} className={`ensemble${expanded ? ' is-stage' : ''}`} aria-label="Partitura d’insieme">
     {!expanded && <p className="ensemble-help"><strong>Partitura d’insieme</strong> · Spunta i righi da ascoltare. Tutte le parti continuano a scorrere.</p>}
     <div className="repertoire-actions">
-      <button type="button" className="pieces-play" onClick={onPlay}>{playing ? 'Ferma' : 'Ascolta'}</button>
+      <button type="button" className="pieces-play" disabled={!!practice} onClick={()=>onPlay(bar)}>{playing ? 'Ferma' : `Ascolta dalla battuta ${bar+1}`}</button>
       <button type="button" onClick={toggleScreen} aria-pressed={expanded}>
         {expanded ? 'Esci da schermo intero' : 'Schermo intero'}
       </button>
@@ -226,10 +245,11 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay,
             if (!playing) requestAnimationFrame(() => { if (sheet.current) sheet.current.scrollLeft = active * barSteps * zoom * (next ? 2 : 1); });
           }}>{next ? 'Non convenzionale · Blocchi e simboli' : 'Convenzionale · Pentagramma'}</button>)}
       </div>
-      <label>Battuta <select value={active} disabled={playing}
+      <label>Battuta <select value={active} disabled={playing||!!practice}
         onChange={event => {
           const index = Number(event.target.value);
           setBar(index);
+          setFeedback('');
           sheet.current.scrollLeft = index * barWidth;
         }}>
         {Array.from({ length: bars }, (_, i) => <option key={i} value={i}>{i + 1} di {bars}</option>)}
@@ -247,22 +267,38 @@ export default function EnsembleScore({ parts, score, position, playing, onPlay,
           try { localStorage.setItem(personal('ritmolab.lyricSize'), event.target.value); } catch { /* solo per questa sessione */ }
         }} /> {fontSize} px</label>}
     </div>
-    {!expanded&&!playing&&<div className="repertoire-actions">
+    <div className="theatre-cue" aria-label="Guida per il gruppo">
+      <strong>{here.title} · battuta {here.local} · {parts?'Attività':'Concerto'} {here.number}/{bars}</strong>
+      <span>{count>0?`Preparati · ${count}`:playing?`Pulsazione ${1+beat%barSteps/pulseSteps}`:'Prima di iniziare'}</span>
+      <span>{here.attacks.size?`Parti scritte: ${partNames(here.attacks)}`:here.held.size?'Continua il suono':'Pausa di tutti'}</span>
+      {here.held.size>0&&<span>Suono dalla battuta precedente: {partNames(here.held)}</span>}
+      {entering.length>0&&<strong>Alla prossima entrano: {partNames(entering)}</strong>}
+      {!next&&<strong>Ultima battuta · chiudiamo insieme</strong>}
+      {score.spans[0]?.id==='canon'&&<label>Segui il testo
+        <select value={lyricPart} onChange={event=>setLyricPart(event.target.value)}>
+          <option value="voce1">Voce 1</option><option value="voce2">Voce 2</option>
+        </select>
+      </label>}
+    </div>
+    {!expanded&&!playing&&!practice&&<div className="repertoire-actions">
       <strong>Prova battuta {bar+1}</strong>
       {playable.map(game=><button key={game.part} onClick={()=>rehearse(game)}>{layers[game.part]}</button>)}
-      {!playable.length&&<span>Pausa di tutte le parti</span>}
+      {!playable.length&&<span>Nessun nuovo attacco</span>}
       <span role="status">{feedback}</span>
     </div>}
     {practice&&<div className="gym"><Session {...practice} mic={false} onExit={()=>setPractice(null)}
       onEnd={r=>{setPractice(null);setFeedback(`Battuta ${bar+1} · ${layers[practice.exercise.game.part]} · ${r.hit}%`);}}/></div>}
-    {title && !practice&& <ConcertGuide title={title} score={score} step={playing ? position : bar * barSteps}
+    {title && !practice&& <ConcertGuide title={title} score={score} lyricPart={lyricPart} step={playing ? position : bar * barSteps}
       count={playing ? count : 0} playing={playing} expanded={expanded} fontSize={fontSize} />}
     <div ref={sheet} className="ensemble-scroll" tabIndex={0} role="region"
       aria-label="Scorri insieme tutte le parti" onScroll={event => {
         const el = event.currentTarget;
-        if (playing) return;
+        if (playing||practice) return;
         const first = Math.max(0, Math.floor((el.scrollLeft + 1) / barWidth));
-        if (el.scrollLeft + el.clientWidth < el.scrollWidth - 1 || bar < first) setBar(first);
+        if (el.scrollLeft + el.clientWidth < el.scrollWidth - 1 || bar < first) {
+          if(first!==bar)setFeedback('');
+          setBar(first);
+        }
       }}>
       <div style={{ '--bar': `${barWidth}px`, '--beat': `${pulseSteps * stepWidth}px`, '--music': `${score.totalSteps * stepWidth}px` }}>
         <Sheet lines={lines} score={score} barSteps={barSteps} stepWidth={stepWidth} blocks={blocks}

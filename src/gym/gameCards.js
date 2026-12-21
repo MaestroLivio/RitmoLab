@@ -1,4 +1,27 @@
-import { generate, mission, nameOf } from './music.js';
+import { generate, mission, nameOf, instruments } from './music.js';
+
+export function guidedPair(exercise){
+  const second=exercise.events.filter(e=>!e.rest)[1];
+  if(!second)return exercise;
+  const end=Math.ceil((second.at+second.duration-.001)/exercise.beats)*exercise.beats;
+  const events=exercise.events.slice(0,exercise.events.indexOf(second)+1);
+  return {...exercise,end,events,cues:exercise.cues.filter(c=>c.at<end),
+    backing:exercise.backing.slice(0,end),listenTurns:exercise.listenTurns.filter(([at])=>at<end)};
+}
+
+// A short musical transformation of successful actions, never a voice recording.
+export function souvenir(exercise){
+  const voice=['glockenspiel','choir','xylophone','piano','flute'][exercise.game.world];
+  const played=exercise.events.filter(e=>!e.rest&&!e.skip&&e.result?.grade>0);
+  if(!played.length)return null;
+  const from=Math.floor(played.at(-1).at/exercise.beats)*exercise.beats;
+  const notes=played.filter(e=>e.at>=from).map(e=>{
+    const key=e.result.key??e.target;
+    const pitch=typeof key==='number'&&key>=36&&key<=96?key:[60,62,64,67,69][Math.max(0,e.keys.indexOf(key))%5];
+    return {key:pitch,at:e.at-from,duration:Math.min(1,e.duration)*.85,sound:voice};
+  });
+  return {title:`Il tuo ritmo · ${instruments[voice]}`,notes};
+}
 
 // Each pair identifies a transfer activity and a listening or movement strategy.
 const goals={
@@ -42,6 +65,7 @@ export function gameCard(game,level,seed,options){
   return {
     id:`${game.id}-${level}`,activity,strategy,phase:mission(level),seed,
     bars:x.end/x.beats,meter:x.meter,actions:notes.length,rests:x.events.length-notes.length,
+    seconds:Math.ceil((x.beats+x.end+1.25)*60/x.bpm),
     keys:keys.map(nameOf),simultaneous:notes.some((e,i)=>e.at===notes[i-1]?.at),
     vocal:notes.some(e=>e.vocal),stage:x.stage,
   };

@@ -3,14 +3,18 @@ import { StaffGlyph } from '../components/StaffGlyph';
 import { noteColor } from '../engine/NoteColors';
 import { settingsManager } from '../engine/SettingsManager';
 import { degree, label, nameOf, shapes, worlds, clamp, voiceHeight, vocalY, pitchLabel } from './music';
-import { position } from './performance';
+import { position, turnAt } from './performance';
 import { notation, Score } from './Score';
+import { Baton, Crystals, Envelope, Log } from './PilotArt';
+import { GameBackdrop, MusicalMark, TurnLight, AnswerMark } from './GameArt';
+import { nextSection } from './festival';
+import { durationLabel, hiddenTarget, entrance, pilots, sections } from './pilots';
 
 const list=n=>Array.from({length:n},(_,i)=>i);
 const offset=m=>((degree(m)%7)+7)%7;
 export const symbol=m=>typeof m==='number'?shapes[offset(m)]:nameOf(m);
 export const ink=m=>typeof m==='number'?noteColor(label(m).replace(/[♯♭²₋]/g,''),settingsManager.get('noteColors')):'#17518c';
-export function Friend({world=5,bounce=0,happy=false,singing=false,costume={}}) {
+export function Friend({world=5,bounce=0,happy=false,singing=false,costume={},pose}) {
   const fur=['#27b795','#fdfbff','#b46239','#7960b3','#ffbd39','#40c9da'][world];
   return <svg viewBox="0 0 120 120" aria-hidden="true" className="gym-friend">
     <ellipse cx="60" cy="109" rx="39" ry="6" fill="#17254d" opacity=".17"/>
@@ -28,7 +32,10 @@ export function Friend({world=5,bounce=0,happy=false,singing=false,costume={}}) 
         <ellipse cx={x<60?35:85} cy="73" rx="7" ry="4" fill="#ff9399" stroke="none"/>
       </g>)}
       <path d={world===0||world===3?'M50 72Q60 64 71 72L59 86Z':singing?'M51 77Q60 63 69 77Q60 97 51 77Z':'M48 75Q60 91 72 75Q60 79 48 75Z'} fill="#ff8760"/>
-      <path d={`M23 86Q-4 ${happy?30:87} 10 92Q16 101 29 94M95 86Q121 ${happy?30:87} 110 92Q103 101 90 94`} fill={fur}/>
+      <path d={pose==='listen'?'M28 88Q1 90 9 54Q19 37 25 54L21 68L32 78ZM95 86Q121 87 110 92Q103 101 90 94':
+        pose==='play'?'M23 86Q-4 87 10 92Q16 101 29 94M89 83L108 65L104 59L117 61L116 76L111 72L97 95Z':
+        `M23 86Q-4 ${happy?30:87} 10 92Q16 101 29 94M95 86Q121 ${happy?30:87} 110 92Q103 101 90 94`} fill={fur}/>
+      {pose==='listen'&&<path d="M9 29Q-2 38 6 46M18 32Q11 38 15 43" strokeLinecap="round" fill="none"/>}
       {world===5&&<><path d="M17 65C-2 0 121 -5 102 65" fill="none" strokeWidth="5"/>
         <path d="M11 53v18h12V53ZM97 53v18h12V53Z" fill="#ffb629" strokeWidth="5"/></>}
       {costume.badge&&<circle cx="60" cy="101" r="8" fill="#ffcc25"/>}
@@ -72,6 +79,7 @@ export function Landscape({world:w,beat=0,lights=0,still=false}) {
   </svg>;
 }
 
+const Backdrop=React.memo(Landscape);
 const staffY=m=>213-degree(m)*12;
 function Staff({meter,bass}) {
   return <g fill="#20315c">
@@ -136,52 +144,73 @@ export function Scene({exercise:x,run:r,options:o,current}) {
   const {game,events,anticipation,beats}=x;
   const {world:w}=game;
   const stage=r.stage||x.stage;
-  const beat=r.display, pulse=1-(beat%1+1)%1;
+  const beat=r.display;
+  const resting=current.kind==='drum'&&events.some(e=>e.rest&&beat>=e.at&&beat<e.at+e.duration);
+  const pulse=resting||o.still?0:1-(beat%1+1)%1;
+  const staticBackground=o.still||o.light;
+  const prepare=game.id==='master'&&nextSection(x,beat);
+  const pose=prepare?'play':!o.demo&&x.listenTurns?.length&&beat>=r.resume?turnAt(x,beat):undefined;
   const engrave=stage>=5&&['staff','run','band','drum','jump'].includes(game.id)&&!o.orchestra;
   const score=React.useMemo(()=>notation(x,x.bass),[x]);
   const listening=current.vocal&&r.mic;
   const flow=o.orchestra?'fall':o.still||engrave||listening?'right':game.flow;
-  const staff=stage>=4&&['right','side'].includes(flow)&&current.kind!=='post';
+  const staff=stage>=4&&['right','side'].includes(flow)&&!['post','train'].includes(current.kind);
   const star=beat>=r.superAt&&beat<r.superAt+4*beats;
-  const active=beat-r.flashAt<.7&&r.combo>0;
+  const active=!resting&&beat-r.flashAt<.7&&r.combo>0;
   const hiding=o.mode==='Solo ascolto';
+  const concealed=hiddenTarget(current,x.level,o);
+  const illustrated=!o.simple&&!hiding&&!o.plain&&!o.contrast;
+  const scenery=illustrated&&!game.lesson;
+  const sceneId=o.orchestra?'conduct':game.id;
   const height=m=>current.vocal&&!staff?vocalY(m,o.center??64):clamp(staffY(m)-(x.bass?144:0),30,258);
   const sungY=m=>staff?clamp(213-voiceHeight(m)*12,12,288):height(m);
   const ay=typeof current.target==='number'?height(current.target):155;
-  const avatarY=current.kind==='high'?155-(r.altitude||0)*50:current.kind==='jump'&&active?96:ay;
+  const avatarY=current.kind==='high'?155-(r.altitude||0)*50:concealed||current.free?155:current.kind==='jump'&&active?96:ay;
   return <div className={`gym-scene ${star?'gym-star':''}`} style={{background:o.plain?'#fff':o.sky?'linear-gradient(#ec8a93,#ffcf78)':worlds[w][3]}}>
-    {!o.plain&&<Landscape world={w} beat={beat} lights={r.best} still={o.still}/>}
+    {scenery?<GameBackdrop id={sceneId} world={w}/>:!o.plain&&<Backdrop world={w} beat={staticBackground?0:beat} lights={r.best} still={staticBackground}/>}
     <svg viewBox="0 0 720 300" className="gym-track" aria-hidden="true">
-      <rect width="720" height="300" fill="white" opacity={staff||o.contrast?.91:.58} rx="22"/>
-      {!o.simple&&!hiding&&<Journey r={r} kind={current.kind} pulse={o.still?0:pulse} active={active} beat={o.still?0:beat} height={sungY}/>}
+      <rect width="720" height="300" fill="white" opacity={staff||o.contrast?.91:scenery?.42:.58} rx="22"/>
+      {scenery&&current.kind==='echo'&&<Crystals exercise={x} beat={beat}/>}
+      {scenery&&current.kind==='answer'&&!staff&&['listen','play'].includes(pose)&&<TurnLight listen={pose==='listen'}/>}
+      {illustrated&&!pilots.includes(current.kind)&&!engrave&&current.kind!=='answer'&&<Journey r={r} kind={current.kind} pulse={o.still?0:pulse} active={active} beat={o.still?0:beat} height={sungY}/>}
       {staff?<Staff meter={x.meter} bass={x.bass}/>:stage===3&&<path d="M0 100H720M0 160H720M0 220H720" stroke="#6980ad"/>}
       {flow==='circle'?<><circle cx="360" cy="148" r="111" fill="none" stroke="#52688c" strokeWidth="4" strokeDasharray="4 9"/>
         <circle cx="360" cy="259" r={30+pulse*5} fill="none" stroke="#553498" strokeWidth="6"/></>:
         flow==='fall'||flow==='up'?<g>{current.keys.map((k,i)=>{
           const x=90+(i+.5)/current.keys.length*560;
           return <g key={k}><path d={`M${x} 12V280`} stroke="#384975" opacity=".23" strokeWidth="4"/>
-            <text x={x} y={flow==='fall'?279:32} fontSize="18">{nameOf(k)}</text></g>;
+            <text x={x} y={flow==='fall'?279:32} fontSize="18" stroke="white" strokeWidth="4" paintOrder="stroke">{current.kind==='conduct'?`${sections[i]} ${i+1}`:nameOf(k)}</text></g>;
         })}<path d={`M0 ${flow==='fall'?235:65}H720`} stroke="#573289" strokeWidth="6"/></g>:
         flow==='depth'?<path d="M340 45L85 240H635L380 45" stroke="#573289" strokeWidth="6" fill="#a2c2ec55"/>:
         <path d="M140 14V283" stroke="#7037a1" strokeWidth="6"/>}
+      {!hiding&&current.kind==='conduct'&&flow==='fall'&&<Baton cue={entrance(events,beat)}/>}
       {!hiding&&engrave&&<Score score={score} exercise={x} beat={o.still?Math.floor(beat*2)/2:beat} scale={595/anticipation} stage={stage} ink={ink}/>}
       {!hiding&&events.map((e,i)=>{
         const left=e.at-beat;
         if(left>anticipation||left< -Math.max(.4,e.duration))return null;
+        if(e.kind==='train'&&Math.floor(e.at/beats)!==Math.floor(Math.max(0,beat)/beats))return null;
         const m=typeof e.target==='number'?e.target:64;
-        const unknown=['hunt','high','twins','detect','bridge'].includes(e.kind)||(['echo','build'].includes(e.kind)&&x.level>6);
-        const mask=unknown&&!o.demo&&o.mode!=='Solo visuale'&&!o.help;
-        const lane=mask?.5:(e.keys.indexOf(e.target)+.5)/e.keys.length;
+        const mask=hiddenTarget(e,x.level,o);
+        const lane=mask||e.free?.5:(e.keys.indexOf(e.target)+.5)/e.keys.length;
         const [px,y,size]=position(flow,o.still?Math.ceil(left*2)/2/anticipation:left/anticipation,lane,
           mask||e.free||stage===1&&!e.vocal||typeof e.target!=='number'?155:height(m));
-        const color=e.result?.grade?'#03784e':stage>=7||mask?'#192548':ink(e.target);
+        const color=e.result?.grade?'#03784e':stage>=7||mask||e.free?'#192548':ink(e.target);
         const width=595*e.duration/anticipation;
         const traditional=stage>=5&&!mask&&!e.free&&e.kind!=='post'&&typeof e.target==='number';
-        const text=e.rest?'Ⅱ':mask?'?':e.free?'+':e.kind==='post'?label(m):stage<3?symbol(e.target):nameOf(e.target);
-        return <g key={i} transform={`translate(${px} ${y}) scale(${size})`} opacity={o.orchestra&&r.enabled.size&&!r.enabled.has(e.target)?.2:e.result&&!e.vocal?.35:1}>
+        const text=e.rest?'Ⅱ':mask?'?':e.free?'+':e.kind==='post'?label(m):e.kind==='conduct'?`${sections[e.keys.indexOf(e.target)]}${e.keys.indexOf(e.target)+1}`:stage<3?symbol(e.target):nameOf(e.target);
+        if(scenery&&e.kind==='jump'&&!engrave)return <g key={i} transform={`translate(${px} 155)`}>
+          {e.rest?<text y="12" fontSize="22" x={width/2}>Ⅱ</text>:<Log event={e} width={width} held={r.hold?.event===e}/>}
+        </g>;
+        if(scenery&&e.kind==='post'&&!e.rest)return <g key={i} transform={`translate(${px} ${y})`}>
+          <Envelope name={label(m)} delivered={!!e.result?.grade}/>
+        </g>;
+        const wagon=e.kind==='train';
+        return <g key={i} transform={`translate(${wagon?295+(px-140)*.42:px} ${wagon?173:y}) scale(${size})`} opacity={o.orchestra&&r.enabled.size&&!r.enabled.has(e.target)?.2:e.result&&!e.vocal?.35:1}>
           {staff&&e.at%beats===0&&<path d={`M-30 ${93-y}v96`} stroke="#2f4365" strokeWidth="2"/>}
           {!engrave&&<>
-          {e.kind==='fly'&&<ellipse rx="32" ry="43" fill="none" stroke="#f9aa16" strokeWidth="6"/>}
+          {scenery&&!e.rest&&!traditional&&<MusicalMark event={e} width={width}/>}
+          {e.kind==='fly'&&<g><ellipse rx="33" ry="43" fill="none" stroke="#49346d" strokeWidth="9"/>
+            <ellipse rx="33" ry="43" fill="none" stroke={e.result?.grade?'#62e5bc':'#ffce58'} strokeWidth="5"/></g>}
           {e.kind==='hunt'&&<g><circle r="40" fill="#abf4fa" fillOpacity=".75" stroke="#1b7185" strokeWidth="3"/>
             <path d="M-24 -25Q-15 -34 -3 -34" stroke="white" fill="none" strokeWidth="6" strokeLinecap="round"/></g>}
           {e.kind==='rock'&&<path d="M-42 -19L-12 -52 28 -43 50 0 28 46 -20 53 -51 17Z" fill="#765e94" stroke="#362f68" strokeWidth="5"/>}
@@ -189,7 +218,8 @@ export function Scene({exercise:x,run:r,options:o,current}) {
             <path d={`M0 ${e.vocal?sungY(m)-y:0}L${width} ${e.vocal?sungY(e.to??m)-y:0}`} stroke={color} opacity=".55" strokeWidth="21" strokeLinecap="round"/>}
           {e.kind==='train'?<g><rect x="-155" y="-25" width="310" height="50" rx="10" fill="white" stroke={color} strokeWidth="4"/>
             <rect x="-155" y="-25" width={310*(1-e.missing/beats)} height="50" fill="#65c7bb"/>
-            <text y="8" fontSize="23">{+(beats-e.missing).toFixed(2)} + ? = {beats}</text></g>:
+            {list(beats-1).map(j=><path key={j} d={`M${-155+(j+1)*310/beats} -25v50`} stroke="#30516c" strokeDasharray="4 4"/>)}
+            <text y="8" fontSize="23" paintOrder="stroke" stroke="white" strokeWidth="5">{durationLabel(beats-e.missing)} + {e.result?.grade?durationLabel(e.missing):'?'} = {beats}</text></g>:
             traditional&&staff?<><StaffGlyph duration={Math.max(1,Math.round(e.duration*(x.meter==='6/8'?6:4)))} color="#202548" headColor={color}
               stemUp={degree(m)<6} scale={2.25} accidental={accidental(m)} ledger={degree(m)<=0||degree(m)>=12} rest={e.rest}/>
               {stage===5&&!e.rest&&<text y="43" fontSize="22">{label(m)}</text>}</>:
@@ -199,7 +229,8 @@ export function Scene({exercise:x,run:r,options:o,current}) {
               <text y="7" fontSize={String(text).length>3?17:23} fill={color}>{text}</text></>}
           {e.accent&&!e.vocal&&!e.hold&&e.kind!=='body'&&<text y={traditional?-44:-30} fontSize="20">›</text>}
           {e.hand&&<text x="34" y="-25" fontSize="18">{e.hand}</text>}
-          {e.syllable&&!mask&&<text y="-33" fontSize="19">{e.syllable}</text>}
+          {e.syllable&&!mask&&<text y={e.kind==='fly'?(y<75?66:-51):-33} fontSize="19"
+            paintOrder="stroke" stroke="white" strokeWidth="4">{e.syllable}</text>}
           {e.hold&&<text y="-37" fontSize="19">Tieni</text>}
           {e.kind==='body'&&<path d={e.target==='clap'?'M-21 -69L0 -47 21 -69':e.target==='feet'?'M-22 -62V-37H-10M10 -49H22V-73':'M-20 -65V-45M20 -65V-45'} stroke="#392958" fill="none" strokeWidth="7" strokeLinecap="round"/>}
           </>}
@@ -213,13 +244,16 @@ export function Scene({exercise:x,run:r,options:o,current}) {
           <Friend world={o.friend?5:w} costume={o} happy={active||star} singing/>
         </svg>}
       </g>}
-      {active&&!o.noParticles&&!o.still&&list(9).map(i=><text key={i} fontSize="24" fill={o.confetti?['#cb375c','#264fc3','#16854e'][i%3]:'#b55600'} transform={`translate(${flow==='circle'?360:140} ${ay}) rotate(${40*i}) translate(0 ${40+Math.max(0,beat-r.flashAt)*115})`}>{o.star?'✷':'★'}</text>)}
+      {active&&!o.noParticles&&!o.still&&!concealed&&!current.free&&current.kind!=='jump'&&list(9).map(i=><text key={i} fontSize="24" fill={o.confetti?['#cb375c','#264fc3','#16854e'][i%3]:'#b55600'} transform={`translate(${flow==='circle'?360:140} ${ay}) rotate(${40*i}) translate(0 ${40+Math.max(0,beat-r.flashAt)*115})`}>{o.star?'✷':'★'}</text>)}
       {flow==='circle'&&<text x="360" y="155" fontSize="43">{Math.floor(Math.max(0,beat)%beats)+1}</text>}
+      {illustrated&&r.reveal&&beat-r.reveal.at<.85&&<AnswerMark reveal={r.reveal}/>}
     </svg>
     {listening&&<span className="gym-pitch">{r.pitch==null?'Voce · in ascolto…':`Voce · ${pitchLabel(r.sungPitch)}`}</span>}
     {!listening&&!o.simple&&<div className="gym-avatar" style={{top:staff||current.kind==='body'?'85%':`${avatarY/3}%`,filter:r.combo>=3?'drop-shadow(0 0 8px gold)':undefined}}>
-      <Friend world={o.friend?5:w} costume={o} bounce={o.still?0:pulse} happy={active||star} singing={current.vocal||beat<0}/>
+      <Friend world={o.friend?5:w} costume={o} pose={pose} bounce={o.still?0:pulse} happy={active||star} singing={pose!=='listen'&&(current.vocal||beat<0)}/>
     </div>}
     {star&&<b className="gym-special">SUPERSTAR</b>}
+    {game.id==='final'&&x.programme&&!x.rehearsing&&beat>=x.end&&
+      <div className="gym-overlay"><strong>■ Stop · mani chiuse</strong></div>}
   </div>;
 }

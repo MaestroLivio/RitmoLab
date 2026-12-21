@@ -18,7 +18,8 @@ import {
   Users,
 } from 'lucide-react';
 import { audioEngine } from '../engine/AudioEngine';
-import { getMeter } from '../engine/Transport';
+import { getMeter, toMidi } from '../engine/Transport';
+import { REPERTOIRE } from '../data/repertoire';
 import { piecesProgress } from '../engine/PiecesProgress';
 import { badgesManager } from '../engine/Badges';
 import { COMPLETE_PIECE, FAMILIES, LESSONS, buildLessonParts } from '../data/completePieces';
@@ -37,6 +38,7 @@ import ConcertEditor, { useConcert } from './ConcertEditor';
 import ArrangementChecklist, { ArrangementControls, groupTask, lessonInstructions, useArrangement } from './ArrangementChecklist';
 import { arrange, arrangementLesson } from '../data/arrangements';
 import { withMixer } from '../engine/ScoreMixer';
+import { fraCanon, scoreFromBar } from '../engine/Theatre';
 import TempoControl from './TempoControl';
 import MusicWorld from './MusicWorld';
 
@@ -58,6 +60,27 @@ function Stars({ stars = 0 }) {
   );
 }
 
+const covers={
+  twinkle:['★','#312268'],rain:['☂','#235678'],hot:['🥖','#934120'],fra:['🔔','#723e92'],
+  row:['⛵','#185989'],cai:['🎈','#773351'],bahia:['☀','#934625'],epo:['👏','#543e9b'],
+  hei:['👣','#30623c'],peixe:['🐟','#006767'],wish:['🎄','#175343'],jingle:['🛷','#972b49'],
+};
+
+function SongCover({id}){
+  const [symbol,sky]=covers[id];
+  const pitches=REPERTOIRE[id].notes.filter(n=>!n.isRest).slice(0,8).map(n=>n.midi??toMidi(n.pitch,n.accidental));
+  const low=Math.min(...pitches);
+  const range=Math.max(5,Math.max(...pitches)-low);
+  const points=pitches.map((p,i)=>[70+i*21,44-30*(p-low)/range]);
+  return <svg className="song-cover" viewBox="0 0 240 64" aria-hidden="true" style={{background:sky}}>
+    <path d="M0 50Q45 21 112 47T240 39V64H0Z" fill="#ffffff1f"/>
+    <circle cx="32" cy="32" r="24" fill="#ffffff26"/>
+    <text x="32" y="43" textAnchor="middle" fill="#ffe490" fontSize="32">{symbol}</text>
+    <polyline points={points.join(' ')} stroke="white" strokeWidth="2" fill="none"/>
+    {points.map(([x,y],i)=><circle key={i} cx={x} cy={y} r="5" fill="#ffdb75" stroke={sky} strokeWidth="1.5"/>)}
+  </svg>;
+}
+
 function SongCard({ piece, index, done, total, onOpen }) {
   return (
     <button
@@ -66,18 +89,18 @@ function SongCard({ piece, index, done, total, onOpen }) {
       onClick={onOpen}
       aria-label={`Apri ${piece.song.title}`}
     >
-      <MusicWorld world={index%5} stars={done} panorama/>
+      <SongCover id={SONG_ORDER[index]}/>
       <span className="pieces-path-top">
         <span className="pieces-path-number">{index + 1}</span>
         <span className="pieces-path-state">
           {done === total && total > 0
             ? <><CheckCircle2 size={13} aria-hidden="true" /> Completo</>
-            : `${done}/${total} lezioni`}
+            : `${done}/${total} attività`}
         </span>
       </span>
       <strong className="pieces-path-title">{piece.song.title}</strong>
       {piece.italian !== piece.song.title && <span className="pieces-path-focus">{piece.italian}</span>}
-      <span className="pieces-path-meta">{piece.lessons.length} lezioni · {piece.bars} battute · {piece.bpm} BPM</span>
+      <span className="pieces-path-meta">{piece.bars} battute del tema · {piece.bpm} BPM</span>
       <span className="pieces-path-enter">Apri il brano completo <ArrowRight size={14} aria-hidden="true" /></span>
     </button>
   );
@@ -106,7 +129,9 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
   const choice = useArrangement(songId);
   const { selected, difficulty, voiceDifficulty, variant } = choice;
   const model = useConcert(source, choice);
-  const concert = model?.concert;
+  const [canon,setCanon]=useState(false);
+  const round=useMemo(()=>songId==='fra'?withMixer(fraCanon(source)):null,[songId,source]);
+  const concert = canon&&round?round:model?.concert;
   const fullScore = concert;
   const melodyScore = fullScore;
   const harmonyScore = useMemo(() => {
@@ -157,7 +182,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
     setStatus('ready');
   };
 
-  const play = score => {
+  const play = (score,index=0) => {
     if (!score) return;
     if (playing === 'score' && !score.preview) {
       stopPlayback();
@@ -169,9 +194,11 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
     setPlaying(score.preview || 'score');
     setStatus('playing');
     setTotal(score.totalSteps);
-    setPosition(0);
-    audioEngine.startScorePlayback({ ...score, bpm: lesson ? tempo : model.data.tempo, countIn: !score.preview }, ({ step }) => {
-      setPosition(Math.max(0, step));
+    const playback=scoreFromBar(score,index);
+    const origin=playback.concertOffset??0;
+    setPosition(origin);
+    audioEngine.startScorePlayback({ ...playback, bpm: lesson ? tempo : model.data.tempo, countIn: !score.preview }, ({ step }) => {
+      setPosition(origin+Math.max(0, step));
     }, () => {
       owner.current = false;
       setPlaying(false);
@@ -180,6 +207,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
   };
 
   const openSong = id => {
+    setCanon(false);
     stopPlayback();
     setSongId(id);
     setLessonId(null);
@@ -256,14 +284,14 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
           </div>
           <dl className="pieces-facts">
             <div><dt>Brani</dt><dd>{SONG_ORDER.length + 1}</dd></div>
-            <div><dt>Lezioni</dt><dd>{SONG_ORDER.length * 9 + LESSONS.length}</dd></div>
+            <div><dt>Attività sui brani</dt><dd>{SONG_ORDER.length * 9 + LESSONS.length}</dd></div>
           </dl>
         </header>
         <div className="pieces-path">
           <div className="pieces-progress">
             <p>
               <strong>Scegli un canto e apri il percorso</strong>
-              <span>Partitura, ascolto, piano della lezione e parti eseguibili. Le stelle restano salvate sul dispositivo.</span>
+              <span>I punti mostrano come salgono e scendono i primi otto suoni. Le stelle restano salvate sul dispositivo.</span>
             </p>
             <progress
               value={[...songSummaries.values()].filter(item => item.done === item.total).length + Number(twinkleDone === LESSONS.length)}
@@ -278,9 +306,9 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
           <ul className="pieces-path-grid">
             <li>
               <button type="button" className="pieces-path-card" onClick={onOpenTwinkle}>
-                <MusicWorld world={4} stars={twinkleDone} panorama/>
+                <SongCover id="twinkle"/>
                 <strong className="pieces-path-title">{COMPLETE_PIECE.title}</strong>
-                <span className="pieces-path-meta">{twinkleDone}/{LESSONS.length} lezioni · 4/4</span>
+                <span className="pieces-path-meta">{twinkleDone}/{LESSONS.length} attività · 4/4</span>
                 <span className="pieces-path-enter">Apri il percorso di classe <ArrowRight size={14} aria-hidden="true" /></span>
               </button>
             </li>
@@ -452,7 +480,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
               </div>
 
               <EnsembleScore key={`${lesson.id}-${variant}`} parts={parts} score={lessonScore} position={position} title={piece.song.title}
-                playing={playing} onPlay={() => play(lessonScore)} />
+                playing={playing} tempo={tempo} onPlay={index => play(lessonScore,index)} />
             </div>
           )}
 
@@ -547,14 +575,14 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
           <div><dt>Lezioni</dt><dd>{piece.lessons.length}</dd></div>
           <div><dt>Battute</dt><dd>{fullScore.totalSteps / barSteps}</dd></div>
           <div><dt>Tempo</dt><dd>{piece.bpm}</dd></div>
-                      <div><dt>Parti</dt><dd>6</dd></div>
+          <div><dt>Parti</dt><dd>{fullScore.tracks.filter(t=>t.notes.some(n=>!n.isRest)).length}</dd></div>
         </dl>
       </header>
 
       <nav className="pieces-tabs" aria-label="Contenuti del brano">
         <button type="button" aria-pressed={tab === 'percorso'}
           className={tab === 'percorso' ? 'is-active' : ''}
-          onClick={() => { stopPlayback(); setTab('percorso'); }}>
+          onClick={() => { stopPlayback(); setCanon(false);setTab('percorso'); }}>
           <ListMusic size={15} aria-hidden="true" /> Percorso in {piece.lessons.length} lezioni
         </button>
         <button type="button" aria-pressed={tab === 'partitura'}
@@ -564,7 +592,7 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
         </button>
       </nav>
 
-      <ArrangementControls choice={choice} playing={playing} />
+      {!canon&&<ArrangementControls choice={choice} playing={playing} />}
       {tab === 'percorso' ? (
         <div className="pieces-path">
           <div className="pieces-progress">
@@ -618,11 +646,17 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
         </div>
       ) : (
         <div className="pieces-path">
-          <ConcertEditor model={model} score={source} playing={playing} choice={choice} />
+          {round&&<div className="repertoire-actions">
+            <button type="button" aria-pressed={canon} onClick={()=>{stopPlayback();setCanon(!canon);}}>
+              {canon?'Torna all’arrangiamento':'Prova il canone'}
+            </button>
+            {canon&&<span>Il primo gruppo canta il tema. Il secondo aspetta due battute e ripete la stessa melodia. Il primo ascolta il finale.</span>}
+          </div>}
+          {!canon&&<ConcertEditor model={model} score={source} playing={playing} choice={choice} />}
           <div className="pieces-player">
             <div className="pieces-player-head">
               <div>
-                <p className="pieces-player-title">{playing === 'score' ? fullScore.spans.find(span => position >= span.first && position < span.last)?.title : playing ? 'Anteprima · tutti' : `Brano completo · ${choice.selected.name}`}</p>
+                <p className="pieces-player-title">{canon?'Canone a due voci':playing === 'score' ? fullScore.spans.find(span => position >= span.first && position < span.last)?.title : playing ? 'Anteprima · tutti' : `Brano completo · ${choice.selected.name}`}</p>
                 <p className="pieces-player-sub" role="status">
                   {stateLabel}
                   {playing && <> · battuta {Math.min(Math.ceil(total / barSteps), Math.floor(position / barSteps) + 1)} di {Math.ceil(total / barSteps)}</>}
@@ -642,9 +676,9 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
             <p>{fullScore.spans.map(span => `${1 + span.first / barSteps}. ${span.title}`).join(' → ')}</p>
           </div>
 
-          <EnsembleScore key={`${variant}-${model.key}`} score={concert} tempo={model.data.tempo} title={piece.song.title} position={position}
-            playing={playing === 'score'} onPlay={() => play(concert)} />
-          <ArrangementChecklist choice={choice} score={source} playing={playing} onPreview={play} onStop={stopPlayback} />
+          <EnsembleScore key={`${canon}-${variant}-${model.key}`} score={concert} tempo={model.data.tempo} title={piece.song.title} position={position}
+            playing={playing === 'score'} onPlay={index => play(concert,index)} />
+          {!canon&&<ArrangementChecklist choice={choice} score={source} playing={playing} onPreview={play} onStop={stopPlayback} />}
           <div className="pieces-scores">
             <div className="pieces-part-score">
               <p className="pieces-part-score-head">
@@ -661,8 +695,8 @@ export default function SongPieces({ onOpenTwinkle, onPracticeMeter, initialConc
             {harmonyScore && (
               <div className="pieces-part-score">
                 <p className="pieces-part-score-head">
-                  <strong>Voce 2 · armonia</strong>
-                  <span>Coro B · {voiceDifficulty.name}</span>
+                  <strong>Voce 2 · {canon?'canone':'armonia'}</strong>
+                  <span>Coro B · {canon?'Ingresso alla battuta 3':voiceDifficulty.name}</span>
                 </p>
                 <StaticScorePreview
                   title={`Armonia · ${piece.song.title}`}

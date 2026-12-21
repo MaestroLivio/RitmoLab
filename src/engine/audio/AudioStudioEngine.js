@@ -589,12 +589,18 @@ export class AudioStudioEngine {
       }
     }
 
-    const asset = await audioProjectStore.saveAudioBuffer(buffer, `Registrazione ${new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`);
-    this.assetBuffers.set(asset.id, buffer);
-    return {
-      asset, buffer, trackId: recording.trackId, start: recording.from,
-      duration: length / sampleRate,
-    };
+    return this.saveTake({buffer,trackId:recording.trackId,start:recording.from,duration:length/sampleRate,
+      name:`Registrazione ${new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`});
+  }
+
+  async saveTake(take) {
+    try {
+      const asset=await audioProjectStore.saveAudioBuffer(take.buffer,take.name);
+      this.assetBuffers.set(asset.id,take.buffer);
+      return {...take,asset};
+    } catch (cause) {
+      throw Object.assign(new Error(cause.message),{take,cause});
+    }
   }
 
   async stop() {

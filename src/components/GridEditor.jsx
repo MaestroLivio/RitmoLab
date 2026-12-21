@@ -655,6 +655,24 @@ export default function GridEditor({
     spot.step + (note.duration || 4) <= totalSteps &&
     !notes.some(other => other.id !== note.id && other.step === spot.step && other.rowId === spot.rowId);
 
+  const selectedNote=notes.find(n=>n.id===selectedNoteId);
+  const selectedRow=activeRows.findIndex(r=>r.id===selectedNote?.rowId);
+  const moveSelected=(row,step)=>{
+    const target=activeRows[row];
+    if(!selectedNote||selectedRow<0||!target||playing||recording||isReadOnly)return;
+    const spot={step,rowId:target.id,pitch:target.pitch||null,sound:target.sound||null};
+    if(step<0||!canMove(selectedNote,spot)){
+      setEditMessage('Posizione occupata o fuori dalla partitura. Scegli un altro punto.');
+      return;
+    }
+    if(step===selectedNote.step&&row===selectedRow)return;
+    updateNotes(notes.map(item=>item.id===selectedNoteId?{...item,...spot,midiTiming:undefined,
+      midi:spot.pitch?toMidi(spot.pitch,item.accidental):item.midi}:item));
+    setCursor({row,step});
+    setPageAnchor(step);
+    setEditMessage(`${target.label} · battuta ${Math.floor(step/sixteenthsPerBar)+1} · posizione ${step%sixteenthsPerBar+1}`);
+  };
+
   const handleScoreKeys = (e) => {
     if (isReadOnly || playing || e.altKey) return;
     const row = Math.min(cursor.row, activeRows.length - 1);
@@ -679,14 +697,12 @@ export default function GridEditor({
       const nextStep = Math.max(0, Math.min(totalSteps - 1, baseStep + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0)));
       const target = activeRows[nextRow];
       if (!target) return;
-      if (moveNote) {
-        const spot = { step: nextStep, rowId: target.id, pitch: target.pitch || null, sound: target.sound || null };
-        if (!canMove(note, spot)) return;
-         updateNotes(notes.map(item => item.id === note.id ? { ...item, ...spot, midiTiming: undefined,
-          midi: spot.pitch ? toMidi(spot.pitch, item.accidental) : item.midi } : item));
-      } else setSelectedNoteId(notes.find(item => item.step === nextStep && item.rowId === target.id)?.id ?? null);
-      setCursor({ row: nextRow, step: nextStep });
-      setPageAnchor(nextStep);
+      if (moveNote) moveSelected(nextRow,nextStep);
+      else {
+        setSelectedNoteId(notes.find(item => item.step === nextStep && item.rowId === target.id)?.id ?? null);
+        setCursor({ row: nextRow, step: nextStep });
+        setPageAnchor(nextStep);
+      }
       requestAnimationFrame(() => staffAreaRef.current?.querySelector('.score-cursor')
         ?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
     }
@@ -842,10 +858,12 @@ export default function GridEditor({
           </button>
           <button type="button" className="editor-icon" onClick={goBack} disabled={!undo.length || isReadOnly || recording} title="Annulla (Ctrl/⌘+Z)" aria-label="Annulla">↶</button>
           <button type="button" className="editor-icon" onClick={goForward} disabled={!redo.length || isReadOnly || recording} title="Ripristina (Ctrl/⌘+Maiusc+Z)" aria-label="Ripristina">↷</button>
-          <button type="button" className="editor-icon" aria-controls="score-tools" aria-expanded={toolsOpen}
-            onClick={() => setToolsOpen(open => !open)}>Strumenti</button>
+          <button type="button" className="editor-icon" aria-controls="score-tools" aria-expanded={toolsOpen} disabled={recording}
+            onClick={() => setToolsOpen(open => !open)}>{isSandbox?(toolsOpen?'Vista essenziale':'Strumenti avanzati'):'Strumenti'}</button>
+          {isSandbox&&!toolsOpen&&<button type="button" className="editor-icon" onClick={()=>setShowProjectModal(true)}>Progetti</button>}
+          {(!isSandbox||toolsOpen)&&
           <button type="button" className="editor-icon" aria-expanded={showRightPanel}
-             onClick={() => setShowRightPanel(open => !open)}>Analizza battuta</button>
+             onClick={() => setShowRightPanel(open => !open)}>Analizza battuta</button>}
            {!isSandbox && <button type="button" className="editor-icon" aria-expanded={showDidacticCard}
              onClick={() => setShowDidacticCard(open => !open)}>Guida</button>}
            {written && !composing && <button type="button" className="editor-icon"
@@ -863,7 +881,7 @@ export default function GridEditor({
            {writtenFeedback && <span role="status">{writtenFeedback}</span>}
         </div>
 
-         {isSandbox && (midiManager.isSupported || notes.some(note => note.midiTiming?.step < totalSteps)) && <div className="score-midi-tools">
+         {isSandbox && (toolsOpen||recording) && (midiManager.isSupported || notes.some(note => note.midiTiming?.step < totalSteps)) && <div className="score-midi-tools">
            {midiManager.isSupported && <button className="editor-icon midi-record" type="button" onClick={toggleRecording}
              disabled={isPlaying} aria-pressed={recording}>
              <span aria-hidden="true">{recording ? '■' : '●'}</span> {recording ? 'Ferma registrazione' : 'Registra MIDI'}
@@ -1128,7 +1146,21 @@ export default function GridEditor({
         </div>
 
       {/* ----------------- PALETTE: MUSICAL FIGURES (INTERO 4/4, METÀ 2/4, QUARTO 1/4, OTTAVO 1/8, SEDICESIMO 1/16) ----------------- */}
-      {showPalette && !recording && (
+      {isSandbox&&!toolsOpen&&!recording&&<div className="score-control-group creation-basics">
+        <label>Laboratorio
+          <select value={sandboxMode} onChange={event=>{
+            setSandboxMode(event.target.value);
+            if(event.target.value==='melody')setViewMode(sandboxStaff==='midi'?'blocks':'conventional');
+          }}>
+            <option value="rhythm">Ritmico</option><option value="melody">Melodico</option>
+          </select>
+        </label>
+        {isMelodic&&<label>Timbro <select value={melodicInstrument} onChange={e=>settingsManager.set('melodicInstrument',e.target.value)}>
+          {Object.entries(MELODIC_INSTRUMENTS).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+        </select></label>}
+        <span>Scegli una figura e tocca la griglia. Premi Ascolta per sentire la frase.</span>
+      </div>}
+      {(showPalette||isSandbox&&!toolsOpen) && !recording && (
          <div className="score-palette score-control-group">
         <div className="score-control-group">
           <label className="score-control-group font-bold">
@@ -1149,7 +1181,7 @@ export default function GridEditor({
         </div>
 
         {/* Accidentals (# and b) if enabled or in sandbox */}
-        {(isSandbox || levelConfig?.accidentalsEnabled) && (
+        {(isSandbox?toolsOpen||selectedAccidental!==0:levelConfig?.accidentalsEnabled) && (
           <div className="score-control-group" role="group" aria-label="Alterazione">
             <button
               onClick={() => changeAccidental(1)}
@@ -1220,6 +1252,14 @@ export default function GridEditor({
           {!playing && `Battuta ${1 + Math.floor(Math.max(pageStart, Math.min(cursor.step, pageEnd - 1)) / sixteenthsPerBar)} · ${activeRows[Math.min(cursor.row, activeRows.length - 1)]?.label || ''}`}
         </span>
       </nav>}
+      {isSandbox&&selectedNote&&selectedRow>=0&&!recording&&<div className="creation-basics score-control-group" role="group" aria-label="Sposta la figura">
+        <strong>{selectedNote.isRest?'Pausa':activeRows[selectedRow].label} · sposta</strong>
+        {[[0,-1,'←','Prima'],[0,1,'→','Dopo'],[-1,0,'↑','Riga sopra'],[1,0,'↓','Riga sotto']].map(([dy,dx,icon,name])=>
+          <button key={name} type="button" className="editor-icon" aria-label={name}
+            disabled={playing||!activeRows[selectedRow+dy]||selectedNote.step+dx<0||selectedNote.step+dx+selectedNote.duration>totalSteps}
+            onClick={()=>moveSelected(selectedRow+dy,selectedNote.step+dx)}>{icon}</button>)}
+        <button type="button" className="editor-icon" disabled={playing} onClick={handleDeleteSelected}>Elimina figura</button>
+      </div>}
       {editMessage && <p className="score-status" role="status">{editMessage}</p>}
       {/* ----------------- WORKSPACE BODY: TRACK HEADERS + 2D GRID ----------------- */}
       <div className="score-workspace">
@@ -1401,7 +1441,7 @@ export default function GridEditor({
       </div>
 
         {/* Right Floating Widget: Animated Pie Chart & Mathematical Bar Verification */}
-        {showRightPanel && (
+        {showRightPanel && (!isSandbox||toolsOpen) && (
            <dialog className="studio-dialog score-inspector bg-white rounded-2xl border border-indigo-200"
              aria-label="Verifica delle battute" ref={dialog => { if (dialog && !dialog.open) dialog.showModal(); }}
              onClose={() => setShowRightPanel(false)}>

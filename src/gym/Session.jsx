@@ -3,10 +3,14 @@ import { audioEngine as audio } from '../engine/AudioEngine';
 import { midiManager } from '../engine/MidiManager';
 import { soundForMidiNote } from '../engine/PercussionMidi';
 import { pitchDetector } from '../engine/PitchDetector';
-import { award, Clock, inTargetOctave, judge, nearest, pitchOf, report, responseWindows, schedule, smoothVoice, sound, voiceResult } from './performance';
+import { award, Clock, inTargetOctave, judge, judgeRelease, nearest, pitchOf, report, responseWindows, schedule, smoothVoice, sound, turnAt, voiceResult } from './performance';
 import { clamp, games, nameOf } from './music';
+import { notationStages } from './lessons';
+import { breathAt, durationLabel, echoHidden, listeningPrompt, sections, staffPlace } from './pilots';
+import { festivalCue } from './festival';
 import { Scene, ink, MiniNote, symbol } from './Scene';
 import TempoControl from '../components/TempoControl';
+import { attackGroup, clue, comparisonOpen } from './rehearsal';
 
 const isWaiting=o=>['Passo dopo passo','Zen'].includes(o.mode)||o.single;
 const next=r=>r.notes.find(e=>!e.result&&!e.skip)??r.notes.at(-1);
@@ -26,6 +30,7 @@ function resetTransport(r,x,o,beat) {
   r.sungPitch=null;
   r.guidance=null;
   r.hold=null;
+  r.reveal=null;
 }
 function waitNext(r,x,o){
   if(!r.wait)return;
@@ -34,18 +39,37 @@ function waitNext(r,x,o){
   r.clock=new Clock(r.bpm,audio.ctx.currentTime,r.display);
   r.wait=false;
 }
-const ready=(r,x)=>r.display<r.resume?`Conta · ${Math.min(x.beats,Math.ceil(r.resume-r.display))}`:
-  next(r).at-r.display>=x.beats-.05?'Ascolta…':r.flash&&r.display-r.flashAt<1?r.flash:
-    next(r).vocal?r.guidance||'Canta o suona':nameOfAction(next(r));
+const ready=(r,x,automatic)=>r.display<r.resume?`Conta · ${Math.min(x.beats,Math.ceil(r.resume-r.display))}`:
+  r.hold?(r.hold.toggle?'Premi di nuovo al bordo':r.display>=r.hold.event.at+r.hold.event.duration-.1?'Lascia!':'Tieni premuto…'):
+  turnAt(x,r.display)==='listen'?'Ascolta il modello…':
+  next(r).vocal&&breathAt(x.events,r.display)?'Respira · riposa la voce':
+  x.events.some(e=>e.rest&&r.display>=e.at&&r.display<e.at+e.duration)?'Pausa · mani ferme':
+  r.flash&&r.display-r.flashAt<1?r.flash:
+    turnAt(x,r.display)==='end'?'Fine della frase':
+    !automatic&&x.listenTurns?.length&&!next(r).result&&['echo','answer','bridge','build','duel'].includes(next(r).kind)?'Tocca a te · '+nameOfAction(next(r)):
+    next(r).vocal?r.guidance||(r.mic?nameOfAction(next(r)):'Scegli il suono sui tasti'):
+    listeningPrompt(next(r),r.display,x.beats)||nameOfAction(next(r));
 function nameOfAction(e){
   if(e.family)return 'Quale famiglia?';
   if(e.transpose)return 'Un grado sopra ↑';
   if(e.kind==='duel'&&e.free)return 'Inventa una risposta';
-  return ({high:'Sale o scende?',hunt:'Trova la nota',detect:'Chi suona?',twins:'Confronta',compose:'Scegli un suono',train:'Completa',jump:'Salta!'})[e.kind]||'A tempo!';
+  if(e.kind==='echo')return 'Ripeti la frase';
+  if(e.kind==='answer')return 'Canta o suona';
+  if(e.kind==='conduct')return 'Dai l’ingresso';
+  if(e.kind==='post')return 'Trova la nota sul rigo';
+  return ({high:'Sale, scende o resta uguale?',hunt:'Trova la nota',detect:'Chi suona?',twins:e.keys.length===2?'Uguali o diverse?':'Quale suono cambia?',
+    bridge:'Completa il ponte',build:'Ricostruisci la frase',duel:'Rispondi sul tamburo',
+    fly:'Canta nell’anello',sing:'Tieni la sillaba',lift:'Resta sulla nota',slide:e.to===e.target?'Tieni la nota':'Segui la curva',choir:'Mantieni la tua voce',
+    drum:'Batti sul cerchio',body:'Imita il gesto',crazy:'Segui le corsie',drop:'Suona sulla linea',
+    staff:'Leggi sul rigo',rock:'Leggi la nota',run:'Suona al traguardo',band:'Entra con la band',
+    compose:'Scegli un suono',train:'Completa il vagone',jump:'Salta!'})[e.kind]||'A tempo!';
 }
 
 export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
   const [r]=useState(()=>({
+    aids:new Set([isWaiting(o)&&'Attesa', (o.help||o.mode==='Facilitata')&&'Facilitazione',
+      x.game.id==='echo'&&!echoHidden(x,o)&&'Note visibili',
+      o.mode==='Solo ascolto'&&'Guida sonora',o.mode==='Solo visuale'&&'Guida visiva'].filter(Boolean)),
     notes:x.events.filter(e=>!e.rest),score:0,combo:0,best:0,energy:0,flashAt:-10,
     bpm:x.bpm,stage:x.stage,superAt:Infinity,display:-x.beats,loading:true,
     mic,trail:[],pitch:null,scan:0,team:[0,0],cleared:0,history:[],enabled:new Set(),
@@ -55,6 +79,7 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
   const root=useRef(null);
   const overlay=useRef(null);
   const current=next(r);
+  const pair=React.useMemo(()=>attackGroup(x.events,current),[x,current]);
   const keys=current.keys;
   const mapping=o.keys||'asdfghjklqwerty';
   const automatic=o.demo||o.mode==='Classe'&&o.orchestra;
@@ -70,14 +95,17 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
   };
   const resume=async (repeat=false)=>{
     await audio.prepare();
-    const bar=clamp(Math.floor(r.display/x.beats)*x.beats,0,x.end-x.beats);
+    const bar=clamp(Math.floor(r.display/x.beats)*x.beats,0,Math.max(0,x.end-x.beats));
     if(repeat){
-      for(const e of r.notes)if(e.at>=bar){delete e.result;delete e.skip;delete e.samples;delete e.stations;}
+      r.aids.add('Ripetizione');
+      for(const e of x.events)if(e.at>=bar){
+        delete e.result;delete e.skip;delete e.samples;delete e.stations;delete e.played;delete e.attempted;delete e.interrupted;
+      }
       r.score=0;r.combo=0;r.best=0;r.energy=0;r.superAt=Infinity;r.cleared=0;r.history=[];r.team=[0,0];
       for(const e of r.notes)if(e.result){
         const result=e.result;delete e.result;award(r,e,result,x.beats);
         if(result.grade)r.cleared++;
-        if(o.stations)e.stations?.forEach((value,i)=>{if(value.grade)r.team[i]++;});
+        if(e.stations)e.stations.forEach((value,i)=>{if(value.grade)r.team[i]++;});
         else if(result.grade)r.team[Math.floor(e.at/x.beats)%2]++;
       }
     }
@@ -86,14 +114,17 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
   };
   function finish(e,result){
     if(e.result)return;
+    if(['high','hunt','twins','detect'].includes(e.kind)&&result.key!=null){
+      r.reveal={kind:e.kind,text:clue(e),symbol:e.target,at:e.at,correct:result.correct};
+      if(e.kind==='high')r.altitude=e.keys.indexOf(e.target)-1;
+    }
     award(r,e,result,x.beats);
     if(result.grade){
       r.cleared++;
       r.history.push(result.key??e.target);
       if(r.history.length>8)r.history.shift();
-      if(!o.stations)r.team[Math.floor(e.at/x.beats)%2]++;
-      if(e.kind==='high')r.altitude=e.keys.indexOf(e.target)-1;
-      if(o.mode!=='Solo visuale'&&!o.quiet&&r.combo%5===0){
+      if(!o.stations||r.turns)r.team[Math.floor(e.at/x.beats)%2]++;
+      if(o.mode!=='Solo visuale'&&!o.quiet&&r.combo%5===0&&!e.vocal&&x.game.world!==0&&!['echo','duel','high','hunt','detect','twins'].includes(e.kind)){
         const pitch=typeof e.target==='number'?e.target:x.root;
         sound(audio,pitch,audio.ctx.currentTime,.25,'glockenspiel',.21);
         if(r.combo%30===0)sound(audio,pitch+12,audio.ctx.currentTime+r.clock.period/2,.27,'glockenspiel',.18);
@@ -101,21 +132,33 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
     }
     waitNext(r,x,o);
   }
+  function releaseHold(beat,timeout=false){
+    const hold=r.hold;
+    r.hold=null;
+    finish(hold.event,judgeRelease(hold,beat,timeout));
+    if(hold.toggle){
+      const e=next(r);
+      r.waitAt=e.result?Infinity:e.at;
+    }
+    r.flashAt=beat;
+  }
   function hit(key,source='touch',time,release=false,station=0){
     if(r.paused||r.loading||r.finished||automatic)return;
     const now=audio.audibleTime(time);
     const beat=r.wait?r.display:r.clock.beat(now,o[source]||0);
     if(release){
-      if(r.hold&&r.hold.key===key){
-        const {event,result}=r.hold;
-        if(beat-event.at<event.duration*.66)Object.assign(result,{grade:0,correct:false,hint:'Tieni più a lungo'});
-        finish(event,result);r.hold=null;
-      }
+      if(r.hold?.key===key&&r.hold.source===source&&!r.hold.toggle)releaseHold(beat);
       return;
     }
+    if(r.hold?.toggle&&key===r.hold.key){releaseHold(beat);draw();return;}
+    if(turnAt(x,beat)==='listen')return;
+    if(r.hold&&beat>=r.hold.event.at+r.hold.event.duration-.25)releaseHold(beat,true);
     const e=r.wait?next(r):nearest(r.notes,beat,r.clock.period,key);
+    if(!comparisonOpen(e??next(r),beat,x.beats))return;
+    if(e?.kind==='crazy'&&e.target!==key&&attackGroup(x.events,e).some(n=>n.target===key&&n.result))return;
     if(source==='mic'&&e)key=e.target;
-    if(o.mode!=='Solo visuale'&&source!=='mic'&&!(source==='midi'&&typeof key==='number')){
+    if(o.mode!=='Solo visuale'&&source!=='mic'&&!(source==='midi'&&typeof key==='number')&&
+      !['detect','twins','high','train'].includes(next(r).kind)){
       const tone=key==='Salta'?'kick':key===e?.target?e.midi??key:key;
       sound(audio,tone,audio.ctx.currentTime,Math.min(1.3,(e?.duration||.5)*r.clock.period),e?.sound||x.instrument,e?.accent?.62:.44);
     }
@@ -128,7 +171,12 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
     const delta=(beat-e.at)*r.clock.period*1000;
     if(!r.wait&&Math.abs(delta)>e.gap*r.clock.period*500)return;
     const result=judge(e,key,delta,responseWindows(e,r.clock.period,x.windows),r.wait);
-    if(o.stations){
+    if(source==='mic'&&e.keys.length>1){
+      result.pulseOnly=true;
+      r.aids.add('Microfono · solo pulsazione, gesto non verificato');
+    }
+    if(!result.correct)result.hint=clue(e);
+    if(o.stations&&!r.turns){
       e.stations??=[];
       if(e.stations[station])return;
       e.stations[station]=result;
@@ -142,8 +190,16 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
       result.correct=false;
       result.grade=result.grade?1:0;
     }
-    if(!result.grade&&r.wait){e.attempted=true;r.flash=`Prova ${nameOf(e.target)}`;r.flashAt=e.at;draw();return;}
-    if(e.hold&&!r.wait&&result.correct){r.hold={event:e,result,key};return;}
+    if(!result.grade&&r.wait){r.aids.add('Suggerimento');e.attempted=true;r.flash=clue(e);r.flashAt=e.at;draw();return;}
+    if(e.hold&&source!=='mic'&&result.correct&&(!r.wait||o.single)){
+      r.hold={event:e,result,key,start:beat,source,toggle:!!o.single};
+      if(r.wait){
+        r.clock=new Clock(r.bpm,now,beat);
+        r.wait=false;
+        r.waitAt=Infinity;
+      }
+      return;
+    }
     if(e.kind==='train'&&result.correct&&o.mode!=='Solo visuale'){
       for(let j=0;j<e.beats-e.missing-.01;j++)sound(audio,'claves',audio.ctx.currentTime+j*.12);
       sound(audio,'triangle',audio.ctx.currentTime+(e.beats-e.missing)*.12);
@@ -176,8 +232,9 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
       if(!r.wait)r.display=r.clock.beat(now,offset);
       r.scan=Math.floor(now/.9)%next(r).keys.length;
       if(!r.wait){
-        if(r.hold&&beat>=r.hold.event.at+r.hold.event.duration*.8){
-          finish(r.hold.event,r.hold.result);r.hold=null;
+        if(r.hold){
+          const heldUntil=r.clock.beat(now,o[r.hold.source]||0);
+          if(heldUntil>r.hold.event.at+r.hold.event.duration+.3)releaseHold(heldUntil,true);
         }
         for(const e of r.notes){
           if(e.at>beat)break;
@@ -192,7 +249,13 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
         }
         if(beat>=x.end+1.25){
           r.finished=true;
-          onEnd({...report(r,x),team:r.team},{...x,bpm:r.bpm});
+          const outcome=report(r,x);
+          if(o.mode==='Solo visuale'||o.help||o.mode==='Facilitata'){
+            delete outcome.skills.Timbro;
+            delete outcome.skills.Altezze;
+            delete outcome.skills.Memoria;
+          }
+          onEnd({...outcome,team:r.team},{...x,bpm:r.bpm});
           return;
         }
       }
@@ -201,13 +264,18 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
     const keyboard=(event)=>{
       if(event.key==='Tab'&&event.type==='keydown'){
         const area=r.paused?overlay.current:root.current;
-        const items=area?.querySelectorAll('button:enabled,select:enabled');
+        const items=area?.querySelectorAll('button:enabled,select:enabled,input:enabled');
         if(!items?.length)return;
         if(!area.contains(event.target)||event.target===area||
           event.target===(event.shiftKey?items[0]:items[items.length-1])){
           event.preventDefault();
           items[event.shiftKey?items.length-1:0].focus();
         }
+        return;
+      }
+      if(!r.paused&&next(r).kind==='jump'&&event.target.closest?.('.gym-pads button')&&[' ','Enter'].includes(event.key)){
+        event.preventDefault();
+        if(!event.repeat)hit('Salta','keyboard',event.timeStamp,event.type==='keyup',Number(event.target.closest('.gym-pads').dataset.station));
         return;
       }
       if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.target?.tagName==='SELECT')return;
@@ -217,7 +285,7 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
       const index=event.key===' '?(o.single?r.scan:0):mapping.indexOf(event.key.toLowerCase());
       if(items[index]==null||r.paused)return;
       event.preventDefault();
-      hit(items[index],'keyboard',event.timeStamp,event.type==='keyup');
+      hit(items[index],'keyboard',event.timeStamp,event.type==='keyup',event.shiftKey?1:0);
     };
     const percussionMic=x.micMode?x.micMode==='percussion':x.game.world===2;
     const midi=midiManager.onEvent(e=>{
@@ -234,6 +302,7 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
       r.sungPitch=smoothVoice(r.sungPitch,pitchOf(p));
       const e=next(r);
       if(r.sungPitch==null||!e.vocal){
+        if(e.samples?.length&&!e.result)e.interrupted=true;
         r.pitch=null;
         r.trail.length=0;
         r.guidance='Canta o usa i tasti';
@@ -249,7 +318,10 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
       r.guidance=Math.abs(r.pitch-goal)*100<=(x.cents||180)?'Mantieni':r.pitch>goal?'Scendi ↓':'Sali ↑';
       if(r.wait){
         if(r.guidance==='Mantieni')finish(e,{correct:true,grade:3,hint:'Bene!'});
-      } else (e.samples??=[]).push({progress,goal,midi:r.sungPitch});
+      } else {
+        (e.samples??=[]).push({progress,goal,midi:r.sungPitch,afterSilence:e.interrupted});
+        e.interrupted=false;
+      }
     });
     const hide=()=>{if(document.hidden)pause();};
     document.addEventListener('visibilitychange',hide);
@@ -269,15 +341,18 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
     };
   },[]);
   const lim=o.mode==='Classe';
-  const message=r.loading?'Preparo i suoni…':ready(r,x);
+  const double=o.mode!=='Solo ascolto'&&pair.length>1&&current.at-r.display<=1&&current.at>=r.display-.25&&r.display>=r.resume;
+  const message=r.loading?'Preparo i suoni…':double&&!isWaiting(o)?
+    `Insieme · ${pair.map(e=>nameOf(e.target)).join(' + ')}`:ready(r,x,automatic);
   const change=x.game.id!==current.kind?games.find(g=>g.id===current.kind)?.name:'';
+  const cue=festivalCue(x,r.display);
   return <section ref={root} role="dialog" aria-modal="true" tabIndex={-1} className={`gym-play ${lim?'gym-lim':''}`} aria-label={x.game.name}>
     <header>
       <button onClick={onExit}>Esci</button>
-      <strong>{change||x.game.name}</strong>
+      <strong aria-live="polite">{cue||change||x.game.name}</strong>
       {!o.hide&&o.mode!=='Zen'&&!automatic&&<b>★ {r.score} {!o.noCombo&&`×${r.combo}`}</b>}
       {!o.simple&&<select aria-label="Notazione" value={r.stage} onChange={e=>{r.stage=+e.target.value;draw();}}>
-        {[1,2,3,4,5,6,7,8].map(i=><option key={i} value={i}>♪ {i}</option>)}
+        {notationStages.map((name,i)=><option key={name} value={i+1}>{i+1} · {name}</option>)}
       </select>}
       <button onClick={pause}>Pausa</button>
     </header>
@@ -285,8 +360,9 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
     <Scene exercise={x} run={r} options={o} current={current}/>
     <div className="gym-call" role="status">{r.error?'Audio non disponibile. Riapri il gioco.':message}
       {o.demo&&r.display>=0&&` · ${nameOf(current.target)}`}
-      {o.teams&&` · Squadra ${Math.floor(Math.max(0,r.display)/x.beats)%2+1}`}
+      {(o.teams||r.turns)&&` · Squadra ${Math.floor(Math.max(0,r.display)/x.beats)%2+1}`}
       {r.wait&&o.mode!=='Solo visuale'&&<button onClick={()=>{
+        r.aids.add('Riascolto');
         const start=Math.floor(current.at/x.beats)*x.beats;
         const from=x.phrase&&current.kind==='echo'?0:['echo','answer','bridge','build','duel'].includes(current.kind)?start-x.beats:start;
         const phrase=x.cues.filter(c=>c.at>=from&&c.at<=current.at);
@@ -296,19 +372,21 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
       }}>Riascolta</button>}
     </div>
     <div className="gym-stations">
-    {(o.stations?[0,1]:[0]).map(station=><div className="gym-pads" key={station}>
-      {o.stations&&<b>{station+1} · ★ {r.team[station]}</b>}
-      {keys.map((key,i)=><button key={key} style={{'--ink':ink(key)}} aria-label={o.orchestra?`Gruppo ${i+1} · ${nameOf(key)}`:nameOf(key)}
+    {(o.stations&&!r.turns?[0,1]:[0]).map(station=><div className="gym-pads" key={station} data-station={station}>
+      {o.stations&&!r.turns&&<b>Gruppo {station+1} · {current.stations?.[station]?'✓ Risposta ricevuta':'In attesa'}</b>}
+      {keys.map((key,i)=><button key={key} style={{'--ink':ink(key)}} aria-label={current.kind==='conduct'?`Gruppo ${i+1} · ${nameOf(key)}`:current.kind==='post'?staffPlace(key):nameOf(key)}
         aria-pressed={o.orchestra?r.enabled.has(key):undefined}
         className={o.single&&i===r.scan||o.orchestra&&r.enabled.has(key)||o.demo&&key===current.target?'chosen':''}
         onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);if(!automatic)hit(key,'touch',e.timeStamp,false,station);}}
         onPointerUp={e=>hit(key,'touch',e.timeStamp,true)}
+        onPointerCancel={e=>hit(key,'touch',e.timeStamp,true)}
         onClick={e=>{if(o.orchestra){
           if(r.enabled.has(key))r.enabled.delete(key);else r.enabled.add(key);
           draw();
         }else if(!e.detail)hit(key,'touch',e.timeStamp,false,station);}}>
-        {o.orchestra&&`${['●','▲','■','◆'][i]} ${i+1} · `}
-        {current.kind==='post'?<MiniNote m={key}/>:<>{typeof key==='number'&&r.stage<7?symbol(key)+' ':''}{nameOf(key)}</>}
+        {double&&!isWaiting(o)&&o.mode!=='Solo ascolto'&&pair.some(e=>e.target===key)&&<b>↓ </b>}
+        {current.kind==='conduct'&&<b>{sections[i]} {i+1}<br/></b>}
+        {current.kind==='post'?<MiniNote m={key}/>:current.kind==='train'?durationLabel(key):<>{typeof key==='number'&&r.stage<7?symbol(key)+' ':''}{nameOf(key)}</>}
         {!lim&&!o.simple&&<small>{mapping[i]?.toUpperCase()}</small>}
       </button>)}
     </div>)}
@@ -324,6 +402,9 @@ export default function Session({exercise:x,options:o,mic,onEnd,onExit}){
     {r.paused&&<div ref={overlay} role="dialog" tabIndex={-1} aria-label="Pausa" className="gym-overlay"><h2>Pausa</h2>
       <TempoControl tempo={r.bpm} baseBpm={x.bpm} min={40} max={160}
         onChange={value=>{r.bpm=value;draw();}}/>
+      {o.stations&&<button onClick={()=>{r.turns=!r.turns;resume(true);}}>
+        {r.turns?'Due postazioni':'Un puntatore · a turni'} · ripeti battuta
+      </button>}
       <button onClick={()=>resume()}>Riprendi con il conto</button>
       <button onClick={()=>resume(true)}>Ripeti battuta</button><button onClick={onExit}>Esci</button>
     </div>}

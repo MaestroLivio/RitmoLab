@@ -30,6 +30,23 @@
 .gym-stops button:nth-child(even){transform:translateY(.55rem)}
 .gym-stops small{display:block;font-size:.73rem}
 .gym-workshop{margin-block:1rem}
+.gym-evidence {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;margin-block:1rem}
+.gym-evidence>div,.class-plan li{border:2px solid #d6d4ef;padding:.65rem;border-radius:1rem;background:#f8f6ff}
+.gym-evidence dt,.class-plan legend{font-weight:900;color:var(--tone)}
+.class-plan ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.5rem}
+.class-plan li span{display:block;margin-top:.4rem}
+.class-plan :is(label,select,input,fieldset){min-width:0;max-width:100%;flex-wrap:wrap}
+.class-plan [role=status]{font-weight:800;margin-block:.6rem}
+.class-plan button[aria-current=step]{outline:3px double currentColor}
+@media print{
+  body:has(.class-plan) :is(.studio-header,.floating-mixer,.class-plan>div,.class-plan>p,.class-plan>h3){display:none!important}
+  .class-plan li{break-inside:avoid}
+  .class-plan li button{color:black!important;background:white!important}
+}
+.gym-passage{border:2px solid var(--tone);border-radius:1.2rem;padding:1rem;margin-block:.8rem;background:#fff9e9}
+.gym-passage .gym-tools>*{min-width:0;max-width:100%}
+.gym-correction{background:#f3f5ff;padding:.7rem;border-radius:1rem}
+.gym-correction label,.gym-correction select{min-width:0;max-width:100%}
 .gym-ribbon{position:relative;margin:.5rem 0;height:2.7rem;border-radius:.5rem;background:repeating-linear-gradient(90deg,#aea6ce 0 2px,#e6e1f4 2px var(--measure))}
 .gym-ribbon span{position:absolute;inset-block:0;display:grid;place-items:center;overflow:hidden;border:1px solid white;color:white;font-size:clamp(.65rem,1.4vw,1.1rem);font-weight:850;border-radius:.4rem}
 .gym-ribbon i{position:absolute;top:-.25rem;bottom:-.25rem;border-left:4px solid #ffbe27;box-shadow:0 0 4px #473169}
@@ -56,9 +73,22 @@
 .gym-map span{font-size:.84rem;margin-bottom:-.85rem;padding-bottom:1rem}
 .gym-road{flex-direction:column;gap:.9rem;padding:1.6rem;align-items:flex-end}
 .gym-road .gym-friend{width:32%;position:absolute;left:4%;top:12%;z-index:-1}
-.gym-road button{width:55%;font-size:clamp(.96rem,1.7vw,1.25rem);border-radius:3rem;padding:.72rem}
+.gym-road button{width:55%;font-size:clamp(.96rem,1.7vw,1.25rem);border-radius:2rem;padding:.5rem .85rem;display:flex;align-items:center;gap:.55rem;text-align:left}
+.gym-road button>svg{width:clamp(2rem,4vw,3.2rem);flex:none;background:#fff6d8;border-radius:50%;padding:.17rem}
+.gym-road button>span{flex:1;min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.gym-road button>small{white-space:nowrap}
 .gym-road button:nth-of-type(even){margin-right:8%}
 .gym-road small{color:var(--tone)}
+.gym-rehearsal{margin-block:1rem;padding:1rem;border:2px solid var(--tone);border-radius:1.25rem;background:#fff9e6}
+.gym-rehearsal .gym-tools{justify-content:center}
+.gym-rehearsal p:last-child{margin-bottom:0}
+.gym-festival{padding:1rem;margin-block:1rem;border-radius:1rem;background:#fff6e2;border:2px solid var(--tone)}
+.gym-festival ol{list-style:none;padding:0;max-width:29rem}
+.gym-festival li{display:flex;align-items:center;gap:.45rem;margin-block:.4rem}
+.gym-festival li span{flex:1;font-weight:800}
+.gym-festival li button{min-width:44px;min-height:44px;padding:.3rem}
+.gym-festival p{font-weight:800;overflow-wrap:anywhere}
+.gym-festival small{display:block;margin-top:.5rem}
 .gym:not(.gym-still) :is(.gym-road,.gym-map) .gym-friend{animation:gym-bob 2.4s ease-in-out infinite alternate}
 .gym-map button:nth-of-type(2n) .gym-friend{animation-delay:-1s}
 @keyframes gym-bob{to{transform:translateY(-5px) rotate(4deg)}}
@@ -71,7 +101,13 @@
   gap:clamp(4px,1.1vh,14px);overscroll-behavior:contain;touch-action:none;user-select:none
 }
 body:has(.gym-play){overflow:hidden}
-body:has(.gym-play) .floating-mixer:not(.expanded){bottom:65%;right:0;font-size:.74rem;opacity:.85}
+body:has(.gym-play) .floating-mixer:not(.expanded){
+  top:max(.5rem,env(safe-area-inset-top))!important;right:max(.5rem,env(safe-area-inset-right))!important;
+  left:auto!important;bottom:auto!important;font-size:.8rem
+}
+body:has(.gym-play) .floating-mixer:not(.expanded) .mix-grip{display:none}
+body:has(.floating-mixer:not(.expanded)) .gym-play header{padding-right:5.75rem}
+body:has(.floating-mixer:not(.expanded) .mix-stop) .gym-play header{padding-right:13rem}
 .gym-play header,.gym-play footer,.gym-call{display:flex;gap:.5em;align-items:center;justify-content:center;line-height:1.1}
 .gym-play header strong{flex:1;min-width:0;overflow-wrap:anywhere}
 .gym-play progress{width:100%;height:9px;accent-color:#953399}
@@ -106,7 +142,8 @@ body:has(.gym-play) .floating-mixer:not(.expanded){bottom:65%;right:0;font-size:
   .gym-map button:nth-of-type(n){margin:0;width:calc(50% - .5rem);max-width:180px}
   .gym-map .gym-friend{width:52%}
   .gym-road{padding:.8rem}
-  .gym-road button{width:73%}
+  .gym-road button{width:79%;gap:.3rem;padding:.5rem;font-size:.88rem}
+  .gym-road button:nth-of-type(even){margin-right:3%}
   .gym-road .gym-friend{left:0;width:24%}
   .gym-levels{grid-template-columns:repeat(5,1fr)}
   .gym-play header,.gym-play footer{font-size:.82rem}
@@ -121,7 +158,11 @@ body:has(.gym-play) .floating-mixer:not(.expanded){bottom:65%;right:0;font-size:
   .gym-play header button:last-child{grid-column:4}
   .gym-play .gym-pads button{font-size:clamp(.83rem,3.8vw,1.1rem);min-height:clamp(44px,11vh,90px)}
   .gym-play .gym-pads button:has(svg){flex-basis:15%}
-  body:has(.gym-play) .floating-mixer:not(.expanded){bottom:auto;top:21%;font-size:.6rem}
+}
+@media(max-width:760px){
+  body:has(.floating-mixer:not(.expanded)) .gym-play header{padding-right:0}
+  body:has(.floating-mixer:not(.expanded)) .gym-play{padding-top:calc(max(.5rem,env(safe-area-inset-top)) + 2.75rem)}
+  body:has(.gym-play) .floating-mixer:not(.expanded){font-size:.75rem}
 }
 .gym .microphone-panel{color:#202344;margin:.75rem 0}
 .gym .microphone-panel h3{font-size:clamp(.9rem,1.8vw,1.2rem)}

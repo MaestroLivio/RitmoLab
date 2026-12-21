@@ -6,7 +6,7 @@ import {
   Plus, Redo2, Repeat, Scissors, Settings2, SlidersHorizontal, Square, Trash2,
   Undo2, Upload, Volume2, VolumeX, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
-import AudioTimeline, { LANE_HEIGHT, RULER_HEIGHT } from './audio/AudioTimeline';
+import AudioTimeline, { LANE_HEIGHT, RULER_HEIGHT, Waveform } from './audio/AudioTimeline';
 import DeviceSettings from './DeviceSettings';
 import FloatingMixer from './FloatingMixer';
 import { audioErrorMessage } from '../engine/AudioDevices';
@@ -51,6 +51,10 @@ export default function AudioStudio({ isOpen, onClose }) {
   const [assets, setAssets] = useState({});
   const [loading, setLoading] = useState(true);
   const [enginePhase, setEnginePhase] = useState('idle');
+  const [advanced,setAdvanced]=useState(false);
+  const [preparing,setPreparing]=useState(false);
+  const [starting,setStarting]=useState(false);
+  const [unsaved,setUnsaved]=useState(null);
   const [position, setPosition] = useState(0);
   const [selectedClipId, setSelectedClipId] = useState(null);
   const [pps, setPps] = useState(90);
@@ -88,6 +92,11 @@ export default function AudioStudio({ isOpen, onClose }) {
   useEffect(() => {
     if (!isOpen) return undefined;
     let alive = true;
+    setAdvanced(false);
+    setPreparing(false);
+    setShowDevices(false);
+    setFxTrackId(null);
+    setLegacyOpen(false);
     setLoading(true);
     setError('');
     setMessage('');
@@ -197,17 +206,20 @@ export default function AudioStudio({ isOpen, onClose }) {
   }, []);
 
   const close = useCallback(async () => {
+    if(busy||starting||unsaved)return;
     if (enginePhase === 'recording' || enginePhase === 'countin') {
       setError('Ferma la registrazione prima di chiudere lo studio.');
       return;
     }
     if (enginePhase === 'playing') audioStudioEngine.stopPlayback();
-    audioStudioEngine.close().catch(() => {});
     // The debounce is cleared when the dialog closes: flush the last edit so
     // closing immediately after a trim or a fade never loses it.
-    await persistProject(projectRef.current).catch(() => {});
+    try { if(!loading&&project)await persistProject(projectRef.current); }
+    catch {
+      if(!window.confirm('Salvataggio non riuscito. Chiudere e perdere le modifiche non salvate?'))return;
+    }
     onClose();
-  }, [enginePhase, onClose, persistProject]);
+  }, [busy, starting, unsaved, loading, project, enginePhase, onClose, persistProject]);
 
   useModalFocus(isOpen, dialogRef, close);
 
@@ -256,19 +268,22 @@ export default function AudioStudio({ isOpen, onClose }) {
     setBusy('Fermo e salvo la registrazione…');
     setError('');
     try {
-      const result = await audioStudioEngine.stopRecording();
+      const result = await (unsaved?audioStudioEngine.saveTake(unsaved):audioStudioEngine.stopRecording());
       if (result) {
+        setUnsaved(null);
         addRecordedClip(result);
         setMessage(`Registrazione aggiunta: ${formatClock(result.duration)} sulla traccia scelta.`);
       } else {
-        setMessage('Registrazione annullata prima dell’inizio del conteggio.');
+        setMessage('Registrazione interrotta prima di raccogliere abbastanza audio.');
       }
     } catch (stopError) {
+      if(stopError.take){setUnsaved(stopError.take);setAdvanced(false);setShowDevices(false);setLegacyOpen(false);setFxTrackId(null);}
+      setMessage('');
       setError(`Registrazione non salvata: ${stopError.message}`);
     } finally {
       setBusy('');
     }
-  }, [addRecordedClip]);
+  }, [addRecordedClip,unsaved]);
 
   const togglePlay = useCallback(async () => {
     if (enginePhase === 'playing') {
@@ -294,6 +309,7 @@ export default function AudioStudio({ isOpen, onClose }) {
   }, [enginePhase, isRecording, loop, metronome, position, stopRecording]);
 
   const startRecording = useCallback(async () => {
+    if(starting||busy)return;
     if (isRecording) {
       await stopRecording();
       return;
@@ -313,6 +329,8 @@ export default function AudioStudio({ isOpen, onClose }) {
     if (current !== original) applyProject(current);
     setError('');
     setMessage('');
+    setPreparing(false);
+    setStarting(true);
     try {
       const started = await audioStudioEngine.startRecording(current, {
         trackId: track.id,
@@ -322,13 +340,16 @@ export default function AudioStudio({ isOpen, onClose }) {
       });
       if (started.started) {
         setMessage(countInBars > 0
-          ? `Conteggio di ${countInBars} battuta${countInBars > 1 ? 'e' : ''}: preparati…`
+          ? `Conteggio di ${countInBars} ${countInBars===1?'battuta':'battute'}: preparati…`
           : 'Registrazione in corso.');
       }
     } catch (recordError) {
+      audioStudioEngine.stopInput();
       setError(audioErrorMessage(recordError));
+    } finally {
+      setStarting(false);
     }
-  }, [applyProject, countInBars, enginePhase, isRecording, metronome, position, stopRecording]);
+  }, [applyProject, busy, starting, countInBars, enginePhase, isRecording, metronome, position, stopRecording]);
 
   const toggleMute = track => applyProject(updateTrack(projectRef.current, track.id, { muted: !track.muted }));
   const toggleSolo = track => applyProject(updateTrack(projectRef.current, track.id, { solo: !track.solo }));
@@ -585,21 +606,22 @@ export default function AudioStudio({ isOpen, onClose }) {
   };
 
   useEffect(() => {
-    if (!isOpen) return undefined;
+    if (!isOpen||loading||!project) return undefined;
     const onKeyDown = event => {
       const tag = event.target?.tagName;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || event.target?.isContentEditable) return;
       const meta = event.metaKey || event.ctrlKey;
-      if (meta && event.key.toLowerCase() === 'z') {
+      if(event.repeat||busy||starting||unsaved)return;
+      if (advanced&&!isRecording&&meta && event.key.toLowerCase() === 'z') {
         event.preventDefault();
         if (event.shiftKey) redo(); else undo();
-      } else if (event.code === 'Space') {
+      } else if (event.code === 'Space'&&tag!=='BUTTON') {
         event.preventDefault();
         togglePlay();
       } else if (event.key.toLowerCase() === 'r' && !meta) {
         event.preventDefault();
-        startRecording();
-      } else if (event.key === 'Delete' || event.key === 'Backspace') {
+        if(isRecording)startRecording();else setPreparing(true);
+      } else if (advanced&&!isRecording&&(event.key === 'Delete' || event.key === 'Backspace')) {
         if (selected) {
           event.preventDefault();
           deleteSelected();
@@ -608,7 +630,7 @@ export default function AudioStudio({ isOpen, onClose }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, redo, startRecording, selected, togglePlay, undo]);
+  }, [isOpen, loading, project, busy, starting, unsaved, advanced, isRecording, redo, startRecording, selected, togglePlay, undo]);
 
   if (!isOpen) return null;
 
@@ -631,18 +653,20 @@ export default function AudioStudio({ isOpen, onClose }) {
   const signature = `${project.timeSignature.beats}/${project.timeSignature.unit}`;
   const canUndo = history.current.past.length > 0;
   const canRedo = history.current.future.length > 0;
+  const armed=firstArmedTrack(project)??project.tracks[0];
+  const locked=starting||isRecording||!!busy||!!unsaved;
 
   return (
     <div className="studio-overlay audio-studio-overlay" role="presentation">
-      <div ref={dialogRef} className="studio-dialog audio-studio-dialog" role="dialog" aria-modal="true"
+      <div ref={dialogRef} className={`studio-dialog audio-studio-dialog ${advanced?'':'audio-guided'}`} role="dialog" aria-modal="true"
         aria-labelledby="audio-studio-title" tabIndex={-1}>
-        <FloatingMixer tracks={project.tracks} changeTrack={changeTrack} />
+        {advanced&&<FloatingMixer tracks={project.tracks} changeTrack={changeTrack} />}
         <header className="audio-studio-header">
           <div className="audio-studio-title">
             <span className="audio-studio-mark" aria-hidden="true"><MusicWorld world={1} singing={isRecording} stars={Number(badgesManager.has('producer'))}/></span>
             <div>
               <h2 id="audio-studio-title">Studio audio</h2>
-              <p>Profilo {profile} · Registra più tracce, monta i clip ed esporta il mix.</p>
+              <p>Profilo {profile} · {advanced?'Monta le tracce ed esporta il mix.':'Prepara, registra e riascolta.'}</p>
             </div>
           </div>
           <label className="audio-project-name">
@@ -654,15 +678,18 @@ export default function AudioStudio({ isOpen, onClose }) {
             })} aria-label="Nome del progetto audio" />
           </label>
           <span className={`audio-save-state ${saveState}`} aria-live="polite">
-            {saveState === 'saving' ? 'Salvataggio…' : saveState === 'error' ? 'Non salvato' : 'Salvato'}
+            {unsaved?'Audio non salvato':saveState === 'saving' ? 'Salvataggio…' : saveState === 'error' ? 'Non salvato' : 'Salvato'}
           </span>
           <div className="audio-header-actions">
-            <button type="button" className="editor-icon" onClick={() => setShowDevices(value => !value)}
+            <button type="button" className="editor-icon" disabled={locked} onClick={()=>{
+              setPreparing(false);setShowDevices(false);setFxTrackId(null);setAdvanced(!advanced);
+            }}>{advanced?'Vista essenziale':'Montaggio avanzato'}</button>
+            <button type="button" className="editor-icon" disabled={locked} onClick={() => setShowDevices(value => !value)}
               aria-expanded={showDevices}>
               <Settings2 className="w-4 h-4" aria-hidden="true" />
               Dispositivi
             </button>
-            <button type="button" className="audio-icon-button" onClick={close} aria-label="Chiudi studio audio">
+            <button type="button" className="audio-icon-button" disabled={locked} onClick={close} aria-label="Chiudi studio audio">
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
@@ -675,18 +702,50 @@ export default function AudioStudio({ isOpen, onClose }) {
           </div>
         )}
 
-        <div className="audio-transport" role="toolbar" aria-label="Trasporto dello studio audio">
+        {preparing&&<section className="audio-consent" aria-label="Prepara la registrazione">
+          <strong>Vuoi usare il microfono?</strong>
+          <p>Chiedi il permesso a chi è presente. La registrazione verrà salvata su questo dispositivo nel profilo {profile}, sulla traccia «{armed?.name||'Voce 1'}».</p>
+          <p>{countInBars?`Prima di iniziare: ${countInBars===1?'una battuta':'due battute'} di conteggio.`:'Inizio senza conteggio.'}</p>
+          <div className="creation-switch">
+            <button className="editor-icon" disabled={locked} onClick={startRecording}>Avvia registrazione</button>
+            <button className="editor-icon" onClick={()=>setPreparing(false)}>Annulla</button>
+          </div>
+        </section>}
+        {unsaved&&<section className="audio-consent" aria-label="Recupera la registrazione">
+          <strong>La registrazione è solo in memoria. Se ricarichi la pagina la perderai.</strong>
+          <div className="creation-switch">
+            <button className="editor-icon" disabled={!!busy} onClick={stopRecording}>Riprova a salvare l’audio</button>
+            <button className="editor-icon" disabled={!!busy} onClick={()=>downloadBlob(audioBufferToWav(unsaved.buffer),`${safeFilename(unsaved.name)}.wav`)}>Scarica copia WAV</button>
+            <button className="editor-icon" disabled={!!busy} onClick={()=>{
+              if(window.confirm('Eliminare la registrazione non salvata?')){setUnsaved(null);setError('');}
+            }}>Scarta registrazione</button>
+          </div>
+        </section>}
+        {!advanced&&!unsaved&&<div className="audio-simple-controls">
+          <label>Traccia <select value={armed?.id??''} disabled={locked||!armed}
+            onChange={event=>armTrack(project.tracks.find(track=>track.id===event.target.value))}>
+            {project.tracks.map((track,i)=><option key={track.id} value={track.id}>{track.name||`Traccia ${i+1}`}</option>)}
+          </select></label>
+          <button className="editor-icon" disabled={locked||preparing} onClick={()=>seek(0)}>Torna all’inizio</button>
+          <button className="editor-icon" disabled={locked||preparing||!projectContentEnd(project)} onClick={togglePlay}>
+            {isPlaying?'Ferma ascolto':'Riascolta'}</button>
+          {!preparing&&<button className="editor-icon" disabled={starting||!!busy}
+            onClick={()=>isRecording?startRecording():setPreparing(true)}>
+            {isRecording?'■ Ferma e salva':starting?'Apro il microfono…':'Prepara registrazione'}</button>}
+          <output aria-label="Posizione del cursore">{enginePhase==='countin'?'Conteggio · ':isRecording?'● REC · ':''}{formatClock(position)}</output>
+        </div>}
+        {advanced&&<div className="audio-transport" role="toolbar" aria-label="Trasporto dello studio audio">
           <div className="audio-transport-main">
             <button type="button" className={`audio-transport-button ${isPlaying ? 'is-active' : ''}`}
-              onClick={togglePlay} aria-label={isPlaying ? 'Ferma la riproduzione' : 'Riproduci'}
+              disabled={locked||preparing} onClick={togglePlay} aria-label={isPlaying ? 'Ferma la riproduzione' : 'Riproduci'}
               aria-pressed={isPlaying}>
               {isPlaying ? <Square className="w-4 h-4" /> : <span className="audio-play-triangle" aria-hidden="true" />}
             </button>
             <button type="button" className={`audio-record-button ${isRecording ? 'is-active' : ''}`}
-              onClick={startRecording} aria-label={isRecording ? 'Ferma la registrazione' : 'Registra'}
+              disabled={starting||!!busy||preparing} onClick={()=>isRecording?startRecording():setPreparing(true)} aria-label={isRecording ? 'Ferma la registrazione' : 'Prepara registrazione'}
               aria-pressed={isRecording}>
               <span aria-hidden="true" />
-              {isRecording ? 'Ferma' : 'Registra'}
+              {isRecording ? 'Ferma' : 'Prepara registrazione'}
             </button>
             <output className="audio-position" aria-label="Posizione del cursore">{formatClock(position)}</output>
             <span className="audio-transport-divider" aria-hidden="true" />
@@ -729,9 +788,9 @@ export default function AudioStudio({ isOpen, onClose }) {
             </button>
           </div>
           <div className="audio-transport-tools">
-            <button type="button" className="audio-icon-button" onClick={undo} disabled={!canUndo}
+            <button type="button" className="audio-icon-button" onClick={undo} disabled={locked||!canUndo}
               aria-label="Annulla ultima modifica"><Undo2 className="w-4 h-4" /></button>
-            <button type="button" className="audio-icon-button" onClick={redo} disabled={!canRedo}
+            <button type="button" className="audio-icon-button" onClick={redo} disabled={locked||!canRedo}
               aria-label="Ripeti modifica"><Redo2 className="w-4 h-4" /></button>
             <span className="audio-transport-divider" aria-hidden="true" />
             <button type="button" className="audio-icon-button" onClick={() => setPps(value => Math.max(32, value - 20))}
@@ -741,32 +800,44 @@ export default function AudioStudio({ isOpen, onClose }) {
               aria-label="Aumenta lo zoom"><ZoomIn className="w-4 h-4" /></button>
             <button type="button" className={`audio-toggle ${snap ? 'is-on' : ''}`}
               onClick={() => setSnap(value => !value)} aria-pressed={snap}>Snap</button>
-            <button type="button" className="editor-icon" onClick={() => fileRef.current?.click()}>
+            <button type="button" className="editor-icon" disabled={locked} onClick={() => fileRef.current?.click()}>
               <Upload className="w-4 h-4" aria-hidden="true" /> Importa audio
             </button>
-            <button type="button" className="editor-icon" onClick={openLegacy}>Registrazioni</button>
-            <button type="button" className="editor-icon" onClick={exportMix} disabled={Boolean(busy)}>
+            <button type="button" className="editor-icon" disabled={locked} onClick={openLegacy}>Registrazioni</button>
+            <button type="button" className="editor-icon" onClick={exportMix} disabled={locked}>
               <Download className="w-4 h-4" aria-hidden="true" /> Mix WAV
             </button>
-            <button type="button" className="editor-icon" onClick={exportStems} disabled={Boolean(busy)}>
+            <button type="button" className="editor-icon" onClick={exportStems} disabled={locked}>
               Stem
             </button>
           </div>
           <input ref={fileRef} type="file" accept="audio/*" multiple hidden
             onChange={event => importFiles(event.target.files)} aria-label="Importa file audio" />
-        </div>
+        </div>}
 
         {(busy || message || error) && (
-          <div className={`audio-status ${error ? 'is-error' : busy ? 'is-busy' : ''}`} role="status" aria-live="polite">
+          <div className={`audio-status ${error ? 'is-error' : busy ? 'is-busy' : ''}`} role={error?'alert':'status'}>
             {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
             {!busy && !error && <CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
             {error && <AlertTriangle className="w-4 h-4" aria-hidden="true" />}
-            <span>{error || busy || message}</span>
+            <span>{error || busy || (enginePhase==='recording'?'Registrazione in corso.':message)}</span>
+            {saveState==='error'&&<button className="editor-icon" onClick={()=>{setError('');persistProject(projectRef.current).catch(()=>{});}}>Riprova a salvare</button>}
             {error && <button type="button" className="audio-status-close" onClick={() => setError('')}
               aria-label="Chiudi messaggio">✕</button>}
           </div>
         )}
 
+        {!advanced?<section className="audio-overview" aria-label="Tracce e registrazioni">
+          {project.tracks.map(track=><article key={track.id}>
+            <h3>{track.name} · {Math.round(track.gain*100)}% {track.muted?'· Silenziata':track.solo?'· Solo':''}</h3>
+            {!track.clips.length&&<p>Traccia vuota. Puoi registrare qui o importare un file nel montaggio avanzato.</p>}
+            {track.clips.map(clip=><div key={clip.id}>
+              <strong>{clip.name}</strong> · {formatClock(clip.duration)}
+              <Waveform clip={clip} peaks={assets[clip.assetId]?.peaks} width={600}/>
+              <button type="button" disabled={locked||preparing} className="editor-icon" onClick={()=>seek(clip.start)}>Vai a {formatClock(clip.start)}</button>
+            </div>)}
+          </article>)}
+        </section>:<>
         <div className="audio-studio-workspace">
           <div className="audio-track-headers-wrap" ref={headerScrollRef}>
             <div className="audio-track-headers" style={{ paddingTop: `${RULER_HEIGHT}px` }}>
@@ -776,12 +847,12 @@ export default function AudioStudio({ isOpen, onClose }) {
                     <span className="audio-track-dot" aria-hidden="true" />
                     <input value={track.name} aria-label={`Nome della traccia ${track.name}`}
                       onChange={event => changeTrack(track, { name: event.target.value })} />
-                    <button type="button" className="audio-track-remove" onClick={() => deleteTrack(track)}
+                    <button type="button" className="audio-track-remove" disabled={locked} onClick={() => deleteTrack(track)}
                       aria-label={`Elimina ${track.name}`}><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
                   <div className="audio-track-buttons">
                     <button type="button" className={`audio-track-arm ${track.armed ? 'is-on' : ''}`}
-                      onClick={() => armTrack(track)} aria-pressed={track.armed}
+                      disabled={locked} onClick={() => armTrack(track)} aria-pressed={track.armed}
                       aria-label={`Registra su ${track.name}`}>R</button>
                     <button type="button" className={track.muted ? 'is-on' : ''}
                       onClick={() => toggleMute(track)} aria-pressed={track.muted}
@@ -902,7 +973,8 @@ export default function AudioStudio({ isOpen, onClose }) {
           )}
         </div>
 
-        {fxTrack && (
+        </>}
+        {advanced&&fxTrack && (
           <aside className="audio-fx-panel" aria-labelledby="audio-fx-title">
             <header>
               <h3 id="audio-fx-title">Effetti · {fxTrack.name}</h3>

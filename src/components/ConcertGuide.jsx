@@ -10,17 +10,17 @@ const pitches = ['DO', 'DO_SHARP', 'RE', 'RE_SHARP', 'MI', 'FA', 'FA_SHARP', 'SO
 
 import MusicWorld from './MusicWorld';
 
-export default function ConcertGuide({ score, title, step, count, playing, fontSize, expanded }) {
+export default function ConcertGuide({ score, title, step, count, playing, fontSize, expanded, lyricPart }) {
   const mic = useMicrophoneCalibration({ mode: 'pitch' });
   const [showSetup, setShowSetup] = useState(false);
   const { micActive, livePitch } = mic;
   const lane = useRef(null);
-  const sections = useMemo(() => concertWords(score), [score]);
+  const sections = useMemo(() => concertWords(score,lyricPart), [score,lyricPart]);
   const { voice, body } = useMemo(() => {
     const events = id => score.tracks.filter(t => t.layerId === id).flatMap(t => t.notes).filter(n => !n.isRest);
-    const lead = events('voce1');
+    const lead = events(lyricPart);
     return { voice: lead.length ? lead : events('voce2'), body: events('corpoOstinato') };
-  }, [score]);
+  }, [score,lyricPart]);
   const section = sections.find(s => step >= s.first && step < s.last) ?? sections.at(-1);
   const words = section.words;
   const singing = playing && !count;
@@ -47,7 +47,7 @@ export default function ConcertGuide({ score, title, step, count, playing, fontS
   return <div className="concert-guide">
     <div className="concert-info">
       <strong><MusicWorld world={4} singing={singing}/> {title}{section.title !== title && ` · ${section.title}`}</strong>
-      <span>{count > 0 ? `Preparati · ${count}` : gesture ? gestures[gesture.sound] : ''}
+      <span>{gesture ? gestures[gesture.sound] : ''}
         {next && `  →  ${gestures[next.sound]}`}</span>
       {voice.length > 0 && <button type="button" aria-pressed={micActive} aria-expanded={showSetup}
         onClick={() => {

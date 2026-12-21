@@ -105,6 +105,7 @@ export class LevelManager {
       accuracy: scoreData.accuracy || 0,
       completed: scoreData.completed || false,
       teacherPassed: scoreData.teacherPassed || false,
+      completedAt: scoreData.completedAt,
     };
   }
 

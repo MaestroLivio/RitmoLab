@@ -5,8 +5,8 @@ export const CONCERT_BREAKS = {
 
 // Usa gli attacchi della voce, compresi quelli aggiunti nella seconda strofa.
 // Il trattino unisce le sillabe e "_" prolunga la parola su più note.
-export function concertWords(score) {
-  const voice = score.tracks.filter(t => t.layerId === 'voce1').flatMap(t => t.notes);
+export function concertWords(score,part='voce1') {
+  const voice = score.tracks.filter(t => t.layerId === part).flatMap(t => t.notes);
   return score.spans.map(span => {
     const words = [];
     let join = false;

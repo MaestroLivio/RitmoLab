@@ -1,3 +1,5 @@
+import {bandRole,programme} from './festival.js';
+
 export const worlds = [
   ['L’isola dei suoni','Pip','#007587','#78e8ed','glockenspiel'],
   ['La valle delle voci','Luna','#6846b3','#e5ceff','choir'],
@@ -156,6 +158,7 @@ export function generate(game, level, seed=1, options={}) {
   const beats=meter==='6/8'?2:Number(meter[0]);
   const bpm=options.bpm||suggestedBpm(level,options);
   const seconds=options.seconds||(level%5===0?122:level<7?38:level<14?68:98);
+  const order=programme(id,options);
   const mixed=['quest','master','final'].includes(id);
   const bars=Math.max(mixed&&!options.seconds?8:2,Math.round(seconds*bpm/120/beats)*2);
   const bass=options.bassClef&&['staff','run'].includes(id);
@@ -170,7 +173,7 @@ export function generate(game, level, seed=1, options={}) {
   const tier=clamp(Math.floor((level-1)/4)-(easy?1:0),0,4);
   const stage=options.stage||clamp(Math.ceil(level*.4)-(easy?2:0),1,8);
   const instrument=options.instrument||worlds[world][4];
-  const events=[], cues=[];
+  const events=[], cues=[],listenTurns=[];
   const cue=(at,key,duration=.5,sound=instrument,volume=.49)=>cues.push({at,key:typeof key==='number'?key+shift:key,duration,sound,volume});
   const add=(at,duration,keys,target,kind,extra={})=>{
     events.push({at,duration,keys,target,kind,sound:instrument,...extra});
@@ -197,9 +200,24 @@ export function generate(game, level, seed=1, options={}) {
     return pitch;
   };
   const lanes=options.groups||['clap','tambourine','claves','triangle'];
+  const roles=id==='band'&&!options.orchestra?[]:null;
+  const motif=[];
+  let motifIndex=0;
   for(let b=0;b<bars;b++){
     const start=b*beats;
-    const kind=options.orchestra?'conduct':({quest:['drum','high','staff','fly'],master:['body','detect','echo','crazy'],final:['band','drum','hunt','sing']})[id]?.[Math.floor(b/2)%4]||id;
+    const kind=options.orchestra?'conduct':order?.[Math.floor(b/2)%order.length]||id;
+    if(roles)roles.push(bandRole(b,options.bandMode));
+    if(b%8===0)motif.length=0;
+    // A long note can occupy a whole bar in 2/4. Carry the motif across both bars.
+    if(b%2===0)motifIndex=0;
+    const melody=i=>{
+      if(id==='quest'&&motifIndex<motif.length&&
+        Math.abs(motif[motifIndex]-lastPitch)<=(options.interval||Infinity)){
+        lastPitch=motif[motifIndex++];
+        return lastPitch;
+      }
+      return note(b,i);
+    };
     const vocal=voice||kind==='fly'||kind==='sing';
     const pair=b%2===0;
     const count=Math.min(beats,2+Math.floor(level/6)+(level===3&&b%4===2?1:0));
@@ -210,7 +228,8 @@ export function generate(game, level, seed=1, options={}) {
     } else if(['hunt','high','detect','twins'].includes(kind)){
       const end=start+beats-.5;
       const a=kind==='high'&&b>0?pick(pool):pool[0];
-      const target=kind==='hunt'||kind==='high'?note(b,0):null;
+        const target=kind==='hunt'||kind==='high'?note(b,0):null;
+        if(id==='quest'&&kind==='high')motif.push(target);
       const first=options.interval&&Math.abs(target-a)>options.interval?target:a;
       if(kind==='detect'){
         const n=Math.min(6,2+tier);
@@ -219,7 +238,8 @@ export function generate(game, level, seed=1, options={}) {
         const key=pick(keys);
         const sound=family?pick(families[key]):key;
         cue(start,pool[0],1,sound);
-        add(end,.5,keys,key,kind,{midi:pool[0],sound,family});
+        add(end,.5,keys,key,kind,{midi:pool[0],sound,family,
+          alternative:family?families[keys.find(k=>k!==key)][0]:undefined});
       } else if(kind==='twins'){
         const n=2+Math.floor(level/7), step=(beats-.6)/(2*n+1);
         const diff=pool.length===1&&[0,1].includes(level%5)?-1:pick([-1,...range(n)]);
@@ -233,15 +253,17 @@ export function generate(game, level, seed=1, options={}) {
             change&&variant===4?.15:.49);
         }
         const keys=['Uguali',...(level<8?['Diverse']:range(n).map(i=>`N°${i+1}`))];
-        add(end,.5,keys,keys[diff<0?0:level<8?1:diff+1],kind);
+        add(end,.5,keys,keys[diff<0?0:level<8?1:diff+1],kind,{pairSize:n,difference:diff,
+          feature:['altezza','altezza','durata','timbro','volume'][level%5]});
       } else {
         if(!options.noRef||kind==='high')cue(start,kind==='hunt'?root:first,.45);
         cue(start+(beats-.5)*.5,target,.55,level>=16?'flute':instrument);
-        if(kind==='hunt')add(end,.5,pool,target,kind);
+        if(kind==='hunt')add(end,.5,pool,target,kind,{noRef:!!options.noRef});
         else add(end,.5,['↓','＝','↑'],['↓','＝','↑'][Math.sign(target-first)+1],kind,{midi:target});
       }
     } else if(['echo','answer','bridge','build','duel'].includes(kind)){
       if(!pair)continue;
+      listenTurns.push([start,start+beats]);
       const taps=kind==='duel'&&level>8?beats:count;
       for(let j=0;j<taps;j++){
         if(kind==='duel'&&level>2&&j!==0&&pick([0,1,2,3])===0)continue;
@@ -268,15 +290,16 @@ export function generate(game, level, seed=1, options={}) {
       add(start+beats*.65,beats*.35,choices,`${+missing.toFixed(2)}`,kind,{missing,beats});
       for(let j=0;j<beats-missing-.01;j++)cue(start+j,'claves');
     } else if(vocal){
-      const stride=kind==='lift'||level<5&&level!==3?2:1;
+      const stride=kind==='lift'||level<5&&level!==3&&id!=='quest'?2:1;
       for(let j=0;j<beats;j+=stride){
         if(b%4===3 && j+stride>=beats && j>0)break;
-        const key=note(b,j);
+        const key=melody(j);
         const duration=Math.min(stride,beats-j)*.83;
         const verse=[['Vó','la','con','me'],['su','nel','blu','ah'],['Can','ta','con','me'],['lu','ce','sei','tu']];
         const syllable=level<13?label(key):verse[b%4][j];
         const slides=pool.filter(m=>m!==key&&Math.abs(m-key)<=(options.interval||Math.min(7,level+3)));
-        add(start+j,duration,pool,key,kind,{vocal,syllable,to:kind==='slide'&&b%5!==4&&slides.length?pick(slides):key});
+        const breath=b%4===3&&j+stride<beats&&j+2*stride>=beats?beats-j-duration:0;
+        add(start+j,duration,pool,key,kind,{vocal,syllable,breath,to:kind==='slide'&&b%5!==4&&slides.length?pick(slides):key});
         if(kind==='choir'){
           const partners=pool.filter(n=>[3,4,5,7,8,9].includes(Math.abs(n-key)%12));
           const guide=level>10&&b%2?partners[0]??key:key;
@@ -298,9 +321,10 @@ export function generate(game, level, seed=1, options={}) {
       for(let j=0,i=0;j<beats-.001;i++){
         const value=pattern[i%pattern.length];
         const duration=Math.min(Math.abs(value),beats-j);
-        const key=rhythm||kind==='conduct'?keys[(i+b+Math.floor(b/4)+(level>2&&b>1?pick([0,1]):0))%keys.length]:value<0?pool[0]:note(b,i);
+        const key=rhythm||kind==='conduct'?keys[(i+b+Math.floor(b/4)+(level>2&&b>1?pick([0,1]):0))%keys.length]:value<0?pool[0]:melody(i);
         add(start+j,duration,keys,key,kind,{rest:value<0,free:kind==='compose',hold:kind==='jump'&&duration>1,
           hand:kind==='body'&&level>8&&key!=='clap'?(i%2?'Sx':'Dx'):null});
+        if(roles&&roles[b]==='bass')events.at(-1).sound='bass';
         if(kind==='crazy'&&level>12&&j===0&&b%2&&!options.single)add(start+j,duration,keys,keys[(keys.indexOf(key)+1)%keys.length],kind);
         j+=duration;
       }
@@ -318,7 +342,11 @@ export function generate(game, level, seed=1, options={}) {
     e.accent=e.at%beats===0 || level>8&&i%(2+level%4)===1;
     if(!i||events[i-1].kind!==e.kind){
       e.transition=true;
-      if(i)cue(e.at-.75,root+12,.2,'glockenspiel',.29);
+      if(i&&!['high','detect','hunt','echo'].includes(events[i-1].kind)){
+        const change=mixed?Math.floor(e.at/(2*beats))*2*beats:e.at;
+        cue(change-.75,root+12,.2,'glockenspiel',.29);
+        cues.at(-1).transition=true;
+      }
     }
     if(e.kind==='compose'){
       e.sound=[instrument,'xylophone','flute','piano'][Math.floor(e.at/beats)%4];
@@ -339,7 +367,7 @@ export function generate(game, level, seed=1, options={}) {
     const pair=choices.map(n=>[root+n,root+n+(level<3?4:7)]);
     return pair.find(notes=>notes.every(fits))??pair.flat().filter(fits).slice(0,1);
   });
-  return {game,level,seed,beats,bpm,meter,root,stage,bass,instrument,events,backing,cues:cues.filter(c=>c.at<end).sort((a,b)=>a.at-b.at),
-    end,anticipation:easy?6:5-tier*.5,windows:windows[options.window??tier],
+  return {game,level,seed,beats,bpm,meter,root,stage,bass,instrument,programme:order,roles,guideShift:shift,events,backing,cues:cues.filter(c=>c.at<end).sort((a,b)=>a.at-b.at),
+    end,listenTurns:listenTurns.filter(([start])=>start<end),anticipation:easy?6:5-tier*.5,windows:windows[options.window??tier],
     cents:options.cents||Math.min(level>=11?65:level>=6?90:140,tolerances[Math.min(7,Math.ceil((level-1)*.4))]??140)};
 }

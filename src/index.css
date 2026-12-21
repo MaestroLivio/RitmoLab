@@ -125,6 +125,15 @@
 .score-toolbar, .score-pages, .score-row-labels, .level-area-picker { font-size: .85rem; }
 .score-extra { width: 100%; order: 1; padding-block-start: .2rem; }
 .score-extra[hidden] { display: none; }
+.creation-basics {flex-wrap:wrap;gap:.45rem;padding:.25rem;font-weight:700;color:#382967}
+.creation-basics label {display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;max-width:100%}
+.creation-basics :is(select,button) {min-height:44px;min-width:44px;max-width:100%}
+.creation-switch,.audio-simple-controls {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+.instrumentarium-grid.one-family {grid-template-columns:minmax(0,1fr)}
+.instrumentarium-grid.one-family .instrumentarium-pad {min-height:clamp(92px,17vh,155px);font-size:1rem}
+.instrumentarium-grid [data-sounding="true"] {outline:4px solid #34226c;outline-offset:-5px}
+.instrumentarium-grid .instrumentarium-pad[data-sounding="true"]::after {content:'♪';position:absolute;top:.25rem;right:.4rem;font-size:1.35rem}
+.instrumentarium-grid .instrumentarium-pad {position:relative}
 .score-palette { flex-basis: 100%; order: 2; }
 .score-bpm { display: flex; align-items: center; gap: .3em; padding: .2em .55em; max-width: 100%; }
 .score-bpm input { width: 5em; max-width: 100%; min-width: 0; }
@@ -1134,6 +1143,7 @@ button { touch-action: manipulation; }
   padding: .6rem .7rem; color: #3b2b66; cursor: pointer;
   box-shadow: 0 2px 0 #ece4f7; transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
 }
+.song-cover {width:100%;height:4rem;border-radius:.85rem}
 .pieces-path-card:hover { transform: translateY(-1px); border-color: #cdb9f2; box-shadow: 0 4px 0 #e2d6f5; }
 .pieces-path-card:focus-visible { outline: 3px solid #8b6fd0; outline-offset: 2px; }
 .pieces-path-card.is-complete { background: #f4fdf8; border-color: #b7e8c9; }
@@ -1272,6 +1282,10 @@ button { touch-action: manipulation; }
   .ensemble.is-stage .repertoire-actions > * { flex: none; white-space: nowrap; }
 }
 .ensemble-help { padding: .6rem .65rem 0; color: #493972; font-size: .88rem; }
+.theatre-cue {display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1rem;background:#fff2cb;color:#352458;padding:.6rem .8rem;font-weight:700}
+.theatre-cue strong {font-weight:900}
+.theatre-cue select {min-height:44px;margin-inline-start:.5rem;border:2px solid #594389;background:white;border-radius:.65rem;padding:.25rem}
+.theatre-cue span:nth-child(2) {background:#392569;color:white;padding:.35rem .65rem;border-radius:.6rem;font-variant-numeric:tabular-nums}
 .ensemble-scroll {
   --name: 8.6rem;
   overflow: auto; max-height: 78dvh; overscroll-behavior-inline: contain;
@@ -1582,6 +1596,24 @@ button { touch-action: manipulation; }
 .audio-save-state.saving { background: #fef3c7; color: #92400e; }
 .audio-save-state.error { background: #fee2e2; color: #991b1b; }
 .audio-header-actions { display: flex; align-items: center; gap: .4rem; margin-inline-start: auto; }
+.audio-studio-dialog.audio-guided {overflow:auto;color:#302358}
+.audio-guided>* {flex-shrink:0}
+.audio-simple-controls,.audio-consent {padding:.8rem 1rem;background:white;border-bottom:1px solid #d5caed}
+.audio-consent {background:#fff5da;color:#37265d;overflow:auto;flex-shrink:0;max-height:42vh}
+.audio-consent p {margin:.3rem 0}
+.audio-consent button:first-child {background:#a92246;color:white}
+.audio-simple-controls {position:sticky;top:0;z-index:2;font-weight:800}
+.audio-simple-controls :is(select,button),.audio-guided .editor-icon,.audio-consent button {min-height:44px;font-size:.92rem;padding:.5rem .85rem}
+.audio-simple-controls label,.audio-simple-controls select {max-width:100%;min-width:0}
+.audio-simple-controls select {border:2px solid #60469e;border-radius:.75rem;margin-left:.3rem;max-width:min(56vw,19rem)}
+.audio-simple-controls output {font-variant-numeric:tabular-nums;color:#922545}
+.audio-overview {padding:1rem;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr))}
+.audio-overview article {padding:1rem;background:white;border:2px solid #c9bce6;border-radius:1rem;min-width:0;overflow-wrap:anywhere}
+.audio-overview h3 {font-weight:900;font-size:1.08rem;margin-bottom:.6rem}
+.audio-overview .audio-clip-canvas {background:#4b3489;border-radius:.65rem;margin:.5rem 0}
+.audio-overview article>div {margin-top:.7rem}
+.audio-studio-header .audio-header-actions {max-width:100%;flex-wrap:wrap}
+.audio-studio-header .audio-header-actions .editor-icon {white-space:normal}
 
 .audio-device-drawer {
   max-block-size: 44%; overflow: auto; padding: .6rem .8rem;

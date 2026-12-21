@@ -1,0 +1,41 @@
+:root {
+  --rl-paper:#fff9ed;
+  --rl-ink:#211d42;
+  --rl-action:#43318d;
+  --rl-success:#076447;
+  --rl-stop:#951830;
+}
+:is(.home-menu,.gym,.pieces-panel,.instrumentarium-dialog,.audio-studio-dialog) :is(button,select,input,summary):focus-visible {
+  outline:3px solid var(--rl-action);
+  outline-offset:3px;
+  box-shadow:0 0 0 3px white;
+}
+.place-switch,.music-places { display:flex; flex-wrap:wrap; gap:.75rem; min-width:0 }
+.place-switch button,.music-places button {
+  background:white; color:var(--rl-ink); border:2px solid var(--rl-action);
+  border-radius:1rem; padding:.5rem 1rem; min-height:3rem; font-size:1.05rem; font-weight:750;
+}
+.place-switch button[aria-pressed=true] { background:var(--rl-action); color:white }
+.place-switch button[aria-pressed=true]::before { content:'✓ '; }
+.music-places { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:1rem; border-radius:1.5rem }
+.music-places button { display:flex; align-items:center; gap:.5rem; min-height:4rem; overflow-wrap:anywhere; border-color:var(--place) }
+.music-places button:hover { text-decoration:underline }
+.place-list { background:var(--rl-paper); grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
+.place-list svg { color:var(--place); flex-shrink:0 }
+.place-city {
+  background:radial-gradient(circle at 87% 10%,#fff5ba 0 5%,transparent 5.2%),
+    linear-gradient(#a2e3ee 22%,#caebad 22% 44%,#ffe4ac 44% 53%,#a7dab1 53% 89%,#ffe4ac 89%);
+}
+.place-city button { flex-direction:column; padding:.5rem 0; border:0; background:transparent; color:var(--rl-ink) }
+.place-city svg { width:min(100%,11rem); height:auto }
+.place-city span { background:var(--rl-paper); border:2px solid var(--place); border-radius:1rem; padding:.45rem .75rem; max-width:100%; box-shadow:0 3px var(--place) }
+.gym-play header select { min-width:0; max-width:min(28vw,12rem) }
+@media(max-width:46rem) {
+  .place-city { grid-template-columns:repeat(2,minmax(0,1fr)); padding:.5rem }
+  .place-switch button { flex:auto; padding:.45rem }
+  .place-city span { padding:.35rem; font-size:1rem }
+}
+@media(forced-colors:active) {
+  .place-switch button[aria-pressed=true] { border:4px double Highlight }
+  .place-city span { box-shadow:none }
+}

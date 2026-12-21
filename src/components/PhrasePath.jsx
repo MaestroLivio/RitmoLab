@@ -4,7 +4,8 @@ import { audioEngine as audio } from '../engine/AudioEngine';
 import { personal, profile, readGym, readPersonal } from '../engine/Profile';
 import { getMeter, toMidi } from '../engine/Transport';
 import { useMicrophoneCalibration } from '../hooks/useMicrophoneCalibration';
-import { activities, barsOf, extractBars, phraseExercise } from '../gym/phrases';
+import { activities, barsOf, compoundPractice, extractBars, phraseExercise } from '../gym/phrases';
+import { notationStages as stages } from '../gym/lessons';
 import { games, label, worlds } from '../gym/music';
 import Session from '../gym/Session';
 import GridEditor from './GridEditor';
@@ -15,7 +16,6 @@ import TempoControl from './TempoControl';
 const key='ritmolab.phrase.1';
 const sandbox={id:'SANDBOX',isSandbox:true,accidentalsEnabled:true};
 const modes=['Avventura','Allenamento','Facilitata','Passo dopo passo','Zen','Classe'];
-const stages=['Simboli','Altezze','Linee guida','Simboli sul rigo','Note e nomi','Note colorate','Bianco e nero','Partitura'];
 export function lastPhrase(){
   const saved=readPersonal(key);
   return saved && Object.hasOwn(REPERTOIRE,saved.id) && Object.hasOwn(activities,saved.activity)
@@ -34,6 +34,7 @@ export default function PhrasePath({initial,concert,studio,classMode,instruments
   const song=REPERTOIRE[id];
   const {barSteps,pulseSteps}=getMeter(song.timeSignature);
   const original=extractBars(song,first,count);
+  const tiedStart=original.notes.some(n=>n.continuation);
   const last=first+barsOf(original)-1;
   const game=games.find(g=>g.id===activity);
   const draftKey=`${key}.${id}.${first}.${count}`;
@@ -89,17 +90,22 @@ export default function PhrasePath({initial,concert,studio,classMode,instruments
     audio.startScorePlayback({tracks,totalSteps:phrase.totalSteps+delay,bpm:unitTempo,
       timeSignature:phrase.timeSignature},null,undefined,()=>setError('Audio non disponibile.'));
   }
-  function start(demo){
+  function start(demo,practice=null){
     audio.stopPlayback();
     const options={...prefs,mode:demo?'Allenamento':mode,bpm,stage,click:true,demo,
       orchestra:false,stations:false,teams:false,single:!demo&&prefs.single};
-    const exercise=phraseExercise(selected,activity,options);
+    if(practice)mic.stop();
+    const exercise=practice?compoundPractice(practice==='thirds',options):phraseExercise(selected,activity,options);
     setResult(null);
-    setRound({exercise,options,mic:activity==='fly'&&mic.micActive&&!demo});
+    setRound({exercise,options,practice,mic:!practice&&activity==='fly'&&mic.micActive&&!demo});
   }
   function finish(data,x){
     stop();setRound(null);
     if(round.options.demo)return;
+    if(round.practice){
+      setResult({...data,practice:round.practice});
+      return;
+    }
     const missed=x.events.find(e=>!e.rest&&(!e.result?.grade||e.result?.timing===1));
     const bar=missed?first+Math.floor((missed.at%(selected.totalSteps/pulseSteps))/x.beats):null;
     const r=missed?.result;
@@ -117,7 +123,7 @@ export default function PhrasePath({initial,concert,studio,classMode,instruments
     <div className="gym-tools">
       <button className="pieces-back" onClick={()=>setEditing(false)}>← Torna alla frase</button>
       <strong>{song.title} · copia · battute {first}–{last}</strong>
-      <button className="pieces-play" onClick={()=>play(original)}>Ascolta originale</button>
+      <button className="pieces-play" disabled={tiedStart} onClick={()=>play(original)}>Ascolta originale</button>
       {error&&<p role="alert">{error}</p>}
     </div>
     <GridEditor levelConfig={sandbox} initialNotes={draft.notes} sandboxConfig={draft.config}
@@ -146,14 +152,20 @@ export default function PhrasePath({initial,concert,studio,classMode,instruments
       <strong>{song.timeSignature} · {first}–{last}</strong>
     </div>
     <div className="gym-tools">
-      <button onClick={()=>play(original)}>Ascolta originale</button>
+      <button disabled={tiedStart} onClick={()=>play(original)}>Ascolta originale</button>
       {id==='fra'&&<button onClick={()=>play(song,true)}>Canone · entrata alla 3ª battuta</button>}
       <button onClick={()=>audio.stopPlayback()}>Ferma</button>
       <button onClick={()=>{stop();instruments({bpm,meter:song.timeSignature});}}>Strumentario</button>
-      <button onClick={create}>{draft?'Modifica la copia':'Crea una risposta'}</button>
+      <button disabled={tiedStart&&!draft} onClick={create}>{draft?'Modifica la copia':'Crea una risposta'}</button>
       {draft&&<button disabled={!copyOK&&!path.variant} aria-pressed={!!path.variant}
         onClick={()=>change({variant:!path.variant})}>{path.variant?'Torna all’originale':'Prova la mia copia'}</button>}
     </div>
+    {tiedStart&&!path.variant&&<div className="gym-tools" role="status">
+      <strong>⌒ La prima nota continua dalla battuta {first-1}. Tienila senza ripeterla.</strong>
+      <button onClick={()=>change({first:first-1,count:[2,4,8].find(n=>n>=last-first+2)||8})}>
+        Riparti dall’attacco · battuta {first-1}
+      </button>
+    </div>}
     {draft&&!copyOK&&<p>Per giocare usa una sola melodia, con il metro e la lunghezza della frase.</p>}
     <nav className="phrase-trail" aria-label="Tappe musicali">{Object.entries(activities).map(([v,name])=>{
       const world=games.find(g=>g.id===v).world;
@@ -165,7 +177,7 @@ export default function PhrasePath({initial,concert,studio,classMode,instruments
       {path.prep?'Studio Do–Mi attivo · torna alla frase originale':'Preparati con Do e Mi'}</button>}
     <div className="gym-tools">
       <TempoControl tempo={bpm} baseBpm={76} min={40} max={160} onChange={bpm=>change({bpm})}/>
-      {pulseSteps===6&&<span>Due pulsazioni · {unitTempo} semiminime/min</span>}
+      {pulseSteps===6&&<span>Due pulsazioni per battuta · {unitTempo} semiminime/min</span>}
       <label>Notazione <select value={stage} onChange={e=>change({stage:+e.target.value})}>
         <option value="0">Del gioco</option>{stages.map((s,i)=><option key={s} value={i+1}>{s}</option>)}
       </select></label>
@@ -173,6 +185,12 @@ export default function PhrasePath({initial,concert,studio,classMode,instruments
         {modes.map(m=><option key={m}>{m}</option>)}
       </select></label>
     </div>
+    {pulseSteps===6&&<div className="gym-tools">
+      <strong>Prima del canto · UNO-la-li, DUE-la-li</strong>
+      <button onClick={()=>start(false,'beats')}>1. Batti su UNO e DUE</button>
+      <button onClick={()=>start(false,'thirds')}>2. Batti tutte le sei sillabe</button>
+      <span>Due battute di pratica senza stelle. Poi prova il brano.</span>
+    </div>}
     <p>{activity==='echo'?'Ascolta la frase, poi ripetila a memoria.':activity==='drum'?'Batti la pulsazione mentre ascolti la melodia.':activity==='final'?'Suona la melodia con le percussioni e il basso.':game.hint}</p>
     {activity==='fly'&&<MicrophonePanel mode="pitch" title="Canta oppure usa i tasti"
       description="Calibra il rumore prima di cantare. Puoi suonare senza microfono."
@@ -180,12 +198,14 @@ export default function PhrasePath({initial,concert,studio,classMode,instruments
       onThresholdChange={mic.changeThreshold} gain={mic.gain} onGainChange={mic.changeGain}
       level={mic.level} onCalibrate={mic.calibrate} calibrating={mic.calibrating}
       calibrationMessage={mic.message} error={mic.error}/>}
-    {result&&<div role="status">{!prefs.hide&&mode!=='Zen'&&<p>Risposte corrette {result.accuracy}% · A tempo {result.timing==null?'–':result.timing+'%'}</p>}
+    {result&&<div role="status">{result.practice&&<strong>Pratica · {result.practice==='beats'?'Due pulsazioni':'Sei sillabe'}</strong>}
+      {!prefs.hide&&mode!=='Zen'&&<p>Risposte corrette {result.accuracy}% · A tempo {result.timing==null?'–':result.timing+'%'}</p>}
+      {result.aids?.length>0&&<p>Aiuti utilizzati: {result.aids.join(' · ')}</p>}
       {result.bar&&!path.variant&&!path.prep&&<button onClick={()=>change({first:result.bar,count:1})}>Riprova battuta {result.bar} · {result.hint}</button>}
-      {next&&<button onClick={()=>change({activity:next})}>Continua · {activities[next]}</button>}</div>}
+      {!result.practice&&next&&<button onClick={()=>change({activity:next})}>Continua · {activities[next]}</button>}</div>}
     <div className="gym-tools">
-      <button onClick={()=>start(true)}>Mostrami come</button>
-      <button className="gym-primary" onClick={()=>start(false)}>{result?'Rigioca':'Gioca'}</button>
+      <button disabled={tiedStart&&!path.variant} onClick={()=>start(true)}>Mostrami come</button>
+      <button disabled={tiedStart&&!path.variant} className="gym-primary" onClick={()=>start(false)}>{result?.practice?'Prova il brano':result?'Rigioca':'Gioca'}</button>
       <button onClick={()=>concert(id)}>Apri concerto originale</button>
       <button onClick={()=>{stop();studio();}}>Studio audio</button>
     </div>

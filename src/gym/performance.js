@@ -9,11 +9,16 @@ export class Clock {
   at(beat){return this.origin+beat*this.period;}
   beat(time,offsetMs=0){return (time-this.origin-offsetMs/1000)/this.period;}
 }
+export function turnAt(exercise,beat){
+  if(beat<0)return 'count';
+  if(beat>=exercise.end)return 'end';
+  return exercise.listenTurns?.some(([start,end])=>beat>=start&&beat<end)?'listen':'play';
+}
 export function nearest(events,beat,period,key) {
   let best, distance=Infinity;
   for(const e of events){
     if(e.at>beat+.5/period)break;
-    if(e.result||e.rest||e.at<beat-.5/period)continue;
+    if(e.result||e.skip||e.rest||e.at<beat-.5/period)continue;
     const gap=Math.abs(e.at-beat);
     if(gap<distance || gap===distance && e.target===key){distance=gap;best=e;}
   }
@@ -30,6 +35,18 @@ export function judge(e,key,delta,windows,relaxed=false) {
   const grade=correct?(relaxed?3:timing):0;
   return {correct,timing:relaxed?null:timing,delta,grade,key,hint:!correct?'Riprova!':relaxed?'Bene!':
     ['Quasi!', 'Bene!', 'Super!', 'Perfetto!'][grade]+(grade<2?(delta<0?' · anticipi':' · ritardi'):'')};
+}
+// Duration starts at the physical attack; release is relative to the written end.
+// A timeout is a lower bound on duration, never a measured release.
+export function judgeRelease({event,result,start},beat,timeout=false){
+  const heldBeats=Math.max(0,beat-start);
+  const sustained=heldBeats>=event.duration*.66;
+  const offset=beat-(event.at+event.duration);
+  const released=!timeout&&Math.abs(offset)<=Math.min(.3,event.duration/4)+1e-8;
+  const hint=!sustained?'Tieni più a lungo':timeout?'Ricorda di lasciare il tasto':
+    !released?(offset<0?'Lascia più tardi':'Lascia prima'):result.hint;
+  return {...result,grade:sustained?result.grade:0,sustained,released,
+    heldBeats:timeout?null:heldBeats,releaseOffset:timeout?null:offset,hint};
 }
 export function pitchOf(pitch) {
   const hz=pitch?.exactFrequency??pitch?.frequency;
@@ -50,7 +67,12 @@ export function voiceResult(samples,cents) {
   const mean=errors.reduce((a,b)=>a+b)/errors.length;
   const stability=Math.sqrt(errors.reduce((a,b)=>a+(b-mean)**2,0)/errors.length);
   const inTune=errors.filter(x=>Math.abs(x)<=(cents||180)).length/errors.length;
-  const duration=samples.at(-1).progress-samples[0].progress;
+  // Silent frames split a gesture. Do not count the gap as sung time.
+  let start=samples[0].progress,duration=0;
+  for(const sample of samples){
+    if(sample.afterSilence)start=sample.progress;
+    duration=Math.max(duration,sample.progress-start);
+  }
   const correct=duration>=.3 && inTune>=.55;
   return {correct,grade:correct?(inTune>.84?3:2):0,stability,mean,duration,
     hint:correct?'Super!':duration<.3?'Tieni ancora':mean>0?'Scendi ↓':'Sali ↑'};
@@ -92,17 +114,32 @@ export function report(run,exercise) {
     'Timbro':['detect'],'Coordinazione':['body','crazy','conduct','jump'],
     'Pulsazione':['drum','train','duel'],'Note':['drop','hunt','build','run'],
   })){
-    const subset=notes.filter(e=>kinds.includes(e.kind));
+    const subset=notes.filter(e=>kinds.includes(e.kind)&&!e.result?.pulseOnly);
     if(subset.length)skills[name]=percent(subset,e=>e.result?.correct);
   }
-  const sung=notes.filter(e=>e.samples?.length);
+  const sung=notes.filter(e=>e.result?.stability!=null);
+  const choices=notes.filter(e=>e.vocal&&e.result?.key!=null);
+  const entries=notes.filter(e=>e.kind==='conduct');
+  const groups=entries.length?{
+    total:entries.length,
+    right:entries.filter(e=>e.result?.correct).length,
+    onTime:entries.filter(e=>e.result?.timing>0).length,
+    missed:entries.filter(e=>e.result?.key==null).length,
+    timed:entries.some(e=>e.result?.timing!=null),
+  }:null;
+  if(choices.length)skills['Scelta sui tasti']=percent(choices,e=>e.result.correct);
   if(sung.length){
     skills.Intonazione=percent(sung,e=>e.result.correct);
-    const stable=sung.filter(e=>e.result.stability!=null);
-    if(stable.length)skills['Stabilità vocale']=percent(stable,e=>e.result.stability<55);
+    skills['Stabilità vocale']=percent(sung,e=>e.result.stability<55);
   }
-  if(exercise.stage>=7)skills.Autonomia=accuracy;
-  return {accuracy,timing,hit,skills,silence:percent(pauses,e=>!e.played),score:run.score,best:run.best,early:timed.filter(e=>e.result.delta<-40).length,
+  const holds=notes.filter(e=>e.result?.sustained!=null);
+  if(holds.length){
+    skills.Tenuta=percent(holds,e=>e.result.sustained);
+    skills.Rilascio=percent(holds,e=>e.result.released);
+  }
+  return {accuracy,timing,hit,skills,aids:[...(run.aids||[])],holdCount:holds.length,
+    groups,voiceCount:sung.length,choiceCount:choices.length,
+    silence:percent(pauses,e=>!e.played),score:run.score,best:run.best,early:timed.filter(e=>e.result.delta<-40).length,
     late:timed.filter(e=>e.result.delta>40).length,focus:pair?[pair.target,pair.result.key]:[],
     stable:percent(notes.filter(e=>e.result?.stability!=null),e=>e.result.stability<55),
     stars:hit>=95?3:hit>=80?2:hit>=50?1:0};
@@ -152,6 +189,7 @@ export function schedule(audio,exercise,run,options) {
   while(run.tick<horizon){
     const t=run.tick++;
     const down=t%beats===0;
+    if(t===end&&game.id==='final'&&exercise.programme)continue;
     if(t<run.resume||t<0||options.click)play(down?'accent':'tick',t,.2,null,.38);
     if(t<run.resume||t<0)continue;
     if(t===end){
@@ -161,13 +199,16 @@ export function schedule(audio,exercise,run,options) {
       continue;
     }
     const [bass,harmony=bass]=exercise.backing?.[t]||[];
+    const section=exercise.programme?.[Math.floor(t/(2*beats))%4];
+    if(['high','hunt','detect','echo','fly','sing'].includes(section))continue;
+    const playingBass=exercise.roles?.[Math.floor(t/beats)]==='bass';
     const star=t>=run.superAt && t<run.superAt+beats*4;
-    if(!options.quiet&&!game.lesson){
-      if(down&&bass!=null)play(bass-12,t,.85,'bass',.24);
+    if(!options.quiet&&!game.lesson&&game.world!==0&&!['fly','answer','choir','duel'].includes(game.id)){
+      if(down&&bass!=null&&!playingBass)play(bass-12,t,.85,'bass',.24);
       if(options.harp&&bass!=null)play(down?bass:harmony,t,.7,'harp',.21);
       const groove=['claves','triangle','kick','hat','tambourine'][game.world];
       play(down?'kick':groove,t,.3,null,game.world===0?.08:.2);
-      if(harmony!=null&&(game.world>=2||run.best>=10||star))play(harmony,t+.5,.25,exercise.instrument,.13);
+      if(harmony!=null&&(game.world>=2||run.best>=10||star))play(harmony,t+.5,.25,exercise.instrument,playingBass?.24:.13);
       if(bass!=null&&(star||run.combo>=30))play(bass+12,t,.4,'glockenspiel',.21);
     }
   }

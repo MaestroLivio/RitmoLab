@@ -1,17 +1,37 @@
 import React from 'react';
 import Gym from '../gym/Gym';
-import { profile, selectProfile } from '../engine/Profile';
+import { profile, readGym, selectProfile } from '../engine/Profile';
+import './Piazza.css';
 import { lastPhrase } from './PhrasePath';
 import { REPERTOIRE } from '../data/repertoire';
 import { activities } from '../gym/phrases';
 import MusicWorld from './MusicWorld';
 import {
-  ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Headphones, Home,
+  ArrowLeft, ArrowRight, BookOpen, Headphones, Home,
   Layers, Play, Settings2,
   Sparkles, Star, Trophy, Volume2,
 } from 'lucide-react';
 import { levelManager } from '../engine/LevelManager';
 import { lessonActionLabel } from '../data/learningPaths';
+
+function Piazza({simple,places}){
+  return <nav className={`music-places ${simple?'place-list':'place-city'}`} aria-label="Destinazioni">
+    {places.map(([title,Icon,action,color],i)=><button type="button" key={title} onClick={action} style={{'--place':color}}>
+      {simple?<Icon aria-hidden="true"/>:<svg aria-hidden="true" viewBox="0 0 160 110">
+        <ellipse cx="80" cy="99" rx="72" ry="9" fill="#125838" opacity=".23"/>
+        <g stroke="#29234c" strokeWidth="3" strokeLinejoin="round">
+          <path fill="#fff3c9" d="M22 96V42H138V96Z"/>
+          <path fill={color} d={['M10 44L80 5L150 44Z','M12 44Q80 -30 148 44Z','M12 44L28 16H132L148 44Z','M10 44L45 11L80 36L115 11L150 44Z'][i%4]}/>
+          {[32,110].map(x=><rect key={x} x={x} y="57" width="18" height="25" rx="6" fill="#a5e2ef"/>)}
+          <path fill={color} d="M61 96V78A19 19 0 0 1 99 78V96Z"/>
+          <circle cx="80" cy="40" r="23" fill="white"/>
+        </g>
+        <Icon x="66" y="26" width="28" height="28" color={color}/>
+      </svg>}
+      <span>{title}</span>
+    </button>)}
+  </nav>;
+}
 
 function MenuCard({ icon, eyebrow, title, description, meta, action, onClick, tone = 'default',world,stars }) {
   return (
@@ -53,6 +73,17 @@ export default function HomeMenu({
   const currentLevel = currentLevelId ? levelManager.getLevelById(currentLevelId) : null;
   const currentStatus = currentLevel ? levelManager.getLevelStatus(currentLevel.id) : null;
   const complete = Math.max(0, Math.min(100, stats?.completionPercentage || 0));
+  const [view,setView]=React.useState(()=>readGym()[profile]?.options?.simple?'Menu semplice':'Schede');
+  const places=[
+    ['Palestra e lezioni',BookOpen,()=>onSectionChange('learn'),'#45318d'],
+    ['Brani completi',Layers,onOpenPieces,'#076447'],
+    ['Laboratorio',Sparkles,onOpenSandbox,'#a33161'],
+    ['Studio audio',Headphones,onOpenStudio,'#304795'],
+    ['Strumentario',Volume2,onOpenInstrumentarium,'#007587'],
+    ['Progressi',Trophy,onOpenBadges,'#803b00'],
+    ['Una frase',Play,()=>onPhrase(),'#6846b3'],
+    ['Impostazioni',Settings2,onOpenSettings,'#38445e'],
+  ];
   const saved=lastPhrase();
   const path=<div className="gym-tools">
     <button className="pieces-play" onClick={()=>onPhrase()}>{saved?
@@ -95,10 +126,6 @@ export default function HomeMenu({
         <div>
           <span className="home-kicker">Benvenuto in RitmoLab</span>
           <h1>Cosa vuoi fare oggi?</h1>
-          <p>
-            Scegli un percorso, un brano o uno strumento. Nessuna lezione parte
-            da sola: decidi tu da dove iniziare.
-          </p>
           <div className="home-hero-progress">
             <span>Percorso completato: {complete}%</span>
             <progress max="100" value={complete} aria-label="Percorso completato" />
@@ -110,10 +137,13 @@ export default function HomeMenu({
             {Array.from({length:30},(_,i)=><option key={i}>{i+1}</option>)}</select></label>
           <span><Trophy className="w-4 h-4" aria-hidden="true" /> {stats?.completedLevels || 0}/88 missioni</span>
           <span><Star className="w-4 h-4" aria-hidden="true" /> {stats?.totalStarsEarned || 0} stelle</span>
-          <span><CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {complete}% del percorso</span>
         </div>
       </header>
-      {path}
+      <div className="place-switch" role="group" aria-label="Vista del menu">
+        {['Schede','Piazza','Menu semplice'].map(name=><button type="button" key={name}
+          aria-pressed={view===name} onClick={()=>setView(name)}>{name}</button>)}
+      </div>
+      {(saved||view==='Schede')&&path}
 
       {currentLevel && showResume && (
         <section className="home-continue" aria-label="Riprendi la lezione">
@@ -133,6 +163,7 @@ export default function HomeMenu({
         </section>
       )}
 
+      {view!=='Schede'?<Piazza places={places} simple={view==='Menu semplice'}/>:<>
       <section className="home-group" aria-labelledby="home-group-learn">
         <div className="home-group-heading">
           <h2 id="home-group-learn">Percorsi musicali</h2>
@@ -211,6 +242,7 @@ export default function HomeMenu({
         </div>
       </section>
 
+      </>}
       <footer className="home-note">
         <Home className="w-4 h-4" aria-hidden="true" />
         Puoi tornare qui in ogni momento dal pulsante Menu in alto.

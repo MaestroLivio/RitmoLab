@@ -7,6 +7,10 @@ on:
         description: Pubblica su GitHub Releases dopo i test
         type: boolean
         default: true
+      prerelease:
+        description: Anteprima pubblica senza aggiornamento automatico
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -121,9 +125,12 @@ jobs:
           path: release
       - env:
           GH_TOKEN: ${{ github.token }}
+          PREVIEW: ${{ inputs.prerelease }}
         run: |
           version="$(node -p 'require("./package.json").version')"
-          gh release create "v$version" --target "$GITHUB_SHA" --latest --generate-notes --notes-file CHANGELOG.md \
+          flag=--latest
+          if [[ "$PREVIEW" == true ]]; then flag=--prerelease; fi
+          gh release create "v$version" --target "$GITHUB_SHA" "$flag" --generate-notes --notes-file CHANGELOG.md \
             --title "RitmoLab $version" \
             "release/macos/RitmoLab-$version-macOS-arm64.dmg" \
             "release/windows/RitmoLab-$version-Windows-x64.exe" \

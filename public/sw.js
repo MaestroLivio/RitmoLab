@@ -1,7 +1,7 @@
 // Bump this string on every release. A new worker installs and deletes the
 // previous cache; network-first navigation below prevents a cached, old index
 // from pointing to asset files that the new deploy has already removed.
-const CACHE_NAME = 'ritmolab-shell-v1.22.0';
+const CACHE_NAME = 'ritmolab-shell-v1.23.0';
 const APP_SHELL = [
   './manifest.webmanifest', './icons/ritmolab.svg',
   './fonts/Bravura.woff2',
@@ -68,13 +68,15 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
-        if (response.ok) {
+        const home = new URL('./', self.location.href);
+        if (response.ok && [home.pathname,home.pathname+'index.html'].includes(url.pathname)) {
           const cache = await caches.open(CACHE_NAME);
           await cachePage(cache,response.clone()).catch(()=>{});
         }
         return response;
       } catch {
-        return (await caches.match('./')) || Response.error();
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match('./',{ignoreVary:true})) || Response.error();
       }
     })());
     return;
@@ -82,14 +84,17 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request);
+    // The install fetch and a crossorigin module load may differ in Origin.
+    // Only the app's public, same-origin static resources are interchangeable.
+    const root = new URL('./',self.location.href);
+    const asset = ['assets/','samples/','fonts/','icons/'].some(dir=>url.pathname.startsWith(root.pathname+dir));
+    const cached = await cache.match(request,{ignoreVary:asset});
     if (cached) return cached;
 
     try {
       const response = await fetch(request);
-      if (response.ok && (url.pathname.includes('/assets/') ||
-          url.pathname.includes('/samples/') || url.pathname.includes('/fonts/'))) {
-        await cache.put(request, response.clone());
+      if (response.ok && asset && response.status!==206) {
+        await cache.put(request, response.clone()).catch(()=>{});
       }
       return response;
     } catch {

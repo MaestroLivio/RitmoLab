@@ -18,18 +18,62 @@
 ## Consegne successive · vedere criteri e dipendenze in 20-roadmap.md
 
 - [ ] F1: indicatori verificabili, pause, tenute, canone e note a cavallo di battuta.
+  - [x] Ripartenza dal clone `0a223bd`: 75 test di base. Nessuna deduzione di autonomia dallo stadio; storico conservato e rietichettato. Aiuti indicati a fine prova.
+  - [x] Salta: distinguere attacco, durata del gesto e rilascio. Hei: proporre la battuta precedente se l’estratto comincia con una prosecuzione. Due test aggiunti in `src/tests/paths.test.js`.
+  - [ ] Verificare su dispositivi fisici il rilascio, la ripresa nelle pause e l’ascolto del canone. La soglia di tenuta del 66% e la tolleranza al rilascio (un quarto della durata, massimo 0,3 pulsazioni) richiedono validazione in classe.
 - [ ] F2: progressione graduale, trasferimento autonomo e ripresa distribuita.
+  - [x] Prima battuta nelle missioni esecutive, passaggio dallo studio al canto in M1–M7 e M9, prove a due e sei gesti in Row. Proposte di ripasso facoltative dopo 24 ore, con priorità alle prove più lontane nel tempo.
+  - [ ] Osservare la risposta su una frase nuova. Il passaggio dallo studio al canto non certifica l’autonomia. M8 usa l’editor della lezione completa.
 - [ ] F3: grammatica grafica, otto notazioni e componenti accessibili.
+  - [x] Nomi delle otto notazioni condivisi fra configurazione, attività e frase. Focus visibile e selezione testuale nel menu.
 - [ ] F4: partenza comprensibile senza lettura estesa.
+  - [x] Schede, Piazza a otto destinazioni, menu semplice, percentuale unica. Verifica delle larghezze in Chrome.
 - [ ] F5: segnale musicale coerente a 30/60 fps e quattro modalità grafiche.
+  - [x] Quattro profili grafici. Fondale statico riutilizzato nelle modalità leggera e a movimento ridotto. Verificata la logica dei turni a 30/60 fotogrammi simulati; restano le misure di fluidità reale.
 - [ ] F6: il tutor dimostra il gesto e lascia libera la corsia.
+  - [x] Pose di ascolto e risposta con indicazione testuale; controllo in Chrome di Eco su Fra Martino e ripresa con il conto.
 - [ ] F7: cinque piloti distinguibili e comprensibili senza titolo.
+  - [x] Cinque fondali locali, segnali visivi e indicazioni testuali. Eco senza suggerimento della nota in modalità ordinaria, riascolto facoltativo dei tasti. Vola separa canto e scelta. Salta mostra i bordi. Postino nomina la posizione. Orchestra anticipa anche ingressi simultanei.
+  - [x] Chrome: cinque avvii al livello 5, cinque formati, mixer ridotto fuori dalla scena, pausa e ripresa, confronto dei tasti dopo Eco.
+  - [ ] Prova cieca dei cinque gesti, voce in aula, LIM e tastiera fisica. Verificare anche la leggibilità ai livelli più densi e l’alternativa a scansione per il rilascio.
 - [ ] F8: altri 25 giochi con competenza e identità riconoscibili.
+  - [x] Festival: ordine canto/lettura e ripresa del motivo, alternanza basso/solista ogni due battute, preavviso del Maestro di una battuta, scaletta riordinabile e stop comune. Verificato il mantenimento della scaletta con Rigioca.
+  - [ ] Osservare se i gruppi colgono il preavviso e si fermano insieme. Valutare la distinzione timbrica con strumenti e diffusori della scuola.
+  - [x] Isolamento della battuta in 600 configurazioni individuali. Gemelli conserva le differenze sonore, il Ponte reinserisce la nota, il Coro permette di separare le parti. Ripasso senza aggiornare i risultati della partita.
+  - [x] Riscontri per l’ascolto, ingresso doppio nelle percussioni, respiro nelle attività vocali, due pressioni in Salta con scansione. Distinzione fra rilevamento del colpo e verifica del gesto nella competenza Coordinazione.
+  - [ ] Verificare in aula le soglie di ascolto, le indicazioni sui gesti e il microfono facoltativo nel ripasso. Provare gli ingressi doppi su LIM.
+  - [x] Icone per 30 giochi, fondali SVG per gli altri 25, segnali di ascolto, frazioni nel Treno e anticipo delle sezioni nelle tre sfide miste.
+  - [x] Verificati 25 avvii al livello 15 in Chrome e ripetuti i controlli dei cinque piloti.
+  - [x] Prova facilitata di due azioni nelle 600 configurazioni e trasformazione musicale facoltativa degli ultimi gesti riusciti, con un timbro per mondo.
+  - [ ] Provare le attività senza titolo con osservatori e verificare aiuti, LIM e leggibilità nei livelli più densi.
 - [ ] F9: 88 lezioni rivedute con ID, progressi ed editor conservati.
+  - [x] Strategie dei 13 capitoli e consegne specifiche per le 18 missioni scritte della palestra. Apertura delle 88 missioni in Chrome.
+  - [x] 394 battute di partenza nelle 70 missioni esecutive, contando separatamente le voci. Passaggi da una, due o quattro battute, ascolto, confronto con il tentativo precedente e isolamento della voce.
+  - [x] Correzione di tessere, annullamento e ripristino, bozza in memoria al cambio di missione. In M32 la prima voce e le posizioni degli attacchi restano fisse.
+  - [ ] Osservazione in aula, confronto sistematico con l’editor completo e collaudo con progetti preesistenti e profili distinti.
+  - [x] Consegna di M40 allineata alle otto battute. In palestra il riepilogo delle prove scritte indica i tentativi e il successo dopo una correzione non assegna il premio di esecuzione perfetta.
 - [ ] F10: composizione libera, strumenti e Studio con registrazione consapevole.
+  - [x] Laboratorio: selezione e spostamento senza trascinare, cinque ritorni dalla vista avanzata con una figura ritmica invariata.
+  - [x] Strumentario: Corpo, Orff, Melodia o Tutti; rilascio indipendente di due tasti da tastiera.
+  - [x] Studio: conferma prima della richiesta del microfono, annullamento nel conteggio, recupero dopo errore simulato, copia WAV, riapertura e mix.
+  - [ ] Verificare legature e progetti precedenti, dispositivi scolastici, sustain fisico, qualità sonora e comprensione del consenso in classe.
 - [ ] F11: 12 brani, partiture, armonie e arrangiamenti verificati.
+  - [x] 12 copertine con le prime otto altezze, numerazione locale e complessiva, pulsazione e preavviso degli ingressi.
+  - [x] Controllate 521 partenze nelle forme estese e 1.693 posizioni nelle 113 attività. Prova di canone a due voci con testo selezionabile.
+  - [x] Chrome: ripresa, cambio di notazione, strofa duplicata, silenzio di una parte e ritorno dal canone senza modificare la forma salvata.
+  - [ ] Ascoltare armonie e 154 attacchi segnalati, verificare gli ingressi con due gruppi reali, leggibilità su LIM e resa dei timbri.
 - [ ] F12: suggerimenti motivati e disattivabili; premi musicali senza blocchi.
+  - [x] Album con otto aree e stato «Da osservare», aiuti distinti dallo storico, confronto della stessa coppia dopo due prove comparabili. Punti nascondibili e ripasso disattivabile.
+  - [ ] Valutare motivazione, trasferimento autonomo e confronto con una frase nuova dopo sette giorni.
 - [ ] F13: docente prepara e riprende una sequenza; orchestra e LIM a 4–6 metri.
+  - [x] Sei durate, ordinamento, ripresa, quattro gruppi, copia precedente, importazione ed esportazione. Verificata la separazione fra profili 1, 2 e 30.
+  - [ ] Osservazione con gruppi a distanza e stampa fisica.
 - [ ] F14: input alternativi e funzionamento su dispositivi scolastici poco potenti.
+  - [x] Tastiera per la seconda postazione, passaggio ai turni, movimento ridotto e riapertura senza rete. Cinque formati della regia, fino al 200% di carattere.
+  - [ ] Tecnologie assistive, contrasto sistematico, consumi e prestazioni prolungate su dispositivi reali.
 - [ ] F15: regressione completa, MIDI, sustain, archi, microfono, archivi, aggiornamento e offline.
+  - [x] 113 test, prova Chrome della build e riapertura offline. Rifiuto e registrazione simulati, recupero da errore di scrittura. Vedere [protocollo](19-piano-test.md).
+  - [ ] Collegamenti fisici, ascolto e prove sul campo con autorizzazione.
 - [ ] F16: manuali confrontati con le funzioni operative su web, Windows, macOS e Android.
+  - [x] Aggiornati guida, note e [procedura di ripristino](22-consegna.md). Distribuzione progressiva con anteprima degli installer.
+  - [ ] Verifica in uso su tutti i sistemi di destinazione prima della promozione ad aggiornamento stabile.

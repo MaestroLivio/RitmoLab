@@ -142,7 +142,7 @@ try {
   }`);
   await waitFor(() => js(`document.querySelector('.pieces-tempo output').textContent.includes('150%')`), 'tempo al 150%');
   await js(`document.querySelector('.ensemble .pieces-play').click()`);
-  await waitFor(() => js(`document.querySelector('.concert-info').textContent.includes('Preparati')`), 'conto alla rovescia');
+  await waitFor(() => js(`document.querySelector('.theatre-cue').textContent.includes('Preparati')`), 'conto alla rovescia');
   await waitFor(() => js(`document.querySelector('.concert-words [aria-current]')?.textContent === 'Rain' &&
     document.querySelector('.concert-info').textContent.includes('Cosce')`), 'testo e gesto sincronizzati');
   await waitFor(() => js(`document.querySelector('.pieces-player').textContent.includes('Fine dell’esecuzione') &&
@@ -221,7 +221,7 @@ try {
     assert.deepEqual(await noHorizontalOverflow(), []);
     await js(`document.querySelector('.score-inspector form button').click()`);
     await waitFor(() => js(`!document.querySelector('.score-inspector')`), 'chiusura della verifica');
-    await js(`press('Strumenti')`);
+    await js(`press('Vista essenziale')`);
     await js(`{
       const voices = document.querySelector('[aria-label="Voci visibili"]');
       voices.value = 'auto';
@@ -257,6 +257,8 @@ try {
     }
     await viewport([320, 640, 200]);
     await js(`document.querySelector('[aria-label="Studio audio"]').click()`);
+    await waitFor(() => js(`!!document.querySelector('.audio-simple-controls')`), 'studio guidato');
+    await js(`press('Montaggio avanzato')`);
     await waitFor(() => js(`!!document.querySelector('.audio-transport')`), 'studio audio');
     assert.deepEqual(await js(`['.audio-studio-dialog','.audio-studio-header','.audio-transport',
       '.audio-studio-body','.audio-studio-footer']
