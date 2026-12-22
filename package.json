@@ -10,7 +10,7 @@
     "android:prepare": "npm run build && node scripts/android/prepare.mjs",
     "android:build": "node scripts/android/build.mjs",
     "android:debug": "node scripts/android/build.mjs --debug",
-    "test": "node src/tests/curriculum-evaluator.test.js && node --test src/tests/transport.test.js src/tests/score-layout.test.js src/tests/updater.test.js src/tests/lesson-instrument-notes.test.js src/tests/pwa.test.js src/tests/audio-studio.test.js src/tests/learning-menu.test.js src/tests/gym.test.js src/tests/microphone-midi.test.js src/tests/paths.test.js src/tests/profile.test.js src/tests/rehearsal.test.js",
+    "test": "node src/tests/curriculum-evaluator.test.js && node --test src/tests/transport.test.js src/tests/score-layout.test.js src/tests/updater.test.js src/tests/lesson-instrument-notes.test.js src/tests/pwa.test.js src/tests/audio-studio.test.js src/tests/learning-menu.test.js src/tests/gym.test.js src/tests/microphone-midi.test.js src/tests/paths.test.js src/tests/profile.test.js src/tests/rehearsal.test.js src/tests/journey.test.js",
     "preview": "vite preview",
     "electron:dev": "concurrently \"vite\" \"cross-env ELECTRON_DEV=true wait-on tcp:5173 && electron electron/main.cjs\"",
     "electron:build": "node scripts/installers/package.mjs",
