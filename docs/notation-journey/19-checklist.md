@@ -7,4 +7,5 @@
 - [ ] Verifica percettiva di timbro, dinamica, legato, armonia delle varianti e comprensione dei simboli.
 - [ ] Sperimentare le differenze fra livelli e l’autonomia su materiale nuovo. Le classificazioni qualitative sono affidate al docente.
 - [ ] Verificare tecnologie assistive, periferiche MIDI, microfoni, display scolastici e LIM reali.
-- [ ] Verificare pacchetti nativi Windows, macOS e Android prima della distribuzione. Nessuna pubblicazione autorizzata per questa candidata.
+- [x] Distribuzione stabile 1.24.0 autorizzata. [Verifiche automatiche dei pacchetti](https://github.com/MaestroLivio/RitmoLab/actions/workflows/release.yml).
+- [ ] Collaudo in uso dei pacchetti Windows, macOS e Android su dispositivi scolastici.

@@ -27,8 +27,8 @@ android {
         applicationId "it.ritmolab.app"
         minSdk 23
         targetSdk 35
-        versionCode 12399
-        versionName "1.24.0-rc.1"
+        versionCode 12400
+        versionName "1.24.0"
     }
 
     signingConfigs {

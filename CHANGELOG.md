@@ -2,6 +2,14 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.24.0
+
+- **Il segreto dello spartito**: 50 attività in dieci quartieri per esplorare ritmo, lettura, ascolto e composizione con i 12 brani di RitmoLab.
+- **Spartito interattivo**: otto viste, riascolto delle risposte, confronto di durate e salvataggio delle varianti come nuovi progetti nel Laboratorio.
+- **Regia docente**: inserisci i passi N1–N50 nelle scalette. Le prove collettive restano separate dal diario personale. Per aprire una scaletta nella 1.23 conserva una copia senza i nuovi passi.
+- **Diario locale**: fino a 150 osservazioni per profilo, con ripristino della copia precedente. Il diario è separato dagli export dei progressi classici.
+- Restano da completare le prove didattiche, di ascolto e con periferiche fisiche in classe.
+
 ## RitmoLab 1.23.0
 
 - **Palestra**: Piazza e menu semplice, 30 giochi con prove guidate e ripasso, otto notazioni, confronto degli aiuti e album musicale. Le scelte sui tasti sono distinte dalle prove vocali.

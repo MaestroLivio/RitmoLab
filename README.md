@@ -1,8 +1,8 @@
 # RitmoLab · Laboratorio musicale
 
-**Candidata locale 1.24.0-rc.1** · Dal menu apri **Il segreto dello spartito**. [Lezione di 15 minuti](docs/notation-journey/20-manuale-insegnante.md) · [Catalogo dei 50 giochi](docs/notation-journey/06-progettazione-50-giochi.md) · [Verifiche e limiti](docs/notation-journey/19-checklist.md). I collegamenti pubblici sotto puntano alla versione stabile.
+Dal menu apri **Il segreto dello spartito**. [Lezione di 15 minuti](docs/notation-journey/20-manuale-insegnante.md) · [Catalogo dei 50 giochi](docs/notation-journey/06-progettazione-50-giochi.md) · [Verifiche e limiti](docs/notation-journey/19-checklist.md).
 
-**1.23.0 · [Apri sul web](https://maestrolivio.github.io/RitmoLab/) · [Versione ufficiale](https://github.com/MaestroLivio/RitmoLab/releases/tag/v1.23.0) · [Guida a regia e laboratori](docs/IMPARA.md#regia-docente)**. Prima di aggiornare conserva copie locali dei lavori. Le prove in classe e su dispositivi scolastici sono ancora in corso.
+**1.24.0 · [Apri sul web](https://maestrolivio.github.io/RitmoLab/) · [Versione ufficiale](https://github.com/MaestroLivio/RitmoLab/releases/tag/v1.24.0) · [Guida a regia e laboratori](docs/IMPARA.md#regia-docente)**. Prima di aggiornare conserva copie locali dei lavori. Le prove in classe e su dispositivi scolastici sono ancora in corso.
 
 **[Anteprima dei prototipi didattici](https://maestrolivio.github.io/RitmoLab/docs/ritmolab-evolution/piazza.html)** · [Biblioteca e Laboratorio](https://maestrolivio.github.io/RitmoLab/docs/ritmolab-evolution/biblioteca.html) · [Piano di evoluzione](docs/ritmolab-evolution/00-stato-progetto.md). Le anteprime online sono separate dall’app stabile e conservano le prove nel browser con chiavi dedicate.
 
