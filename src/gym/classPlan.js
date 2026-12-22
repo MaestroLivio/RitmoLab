@@ -1,6 +1,7 @@
 import { games, generate, instruments } from './music.js';
 import { courses, lessonExercise, lessonGame } from './lessons.js';
 import { personal } from '../engine/Profile.js';
+import { games as notationGames } from '../notation/catalog.js';
 
 export const durations={
   5:[1,1,0,1,1,1],10:[1,2,1,3,2,1],15:[2,3,2,4,3,1],
@@ -12,6 +13,7 @@ export const activities=[
   {id:'invent',name:'Invenzione',hint:'Inventa una battuta. Il gruppo risponde cambiando un solo suono.'},
   {id:'reflect',name:'Chiusura',hint:'Ripeti la frase più difficile. Racconta cosa ti ha aiutato.'},
   ...games,...courses.flatMap(c=>c.levels.filter(l=>l.type==='tap').map(l=>({...lessonGame(l),id:l.id}))),
+  ...notationGames.map(g=>({...g,notation:true})),
 ];
 export const activity=id=>activities.find(g=>g.id===id);
 export const planKey=personal('ritmolab.regia.v1');
@@ -62,7 +64,7 @@ export function savePlan(storage,key,plan){
 
 export function classRound(plan,prefs={}){
   const s=plan.steps[plan.index];
-  if(['invent','reflect'].includes(s.id))return null;
+  if(['invent','reflect'].includes(s.id)||activity(s.id).notation)return null;
   const orchestra=s.id==='ensemble';
   const game=activity(orchestra?'conduct':s.id);
   const {still,plain,light,noParticles,contrast,upper,keys,keyboard,touch,midi}=prefs;

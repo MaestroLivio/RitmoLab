@@ -96,10 +96,10 @@ export default function App() {
       setDraftError(false);
     }catch{setDraftError(true);}
   },[sandboxNotes,sandboxConfig]);
-  function openPhrase(id,tempo,world,activity){
+  function openPhrase(id,tempo,world,activity,passage){
     audioEngine.stopPlayback();
     const saved=lastPhrase();
-    const source=id?{id,tempo}:saved;
+    const source=id?{id,tempo,...passage}:saved;
     setPhrase(world!=null?{...source,activity:activity||['echo','fly','drum','staff','final'][world]}:source);
     setShowLevelSelector(false);
     setAppMode('phrase');
@@ -582,7 +582,7 @@ export default function App() {
             onMissionComplete={handleLevelComplete}
             classMode={classMode}
             onResume={() => openLevel(currentLevelId)}
-            onOpenPieces={() => openPieces()}
+            onOpenPieces={() => openPieces()} onConcert={openPieces}
             onOpenSandbox={() => { setAppMode('sandbox'); setHomeSection('main'); }}
             onOpenStudio={openStudio}
             onOpenInstrumentarium={() => setShowInstrumentarium(true)}

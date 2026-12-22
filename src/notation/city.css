@@ -1,0 +1,23 @@
+.nj {max-width:84rem;margin-inline:auto;overflow-wrap:anywhere}
+.nj-city,.nj-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;margin:1rem 0}
+.nj-list {grid-template-columns:1fr}
+.nj-city button,.nj-list button {display:flex;flex-direction:column;justify-content:center;text-align:left;gap:.45rem;background:#fff9e9;border-color:var(--tone)}
+.nj-city button:nth-child(even){background:#eff8ff}
+.nj-city strong,.nj-list strong {font-size:1.15em;color:var(--tone)}
+.nj-city svg {width:100%;max-height:9rem}
+.nj-cue,.nj-cover {display:flex;align-items:center;gap:1rem;background:#f4f2ff;padding:1rem;border-radius:1.4rem}
+.nj-cue svg {flex:none;width:clamp(3rem,9vw,6rem)}
+.nj-cue strong {font-size:1.2em}
+.nj-paper {overflow:auto;background:#fffef8;border:2px solid #d9d4c6;border-radius:1rem;padding:.4rem}
+.nj-paper svg {width:100%;max-height:18rem;touch-action:pan-x pan-y}
+.nj-keys {display:flex;flex-wrap:wrap;gap:.4rem;padding:.4rem}
+.nj-keys button {min-width:44px}
+.nj summary,.nj [role=status]{font-weight:900;color:var(--tone);padding:.6rem 0}
+.nj summary {cursor:pointer}
+.nj :is(input,select) {min-width:0}
+.nj-paper:focus-visible{outline:4px solid #007099}
+@media print{
+  .nj-paper{overflow:visible}
+  .nj-paper svg{min-width:0!important}
+  .nj :is(.gym-tools,.nj-keys,details){display:none}
+}

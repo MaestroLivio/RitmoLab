@@ -4,6 +4,7 @@ import {instruments} from '../gym/music';
 import {profile} from '../engine/Profile';
 import {downloadBlob} from '../engine/audio/audioFormat';
 import Session from '../gym/Session';
+import City from '../notation/City';
 
 function readPlan(){
   try{
@@ -42,6 +43,7 @@ export default function ClassPlan({prefs,close}){
     const copy=parsePlan(raw);
     if(window.confirm('Aprire la copia al posto della scaletta a schermo? Premi Salva per conservarla.'))update(copy);
   }
+  if(round?.notation)return <City initial={round} collective close={()=>setRound(null)}/>;
   if(round)return <Session {...round} mic={false} onExit={()=>setRound(null)}
     onEnd={result=>{
       setRound(null);
@@ -86,14 +88,14 @@ export default function ClassPlan({prefs,close}){
     <p>{task.hint}</p>
     <div className="gym-tools">
       <label>Attività<select value={current.id} onChange={e=>change({id:e.target.value})}>
-        {activities.map(a=><option key={a.id} value={a.id}>{a.lesson?`${a.id} · `:''}{a.name}</option>)}
+          {activities.map(a=><option key={a.id} value={a.id}>{a.lesson||a.notation?`${a.id} · `:''}{a.name}</option>)}
       </select></label>
       <label>Minuti<select value={current.minutes} onChange={e=>change({minutes:+e.target.value})}>
         {Array.from({length:60},(_,i)=><option key={i}>{i+1}</option>)}
       </select></label>
       {live&&<>
         <label>Tempo · {current.bpm} BPM<input type="range" min="40" max="160" value={current.bpm} onChange={e=>change({bpm:+e.target.value})}/></label>
-        {!task.lesson&&<label>Livello<select value={current.level} onChange={e=>change({level:+e.target.value})}>
+        {!task.lesson&&!task.notation&&<label>Livello<select value={current.level} onChange={e=>change({level:+e.target.value})}>
           {Array.from({length:20},(_,i)=><option key={i}>{i+1}</option>)}
         </select></label>}
         <label><input type="checkbox" checked={current.click} onChange={()=>change({click:!current.click})}/>Metronomo</label>
@@ -108,7 +110,7 @@ export default function ClassPlan({prefs,close}){
     </fieldset>
     <div className="gym-tools">
       <button disabled={!index} onClick={()=>select(index-1)}>Passo precedente</button>
-      {live&&<button className="gym-primary" onClick={()=>{setMessage('');setRound(classRound(plan,prefs));}}>Avvia passo</button>}
+      {live&&<button className="gym-primary" onClick={()=>{setMessage('');setRound(task.notation?{...task,bpm:current.bpm,click:current.click}:classRound(plan,prefs));}}>Avvia passo</button>}
       <button onClick={()=>select((index+1)%steps.length)}>{index===steps.length-1?'Concludi':'Passo successivo'}</button>
     </div>
   </section>;

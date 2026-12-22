@@ -40,11 +40,11 @@ test('six classroom plans and every activity work without microphone or individu
     assert.deepEqual(parsePlan(JSON.stringify(plan)),plan);
   }
   const p=template(30);
-  assert.equal(new Set(classActivities.map(a=>a.id)).size,103);
+  assert.equal(new Set(classActivities.map(a=>a.id)).size,153);
   for(const a of classActivities){
     p.steps[0].id=a.id;
     const r=classRound(p,{mode:'Adattiva',stations:true,teams:true});
-    if(['invent','reflect'].includes(a.id)){assert.equal(r,null);continue;}
+    if(['invent','reflect'].includes(a.id)||a.notation){assert.equal(r,null);continue;}
     assert.ok(r.exercise.events.some(e=>!e.rest),a.id);
     assert.equal(r.options.mode,'Classe');
     assert.ok(!r.options.stations&&!r.options.teams);

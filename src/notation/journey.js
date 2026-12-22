@@ -151,3 +151,33 @@ export function changePitch(n,source){
   return {...n,pitch:source.pitch,rowId:source.pitch,accidental:source.accidental,
     midi:toMidi(source.pitch,source.accidental||0)};
 }
+
+export function explanation(game,x){
+  const {pulseSteps,pulses}=getMeter(x.timeSignature);
+  const a=x.notes,v=voiced(a),k=game.kind;
+  const tip={
+    pulse:'La pulsazione resta regolare anche se le note cambiano durata.',
+    walk:'Nel 6/8 un passo vale una semiminima col punto. Prova a dire UNO-la-li, DUE-la-li.',
+    contrast:'Il battito è regolare. Il ritmo segue gli attacchi, le durate e i silenzi.',
+    gap:'Continua a muovere la mano anche quando non senti la melodia.',
+    tempo:'Con più BPM la stessa figura dura meno secondi. Il rapporto tra le figure resta uguale.',
+    split:'Due attacchi al posto di uno: tieni fermo il battito mentre ascolti.',
+    balance:'Ogni figura scelta deve occupare metà dello spazio cerchiato.',
+    join:'Le due note uguali diventano un solo suono. La seconda non riparte.',
+    rest:'Una pausa si conta anche se non si suona. Il punto aggiunge metà del valore.',
+    pickup:'L’anacrusi è un inizio in levare. Qui le pause iniziali mostrano quanto attendere.',
+    clef:'La chiave di violino si avvolge sulla seconda linea, quella del Sol.',
+    ledger:'Il Do centrale usa una breve linea aggiunta sotto il pentagramma.',
+    window:'Dal basso: sulle linee MI, SOL, SI, RE, FA. Negli spazi FA, LA, DO, MI.',
+    interval:'Conta anche il suono di partenza: DO, RE, MI formano una terza.',
+    symbol:'Il bemolle abbassa di un semitono, il diesis alza di un semitono e il bequadro annulla l’alterazione.',
+    tie:'La legatura di valore unisce altezze uguali in un attacco. Quella di espressione raccoglie più suoni in una frase.',
+    repeat:'Questa è una variante: il ritornello racchiude A. Dopo la ripetizione passa a B.',
+    bass:'I due punti della chiave di basso circondano la quarta linea: il Fa.',
+    dynamics:'p significa piano e f forte. La velocità resta uguale.',
+    touch:'Nello staccato il suono finisce prima. Il legato collega un suono al successivo.',
+    swell:'Crescendo significa aumentare gradualmente l’intensità; diminuendo è il contrario.',
+    meter:`Qui ogni battuta ha ${pulses} pulsazioni di ${figures[pulseSteps]}.`,
+  };
+  return tip[k]||`Riparti da ${pitch(v[0])}. Conta ${pulses} pulsazioni per battuta e prova prima con la voce.`;
+}

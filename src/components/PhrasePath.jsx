@@ -147,7 +147,7 @@ export default function PhrasePath({initial,concert,studio,classMode,instruments
         {Array.from({length:barsOf(song)},(_,i)=><option key={i}>{i+1}</option>)}
       </select></label>
       <label>Battute <select value={count} onChange={e=>change({count:+e.target.value})}>
-        {[1,2,4,8].map(n=><option key={n}>{n}</option>)}
+        {[1,2,3,4,8].map(n=><option key={n}>{n}</option>)}
       </select></label>
       <strong>{song.timeSignature} · {first}–{last}</strong>
     </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import Gym from '../gym/Gym';
+import City from '../notation/City';
 import { profile, readGym, selectProfile } from '../engine/Profile';
 import './Piazza.css';
 import { lastPhrase } from './PhrasePath';
@@ -52,7 +53,7 @@ function MenuCard({ icon, eyebrow, title, description, meta, action, onClick, to
 }
 
 export default function HomeMenu({
-  onPhrase, recordingBusy,
+  onPhrase, recordingBusy,onConcert,
   section = 'main',
   onSectionChange,
   currentLevelId,
@@ -86,11 +87,14 @@ export default function HomeMenu({
   ];
   const saved=lastPhrase();
   const path=<div className="gym-tools">
+    <button className="pieces-play" disabled={recordingBusy} onClick={()=>onSectionChange('notation')}>♫ Il segreto dello spartito</button>
     <button className="pieces-play" onClick={()=>onPhrase()}>{saved?
       `Riprendi · ${REPERTOIRE[saved.id].title} · battuta ${saved.first} · ${activities[saved.activity]}${saved.variant?' · copia':''}`:
       'Dal primo ascolto al concerto · Fra Martino'}</button>
   </div>;
 
+  if(section==='notation')return <City close={()=>onSectionChange('main')} concert={onConcert}
+    phrase={onPhrase} studio={onOpenStudio} openLesson={onOpenLesson} collective={classMode}/>;
   if (section === 'learn') {
     return (
       <div className="home-menu">
@@ -143,7 +147,7 @@ export default function HomeMenu({
         {['Schede','Piazza','Menu semplice'].map(name=><button type="button" key={name}
           aria-pressed={view===name} onClick={()=>setView(name)}>{name}</button>)}
       </div>
-      {(saved||view==='Schede')&&path}
+      {path}
 
       {currentLevel && showResume && (
         <section className="home-continue" aria-label="Riprendi la lezione">

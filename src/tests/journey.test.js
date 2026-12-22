@@ -4,6 +4,24 @@ import { games,districts } from '../notation/catalog.js';
 import { passages,challenge,transform,performance,score,changePitch } from '../notation/journey.js';
 import { REPERTOIRE } from '../data/repertoire.js';
 import { getMeter,toMidi } from '../engine/Transport.js';
+import { writeJournal } from '../notation/journal.js';
+import { ALL_LEVELS } from '../data/curriculum.js';
+
+test('collegamenti autentici e diario separato: copia, quota, recupero',()=>{
+  assert.equal(ALL_LEVELS.filter(l=>Object.values(REPERTOIRE).includes(l.song)).length,88);
+  const db=new Map();
+  const store={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+  const event={game:'N7',id:'hot',first:1,bpm:80,at:1,mode:'Scelta',help:true,value:'Con aiuto'};
+  writeJournal(store,'p1',[event]);
+  writeJournal(store,'p2',[event]);
+  writeJournal(store,'p1',[event,event]);
+  assert.equal(db.get('p1.backup'),db.get('p2'));
+  assert.throws(()=>writeJournal({...store,setItem(){throw Error('quota');}},'p1',[]));
+  assert.equal(JSON.parse(db.get('p1')).entries.length,2);
+  writeJournal(store,'p1',JSON.parse(db.get('p1.backup')).entries);
+  assert.equal(db.get('p1'),db.get('p2'));
+  assert.throws(()=>writeJournal(store,'p1',[{...event,id:'ignoto'}]));
+});
 
 test('cinque piloti: spazio, pausa, rigo, eco, copia indipendente',()=>{
   const [factory,garden,windows,echo,variation]=[6,13,21,28,44].map(i=>passages(games[i-1]).find(x=>x.first===games[i-1].first));
