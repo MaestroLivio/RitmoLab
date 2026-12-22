@@ -1,5 +1,11 @@
 # Il segreto dello spartito
 
+**1.24.0-rc.1** · [Guida alla lezione](20-manuale-insegnante.md) · [50 schede](06-progettazione-50-giochi.md) · [Matrice](04-analisi-repertorio.md) · [Prove](17-piano-test.md).
+
+![La città dello spartito nella build offline](citta.jpg)
+
+Schermate dei piloti: [Fabbrica](N6.jpg), [Giardiniere](N13.jpg), [Finestre](N21.jpg), [Eco](N28.jpg), [Variazione](N44.jpg).
+
 Base ufficiale `a27a866` (1.23.0). Ramo `evoluzione/segreto-spartito`. La sperimentazione rimane locale. Il catalogo è la fonte delle schede, della regia e delle prove. [Piano e controlli](19-checklist.md).
 
 ## Prima dello sviluppo

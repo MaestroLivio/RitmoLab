@@ -128,7 +128,7 @@ function Activity({game,stage,view,setView,bpm,setBpm,group,concert,phrase,studi
   }
   function complete(text){
     setDone(true);setMessage(text);
-    if(!done)save({game:game.id,id,first:x.first,bpm,help:help||view<7||wait||!!round?.options.single,
+    if(!done||round)save({game:game.id,id,first:x.first,bpm,help:help||view<7||wait||!!round?.options.single,
       mode:task?'Scelta':round?'Esecuzione':'Esplorazione',value:text,at:Date.now()});
   }
   function play(material=x,kind='',variant=false,follow=true,label=''){
@@ -207,12 +207,38 @@ function Activity({game,stage,view,setView,bpm,setBpm,group,concert,phrase,studi
     {selection&&<p>{selection}</p>}
     {k==='order'&&<div className="gym-tools">{['A','B'].map((l,i)=><button key={l} onClick={()=>play(extractBars(x,1+(i+seed)%2,1),'',false,false)}>Ascolta battuta {l}</button>)}</div>}
     {task&&!done&&<>
+      {['tiles','rhythm','dictate','scale','order','repeat'].includes(k)&&<div className="nj-answer">
+        {task.answers.map((_,i)=><span key={i}>{answers[i]||'⋯'}</span>)}
+      </div>}
       <div className="gym-tools">{task.choices.map(c=><button key={c} aria-pressed={answers.at(-1)===c}
         onClick={()=>{setMessage('');setAnswers(answers.length===task.answers.length?[...answers.slice(0,-1),c]:[...answers,c]);}}>{c}</button>)}</div>
       <p aria-live="polite">{answers.length}/{task.answers.length} · {answers.join(' → ')||'Scegli una risposta'}</p>
       <div className="gym-tools">
         <button disabled={!answers.length} onClick={()=>setAnswers(answers.slice(0,-1))}>Annulla</button>
         <button className="gym-primary" disabled={answers.length!==task.answers.length} onClick={check}>Controlla</button>
+        {answers.length>0&&['tiles','rhythm','dictate','scale','order','repeat'].includes(k)&&
+          <button onClick={()=>{
+            let t=0;
+            const notes=answers.flatMap((answer,i)=>{
+              if(['order','repeat'].includes(k)){
+                const bar=((answer==='A'?0:1)+(k==='order'?seed:0))%2;
+                const fragment=extractBars(x,bar+1,1);
+                const part=fragment.notes.map(n=>({...n,step:t+n.step}));
+                t+=barSteps;return part;
+              }
+              if(['tiles','rhythm'].includes(k)){
+                const duration=x.notes.find(n=>figure(n)===answer)?.duration??({croma:2,semiminima:4,minima:8})[answer];
+                const event={step:t,duration,isRest:answer.startsWith('Pausa'),sound:'clap'};
+                t+=duration;return event;
+              }
+              const v=x.notes.filter(n=>!n.isRest);
+              const duration=k==='scale'?pulseSteps:v[i].duration;
+              const note=v.find(n=>pitch(n)===answer)||{pitch:answer};
+              const event={...note,duration,step:k==='scale'?t:v[i].step};
+              t=event.step+duration;return event;
+            });
+            play({...x,totalSteps:t,notes,chords:[]},'',false,false);
+          }}>Ascolta la mia risposta</button>}
         <button onClick={()=>{setHelp(true);setMessage(`Prova con ${task.answers[Math.min(answers.length,task.answers.length-1)]}. Poi riascolta.`);}}>Indizio</button>
       </div>
     </>}

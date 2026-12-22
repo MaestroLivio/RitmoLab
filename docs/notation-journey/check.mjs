@@ -26,6 +26,11 @@ try{
       await click(/^Ascolta/);
       if([6,13,21,28,44].includes(n))await page.screenshot({path:`N${n}.jpg`});
       await click('Ferma');
+      if([8,30,32,41,42,43].includes(n)){
+        await page.locator('.nj-answer + .gym-tools button').first().click();
+        await click('Ascolta la mia risposta');
+        await click('Ferma');
+      }
       if(n===6){await click('Dividi in due');assert.equal(await page.locator('.nj-keys button').count(),4);}
       if(n===13||n===21){
         await click(n===13?'semiminima col punto':'Linea');
