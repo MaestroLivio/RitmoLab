@@ -5,9 +5,9 @@ const reference=generate(games.find(g=>g.id==='jump'),3,1,{});
 export const studioPeriod=60/reference.bpm;
 
 // Integrated LUFS of bars 2–4 decoded from each Studio MP3, without the player.
-const excerptLevels={Pop:-17.9,Funk:-18.4,'R&B':-18,Rap:-18.5,Rock:-18.3,Blues:-18,Jazz:-18};
+const excerptLevels={Pop:-18.7,Funk:-18.6,'R&B':-18.3,Rap:-18.6,Rock:-18.4,Blues:-18.3,Jazz:-18.3};
 export function excerptVolume(style,volume){
-  return volume*10**((-18.5-excerptLevels[style])/20);
+  return volume*10**((-18.7-excerptLevels[style])/20);
 }
 
 // Match the actual score, not just the seed: teachers can replace the pattern.

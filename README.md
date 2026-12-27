@@ -2,7 +2,9 @@
 
 Dal menu apri **Il segreto dello spartito**. [Lezione di 15 minuti](docs/notation-journey/20-manuale-insegnante.md) · [Catalogo dei 50 giochi](docs/notation-journey/06-progettazione-50-giochi.md) · [Verifiche e limiti](docs/notation-journey/19-checklist.md).
 
-**1.25.0 · [Apri sul web](https://maestrolivio.github.io/RitmoLab/) · [Versione ufficiale](https://github.com/MaestroLivio/RitmoLab/releases/tag/v1.25.0) · [Guida a regia e laboratori](docs/IMPARA.md#regia-docente)**. Prima di aggiornare conserva copie locali dei lavori. Le prove in classe e su dispositivi scolastici sono ancora in corso.
+**1.26.0 · [Apri sul web](https://maestrolivio.github.io/RitmoLab/) · [Versione ufficiale](https://github.com/MaestroLivio/RitmoLab/releases/tag/v1.26.0) · [Guida a regia e laboratori](docs/IMPARA.md#regia-docente)**. Prima di aggiornare conserva copie locali dei lavori. Le prove in classe e su dispositivi scolastici sono ancora in corso.
+
+[Ensemble: guida all’ascolto](docs/game-evolution/29-ensemble.md) · 94 mix aggiornati con percussioni acustiche, archi, chitarra nylon, organo, vibrafono e trombe.
 
 Da **Piazza → Palestra e lezioni → Valle delle voci** prova [i quattro ritmi latini](docs/game-evolution/28-ritmi-latini.md) nei primi tre livelli di Vola con la voce e Il karaoke delle stelle.
 

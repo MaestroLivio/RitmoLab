@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {games,generate} from '../gym/music.js';
 import {courses,lessonGame,lessonExercise} from '../gym/lessons.js';
 import {cues,gameStyles,lessonStyle,lessonCue} from '../gym/soundtrack.js';
@@ -10,6 +11,21 @@ import {playStudio} from '../gym/bridgeStudio.js';
 import {practicePassage} from '../gym/lessons.js';
 import {Clock,schedule} from '../gym/performance.js';
 import {brazil,latinIds,latinMixes,triadIds} from '../gym/latin.js';
+
+test('Ensemble covers every mix and leaves all rests and comparison excerpts free',()=>{
+  const score=JSON.parse(execFileSync(process.execPath,['scripts/studio-ensemble.mjs'],{maxBuffer:2e6}));
+  assert.equal(new Set(score.cues.map(c=>c.file)).size,94);
+  const notes=Object.values(score.tracks).flat();
+  for(const cue of score.cues){
+    const time=t=>cue.offset+t*76/cue.bpm;
+    const layer=notes.filter(n=>n.start_time>=cue.offset&&n.start_time<time(cue.end));
+    assert.ok(layer.length>0,cue.file);
+    for(const [a,z] of cue.stops)
+      assert.ok(layer.every(n=>n.start_time>=time(z)-1e-6||n.start_time+n.duration<=time(a)),cue.file);
+    if(cue.file.startsWith('ponte-'))assert.ok(cue.stops.some(([a,z])=>a===4&&z===16));
+    assert.ok(statSync(new URL(`../../public/samples/${cue.file}.mp3`,import.meta.url)).size>30000);
+  }
+});
 
 test('Latin arrangements fit both voice games, the triad studies and Brazilian lessons',()=>{
   const used=new Set();

@@ -2,6 +2,12 @@
 
 RitmoLab è in fase di sviluppo iniziale: funzioni e contenuti possono cambiare e presentare errori. Il software viene distribuito così com'è, senza garanzie; scaricalo e usalo a tuo rischio.
 
+## RitmoLab 1.26.0
+
+- **Ensemble**: 94 nuovi arrangiamenti per Piazza, mondi, giochi e lezioni. Entrano percussioni acustiche, archi, chitarra nylon, organo, vibrafono e trombe.
+- **Suona e canta**: le basi mantengono durata, pause e respiri. Nel Ponte sospeso i sette estratti per il confronto d’ascolto sono stati ribilanciati.
+- **Aggiornamento offline**: apri RitmoLab con una connessione attiva per scaricare le nuove basi. Le prove d’ascolto in classe restano da completare.
+
 ## RitmoLab 1.25.0
 
 - **Piazza**: nove destinazioni con aiuti dedicati. I cinque mondi riuniscono 30 giochi, 600 livelli e 88 lezioni.

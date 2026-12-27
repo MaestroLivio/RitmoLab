@@ -1,3 +1,10 @@
+RitmoLab — Ensemble (27 December 2026)
+Additional original parts for the 45 studio/, 42 piloti/ and seven
+ponte-*-live.mp3 mixes below. Score: scripts/studio-ensemble.mjs.
+Ableton Live 12 Lite Core Library: Percussion Core Kit, Ac Strings Orch,
+Basic Nylon Concerto Guitar, Organ Bandstand, Vibraphone, Some Trumpets.
+Only finished musical mixes are distributed. https://www.ableton.com/en/eula/
+
 RitmoLab — Ritmi latini (27 December 2026)
 The 26 piloti/ mixes prefixed bossa-, samba-, son- and cha- are original
 instrumental arrangements. Score: scripts/studio-latin.mjs. Existing lesson

@@ -1,6 +1,6 @@
 // Concert pitch (C4 = 60). Each voicing is written from the bottom up.
 // The bass has its own line, including inversions and pedal points.
-const chords={
+export const chords={
   Cadd9:[36,55,60,62,64], 'G/B':[35,55,59,62,67], Am7:[33,55,60,64,69],
   Fmaj7:[29,57,60,64,65], 'C/E':[40,55,60,64,67], Dm7:[38,57,60,62,65],
   Gsus4:[31,55,60,62,67], G7:[31,55,59,62,65], C6:[36,55,60,64,69],

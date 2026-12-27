@@ -1,7 +1,7 @@
 // Bump this string on every release. A new worker installs and deletes the
 // previous cache; network-first navigation below prevents a cached, old index
 // from pointing to asset files that the new deploy has already removed.
-const CACHE_NAME = 'ritmolab-shell-v1.25.0';
+const CACHE_NAME = 'ritmolab-shell-v1.26.0';
 const APP_SHELL = [
   ...['bossa','samba','son','cha'].flatMap(style=>[1,2,3,'triade'].map(n=>`./samples/piloti/${style}-${n}.mp3`)),
   ...['bossa-r5','bossa-r6','samba-r9','bossa-r11','samba-r12','samba-r21','bossa-m19','bossa-m20','samba-m21','samba-m35']
@@ -49,7 +49,10 @@ self.addEventListener('install', event => {
     const cache=await caches.open(CACHE_NAME);
     const page=await fetch('./',{cache:'reload'});
     if(!page.ok)throw new Error('RitmoLab non disponibile');
-    await Promise.all([cachePage(cache,page),cache.addAll(APP_SHELL)]);
+    // Ensemble replaces the Studio recordings at their existing URLs.
+    const shell=APP_SHELL.map(path=>/^\.\/samples\/(studio\/|piloti\/|ponte-)/.test(path)
+      ?new Request(new URL(path,self.location.href),{cache:'reload'}):path);
+    await Promise.all([cachePage(cache,page),cache.addAll(shell)]);
     await self.skipWaiting();
   })());
 });

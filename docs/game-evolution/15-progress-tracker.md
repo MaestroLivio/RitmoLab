@@ -1,5 +1,7 @@
 # Registro di avanzamento
 
+- [x] [Ensemble](29-ensemble.md): sei nuove parti strumentali distribuite sui 94 mix Studio. Ascolto in classe da completare.
+
 - [x] Censimento statico delle tre viste e dei 30 giochi.
 - [x] Proposta della Piazza, testi dei nove aiuti e criteri di prova.
 - [x] [Mappa proposta delle 88 lezioni nei cinque mondi](16-lezioni-nei-mondi.md).
