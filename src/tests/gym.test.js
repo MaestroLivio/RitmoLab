@@ -6,6 +6,211 @@ import { courses, lessonGame, lessonExercise, keyFor, tile, values, workshopKeys
 import { writtenModel, checkWrittenExercise } from '../engine/WrittenExercise.js';
 import { getMeter } from '../engine/Transport.js';
 import { suggestedBpm } from '../gym/music.js';
+import { adventure, bridgeState, collected } from '../gym/adventure.js';
+import { createFeedback } from '../gym/feedback.js';
+import { worldAreas, lessonWorld } from '../gym/lessons.js';
+import {arrangeBridge,bridgeStyle,scheduleBridge,bridgeTrial,trialReport,bridgeFocus,bridgeParts} from '../gym/bridgeBand.js';
+import {excerptVolume,studioCompatible,playStudio,studioPeriod} from '../gym/bridgeStudio.js';
+import {bridgeChanges} from '../gym/bridgeScore.js';
+
+test('studio and adaptive ensembles share harmony, register and six playable parts',()=>{
+  const x=generate(games[13],3,1,{});
+  for(const [style,count] of [['Pop',311],['Funk',448],['R&B',307],['Rap',242],['Rock',415],['Blues',346],['Jazz',295]]){
+    const notes=arrangeBridge(x,style);
+    assert.equal(notes.length,count);
+    assert.equal(new Set(notes.map(n=>`${n.part}/${n.at}/${n.pitch}`)).size,count);
+    assert.deepEqual([...new Set(notes.map(n=>['hat','rim','tom'].includes(n.part)?'kit':n.part))].sort(),['bass','fm','horn','keys','kit','pluck']);
+    assert.equal(bridgeStyle(x,{bridgeStyle:style}),style);
+    assert.deepEqual(bridgeTrial(style).trialBand,notes.filter(n=>n.at>=4&&n.at<16).map(n=>({...n,at:n.at-4})));
+    assert.deepEqual(notes.filter(n=>n.part==='bass'&&n.at%4===0).map(n=>n.chord),bridgeChanges[style]);
+    assert.ok(notes.every(n=>n.velocity>0&&n.velocity<=127&&n.pitch>=0&&n.pitch<=127&&n.level>0));
+  }
+  const [pop,funk]=['Pop','Funk'].map(style=>arrangeBridge(x,style,'harmony'));
+  const rhythm=notes=>notes.map(({part,at,duration,velocity})=>[part,at,duration,velocity]);
+  assert.deepEqual(rhythm(pop),rhythm(funk));
+  assert.notDeepEqual(pop.map(n=>n.pitch),funk.map(n=>n.pitch));
+});
+
+test('all 21 pairs change only pitches in the harmony comparison and keep the player volume bounded',()=>{
+  const x=generate(games[13],3,1,{});
+  const pairs=Object.keys(bridgeChanges).map(style=>{
+    assert.equal(excerptVolume(style,0),0);
+    assert.ok(excerptVolume(style,.8)>.7&&excerptVolume(style,.8)<=.8);
+    return arrangeBridge(x,style,'harmony').filter(n=>n.at>=4&&n.at<16);
+  });
+  assert.equal(pairs.length,7);
+  const attacks=ns=>ns.map(({part,at,duration,velocity,level})=>[part,at,duration,velocity,level]);
+  for(const [i,a] of pairs.entries())for(const b of pairs.slice(i+1)){
+    assert.deepEqual(attacks(a),attacks(b));
+    assert.notDeepEqual(a.map(n=>n.pitch),b.map(n=>n.pitch));
+  }
+});
+
+test('studio playback requires the matching score and offsets a class reprise without drift',()=>{
+  const x=generate(games[13],3,1,{});
+  assert.ok(studioCompatible(x,{}));
+  assert.ok(studioCompatible(bridgeTrial('Funk'),{bridgeTrial:true}));
+  for(const o of [{single:true},{mode:'Passo dopo passo'},{quiet:true},{demo:true}])
+    assert.equal(studioCompatible(x,o),false);
+  x.events[2].rest=true;
+  assert.equal(studioCompatible(x,{}),false);
+  let start;
+  const source={connect(){return this;},start(...args){start=args;},disconnect(){}};
+  const ctx={createBufferSource:()=>source,createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){}},disconnect(){}})};
+  const audio={ctx,voices:new Set()};
+  playStudio(audio,{},7,8,8,1);
+  assert.deepEqual(start,[7,8*studioPeriod,8*studioPeriod]);
+  assert.ok(audio.voices.has(source));
+  source.onended();
+  assert.equal(audio.voices.size,0);
+});
+
+test('class comparison retains the same nine attacks, one hold and two rests across all three mixes',()=>{
+  const ref=bridgeTrial('Classica');
+  assert.equal(ref.trialBand,null);
+  for(const style of ['Pop','Funk']){
+    const x=bridgeTrial(style);
+    assert.deepEqual(x.events,ref.events);
+    assert.equal(x.end,12);
+    assert.equal(x.bpm,76);
+    const full=arrangeBridge(generate(games[13],3,1,{}),style);
+    assert.deepEqual(x.trialBand,full.filter(n=>n.at>=4&&n.at<16).map(n=>({...n,at:n.at-4})));
+    for(const e of x.events)if(!e.rest)e.result={timing:3,sustained:true,released:true};
+    assert.deepEqual(trialReport(x),{attacks:9,held:true,pauses:2});
+    x.events[0].result.released=false;
+    x.events.find(e=>e.rest).played=true;
+    assert.deepEqual(trialReport(x),{attacks:9,held:false,pauses:1});
+  }
+});
+
+test('bridge band is opt-in and limited to the approved pilot and meter',()=>{
+  const o={bridgeStyle:'Funk'};
+  for(const g of games)for(let l=1;l<=20;l++){
+    const x=generate(g,l,1,o);
+    assert.equal(bridgeStyle(x,o),g.id==='jump'&&l===3?'Funk':null);
+  }
+  const x=generate(games[13],3,1,{});
+  for(const opt of [{},{...o,quiet:true},{...o,orchestra:true},{...o,mode:'Solo visuale'}])
+    assert.equal(bridgeStyle(x,opt),null);
+  assert.equal(bridgeStyle({...x,meter:'6/8'},o),null);
+});
+
+test('bridge arrangements reserve kick for the player and protect generated rests',()=>{
+  for(const seed of [1,103071,568,99])for(const style of Object.keys(bridgeChanges)){
+    const x=generate(games[13],3,seed,{});
+    const original=structuredClone(x);
+    const notes=arrangeBridge(x,style);
+    assert.deepEqual(x,original);
+    assert.ok(notes.length>0);
+    for(const [i,n] of notes.entries()){
+      assert.ok(n.part!=='kick'&&n.duration>0&&n.at>=0&&n.at+n.duration<=x.end);
+      if(i)assert.ok(notes[i-1].at<=n.at);
+    }
+    x.events.filter(e=>e.rest).forEach((e,i)=>{
+      const overlap=notes.filter(n=>n.at<e.at+e.duration&&n.at+n.duration>e.at);
+      if(i%2===0)assert.equal(overlap.length,0);
+      else assert.ok(overlap.every(n=>n.part==='hat'&&n.at===e.at));
+      if(seed===1&&e.at===14)assert.equal(overlap.length,1);
+    });
+  }
+});
+
+test('all 42 instrument studies isolate a sounding part and restore the exact ensemble',()=>{
+  for(const style of Object.keys(bridgeChanges))for(const part of Object.keys(bridgeParts)){
+    const {start,solo,without,all,attacks}=bridgeFocus(style,part);
+    assert.ok([0,16,32].includes(start)&&solo.length&&without.length&&attacks.length);
+    assert.ok(all.every(n=>n.at>=start&&n.at+n.duration<=start+16));
+    assert.equal(new Set([...solo,...without]).size,all.length);
+    assert.equal(solo.length+without.length,all.length);
+    const belongs=n=>part==='kit'?['hat','rim','tom'].includes(n.part):n.part===part;
+    assert.deepEqual(solo,all.filter(belongs));
+    assert.deepEqual(without,all.filter(n=>!belongs(n)));
+  }
+});
+
+test('the three selectable phrases cover each score including silent instrument sections',()=>{
+  const x=generate(games[13],3,1,{});
+  for(const style of Object.keys(bridgeChanges))for(const part of Object.keys(bridgeParts)){
+    const phrases=[0,16,32].map(start=>bridgeFocus(style,part,start));
+    assert.deepEqual(phrases.map(p=>p.start),[0,16,32]);
+    assert.deepEqual(phrases.flatMap(p=>p.all),arrangeBridge(x,style));
+    assert.equal(bridgeFocus(style,part).attacks.length,Math.max(...phrases.map(p=>p.attacks.length)));
+  }
+  assert.equal(bridgeFocus('Pop','horn',0).solo.length,0);
+  assert.equal(bridgeFocus('Pop','horn').start,32);
+});
+
+test('bass comparison preserves attacks and pitches and changes sustain',()=>{
+  const x=generate(games[13],3,1,{});
+  const [a,b]=['Pop','Funk'].map(style=>arrangeBridge(x,style,true).filter(n=>n.at>=4&&n.at<16));
+  const attacks=notes=>notes.map(({at,pitch})=>[at,pitch]);
+  assert.deepEqual(attacks(a),attacks(b));
+  assert.ok(a.every((n,i)=>n.part==='bass'&&n.duration>b[i].duration));
+});
+
+test('fractional band events schedule once, truncate at waits and resume on the new clock',()=>{
+  const starts=[];
+  const ctx={currentTime:0,sampleRate:8000,createBuffer:(c,l,r)=>({duration:l/r,getChannelData:()=>new Float32Array(l)}),
+    createBufferSource:()=>({connect(){return this;},start:(at,_,duration)=>starts.push([at,duration])}),
+    createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){}}})};
+  const audio={ctx,voices:new Set(),performanceMixer:{buses:new Map()}};
+  const band=[0,.5,1].map(at=>({at,part:'bass',pitch:36,duration:1,level:.1}));
+  const run={clock:new Clock(60,0),band,bandIndex:0,waitAt:1};
+  for(const horizon of [.16,.16,.51,.7,1])scheduleBridge(audio,run,horizon,1);
+  assert.deepEqual(starts,[[0,1],[.5,.5]]);
+  run.clock=new Clock(120,5,1);run.waitAt=Infinity;
+  scheduleBridge(audio,run,1.1,1);
+  assert.deepEqual(starts.at(-1),[5,.5]);
+});
+
+test('the five worlds share 88 unique lessons and preserve curriculum order',()=>{
+  const all=worldAreas.flatMap(a=>a.levels);
+  assert.equal(new Set(all.map(l=>l.id)).size,88);
+  assert.equal(all.length,88);
+  assert.deepEqual([0,1,2,3,4].map(w=>all.filter(l=>lessonWorld(l.id)===w).length),[8,14,48,11,7]);
+  assert.deepEqual(all.filter(l=>lessonWorld(l.id)===2),courses[0].levels);
+  for(const a of worldAreas)for(const l of a.levels){
+    const game=lessonGame(l);
+    assert.equal(game.area,a);
+    assert.equal(game.world,a.world);
+    assert.equal(game.course.levels[Number(l.id.slice(1))-1],l);
+  }
+  assert.deepEqual(['R42','R43','R45','R46','M7','M8','M9','M38','M40'].map(lessonWorld),[2,2,2,2,1,3,1,0,4]);
+});
+
+test('all 600 stages have a chapter, place and token',()=>{
+  for(const game of games){
+    const routes=Array.from({length:20},(_,i)=>adventure(game.id,i+1));
+    assert.equal(new Set(routes.map(a=>a.place)).size,4);
+    assert.equal(new Set(routes.map(a=>a.title)).size,20);
+    assert.ok(routes.every((a,i)=>a.token&&a.chapter===Math.ceil((i+1)/5)));
+  }
+});
+
+test('bridge lights follow real rests, while loot follows graded attacks only',()=>{
+  const x=generate(games.find(g=>g.id==='jump'),3,1,{});
+  const read=t=>bridgeState(x.events,t,x.end);
+  assert.equal(read(6).rest,undefined);
+  assert.equal(read(10).lit,0);
+  assert.equal(read(11).lit,1);
+  read(10).rest.played=true;
+  assert.equal(read(11).lit,0);
+  x.events[0].result={grade:3};
+  x.events[1].result={grade:0};
+  assert.equal(collected(x.events),1);
+  delete x.events[0].result;
+  assert.equal(collected(x.events),0);
+});
+
+test('vibration is optional, merges simultaneous gestures and stops on pause',()=>{
+  const pulses=[];
+  const emit=p=>pulses.push(p);
+  createFeedback({press:true},emit)('press',0);
+  const buzz=createFeedback({vibration:true,press:true,correct:true},emit);
+  buzz('press',0);buzz('correct',5);buzz('press',10);buzz('error',100);
+  buzz('correct',200);buzz('stop',210);
+  assert.deepEqual(pulses,[14,22,0]);
+});
 
 test('tempo follows the pulse in 6/8 and manual tempo works in every mode',()=>{
   assert.equal(suggestedBpm(1,{}, {timeSignature:'6/8',bpm:90}),60);

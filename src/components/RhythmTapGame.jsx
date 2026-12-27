@@ -17,6 +17,8 @@ import {
   MicOff
 } from 'lucide-react';
 import { RhythmEvaluator } from '../engine/RhythmEvaluator';
+import { usePadSettings } from './PadSettings';
+import { createFeedback } from '../gym/feedback';
 import { audioEngine, SOLFEGE_MAP } from '../engine/AudioEngine';
 import { midiManager } from '../engine/MidiManager';
 import { settingsManager } from '../engine/SettingsManager';
@@ -111,6 +113,8 @@ export default function RhythmTapGame({
   const [result, setResult] = useState(null);
   const [currentTimeMs, setCurrentTimeMs] = useState(0);
   const [activePressedPitch, setActivePressedPitch] = useState(null);
+  const padOptions=usePadSettings();
+  const pulse=React.useMemo(()=>createFeedback(padOptions),[padOptions]);
   const [accidental, setAccidental] = useState(0);
   const [midiDevices, setMidiDevices] = useState(midiManager.getConnectedDevices());
   const [notation, setNotation] = useState(level.lessonId && settingsManager.get('scoreNotation') === 'blocks'
@@ -543,6 +547,10 @@ export default function RhythmTapGame({
 
   return (
     <div className={`studio-panel exercise-panel flex flex-col select-none${running ? ' exercise-running' : ''}`}
+      data-pad-effect={padOptions.visual}
+      onPointerDown={e=>{
+        if(!micActive&&e.button===0&&e.target.closest('.lesson-key-slot button,.lesson-rhythm-pad,.exercise-tap'))pulse('press');
+      }}
       data-midi-percussion={!isMelodic && !classMode ? 'true' : undefined}>
       {/* Header */}
       <div className="exercise-header">

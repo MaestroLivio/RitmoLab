@@ -73,13 +73,13 @@ try {
   await js(`window.findButton = (match) => [...document.querySelectorAll('button')].find(b => b.innerText.includes(match));
     window.press = (match) => window.findButton(match)?.click();`);
   await waitFor(() => js(`!!document.querySelector('.home-menu')`), 'menu principale all’avvio');
-  assert.ok(await js(`!!findButton('Palestra musicale e lezioni')`), 'accesso a Impara dal menu principale');
+  assert.ok(await js(`!!findButton('Palestra e lezioni')`), 'accesso a Impara dalla Piazza');
   assert.ok(await js(`!document.querySelector('.exercise-panel')`), 'nessun esercizio avviato automaticamente');
   if (process.env.RITMOLAB_RESPONSIVE === '1') {
     await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: false });
     await js(`document.documentElement.style.fontSize = '200%';
       new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
-    assert.deepEqual(await js(`['.studio-main','.home-menu','.home-hero','.home-card','.home-path']
+    assert.deepEqual(await js(`['.studio-main','.home-menu','.home-hero','.place-city','.place-door']
       .flatMap(selector => [...document.querySelectorAll(selector)])
       .filter(el => el.scrollWidth > el.clientWidth + 2)
       .map(el => [el.className, el.scrollWidth, el.clientWidth])`), [],
@@ -272,10 +272,10 @@ try {
   }
 
   await js(`(findButton('Apprendimento') || findButton('Impara'))?.click()`);
-  await waitFor(() => js(`!!findButton('Apri tutte le lezioni')`), 'menu apprendimento');
-  await js(`press('Apri tutte le lezioni')`);
-  await waitFor(() => js(`!!document.querySelector('.level-card')`), 'elenco delle lezioni');
-  await js(`document.querySelector('.level-card').click()`);
+  for (const label of ['giungla del ritmo', 'Il battito del cuore', 'Apri lezione completa']) {
+    await waitFor(() => js(`!!findButton('${label}')`), label);
+    await js(`press('${label}')`);
+  }
   await waitFor(() => js(`!!findButton('Esegui il Ritmo')`), 'attività della lezione');
   await js(`press('Esegui il Ritmo')`);
   await waitFor(() => js(`!!findButton('Suona a tempo') && !!findButton('Ascolta la mia parte')`), 'azioni della missione');
@@ -435,9 +435,9 @@ try {
     await js(`document.querySelector('[aria-label="Chiudi area strumentario"]').click()`);
   }
   await js(`document.querySelector('[aria-label^="Elenco livelli"]').click()`);
-  await waitFor(() => js(`!!findButton('Melodia & Solmisazione')`), 'elenco delle aree melodiche');
+  await waitFor(() => js(`!!findButton('isola dei suoni')`), 'elenco dei mondi');
   if (process.env.RITMOLAB_RESPONSIVE === '1') assert.deepEqual(await noHorizontalOverflow(), []);
-  await js(`press('Melodia & Solmisazione')`);
+  await js(`press('isola dei suoni')`);
   await waitFor(() => js(`!!findButton('M1')`), 'primo livello melodico');
   await js(`press('M1')`);
   await waitFor(() => js(`document.querySelector('.studio-level-picker')?.innerText.includes('M1')`), 'livello melodico attivo');
@@ -491,7 +491,7 @@ try {
     assert.deepEqual(await noHorizontalOverflow(), []);
     await js(`press('Sblocca Tutti')`);
     await waitFor(() => js(`!document.querySelector('.studio-overlay')`), 'sblocco nel profilo di prova');
-    await js(`press('Ritmo & Body Percussion')`);
+    await js(`press('giungla del ritmo')`);
     await js(`{
       const areas = document.querySelector('.level-area-picker select');
       areas.value = '7'; areas.dispatchEvent(new Event('change', { bubbles:true }));

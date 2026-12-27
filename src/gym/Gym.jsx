@@ -8,9 +8,18 @@ import { pitchOf, sound } from './performance';
 import { Friend, Landscape } from './Scene';
 import { GameIcon } from './GameArt';
 import Session from './Session';
+import BridgeMusic from './BridgeMusic';
+import StudioListen from './StudioListen';
+import {pilotFor,compatiblePilot} from './pilotStudio';
+import {latinStyles,latinPrompts,triadIds} from './latin';
+import {accompanimentStyle} from './accompaniment';
+import {bridgeTrial,trialReport} from './bridgeBand';
 import { levelManager } from '../engine/LevelManager';
 import { courses, lessonExercise, lessonGame, missionTask, notationStages as stages, practicePassage, repertoireLesson, reviewCandidates } from './lessons';
-import { MissionTrail, Trails, WorldTrails, Workshop } from './Missions';
+import { MissionTrail, WorldTrails, Workshop } from './Missions';
+import { lessonWorld } from './lessons';
+import PadSettings from '../components/PadSettings';
+import {adventure,collected} from './adventure';
 import './gym.css';
 import { suggestedBpm } from './music';
 import TempoControl from '../components/TempoControl';
@@ -268,7 +277,7 @@ function FestivalSetup({id,plan,setPlan,bars}){
   </section>;
 }
 
-export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classMode,recordingBusy,onPhrase}){
+export default function Gym({onOpenLesson,onMissionComplete,classMode,recordingBusy,onPhrase}){
   const [db,setDb]=useState(read);
   const [error,setError]=useState('');
   const [world,setWorld]=useState(null);
@@ -288,6 +297,8 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
   const lesson=game?.lesson;
   const transfer=lesson&&repertoireLesson(lesson);
   const [practiceResult,setPracticeResult]=useState(null);
+  const [comparisons,setComparisons]=useState({});
+  const [listening,setListening]=useState({pair:['Pop','Funk'],blind:false,reverse:false});
   const drafts=useRef(new Map());
   const draftKey=`${profile}:${lesson?.id}`;
   const micMode=(lesson?lesson.section==='rhythm':world===2)?'percussion':'pitch';
@@ -315,10 +326,15 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
   };
   const nextMission=lesson&&game.course.levels[game.course.levels.indexOf(lesson)+1];
   const record=stats[game?.id]||{};
+  const route=game&&!lesson&&!o.orchestra&&adventure(game.id,level);
   const adaptive=adaptation(record.recent);
   const suggested=suggestedBpm(level,{...o,help:o.mode==='Adattiva'&&['aiuta','semplifica'].includes(adaptive)},lesson);
   const tempo=o.bpm||suggested;
   const seed=o.seed||example;
+  const [vocalStyle,setVocalStyle]=useState('');
+  const pilot=pilotFor(game,level,second,vocalStyle);
+  const triad=triadIds.includes(lesson?.id);
+  const bandStyle=pilot?.latin||vocalStyle||(triad?'original':game?.id==='fly'?'R&B':'Pop');
   const card=React.useMemo(()=>game&&!lesson?gameCard(game,level,seed,{
     ...o,...plan,bpm:tempo,single:o.single&&!o.stations,focus:o.mode==='Adattiva'?record.focus:[],
     help:o.mode==='Adattiva'&&['aiuta','semplifica'].includes(adaptive),
@@ -333,12 +349,15 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
   const stop=()=>{audio.stopPlayback();mic.stop();setCal([]);history.current=[];};
   useEffect(()=>()=>{audio.stopPlayback();},[]);
   const go=g=>{
+    setVocalStyle('');
+    setComparisons({});
+    setListening({pair:['Pop','Funk'],blind:false,reverse:false});
     stop();setGame(g);setPlan({});setResult(null);setPracticeResult(null);setLevel(stats[g?.id]?.next||1);
     if(o.spoken&&g&&window.speechSynthesis){
       const msg=new SpeechSynthesisUtterance(g.hint);msg.lang='it-IT';window.speechSynthesis.speak(msg);
     }
   };
-  const start=(demo=false,l=level,roundSeed=seed,replay=null,practice=null,guided=false)=>{
+  const start=(demo=false,l=level,roundSeed=seed,replay=null,practice=null,guided=false,studio=null)=>{
     const options={...o,...plan,demo,center:cal[0],high:cal[1],low:cal[2],focus:o.mode==='Adattiva'?record.focus:[],
       help:o.mode==='Adattiva'&&['aiuta','semplifica'].includes(adaptive)};
     if(options.mode==='Classe'){
@@ -350,16 +369,40 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
     if(options.stations)options.single=false;
     if(lesson)Object.assign(options,{orchestra:false,second});
     if(replay)Object.assign(options,replay);
+    if(replay?.pilot&&(mic.micActive||recordingBusy)){
+      setError('Spegni il microfono e termina la registrazione prima di ripetere la prova Studio.');
+      return;
+    }
     if(guided)Object.assign(options,{mode:'Passo dopo passo',help:true,hide:true,limit:undefined,
       bpm:Math.min(80,tempo),orchestra:false,stations:false,teams:false});
     const base=lesson?lessonExercise(practice?{...game,lesson:practice.lesson,name:practice.name}:game,options):generate(game,l,roundSeed,options);
     const exercise=guided?guidedPair(base):base;
+    if(studio){
+      if(pilot?.vocalGame||triad)options.vocalStyle=vocalStyle;
+      if(recordingBusy||mic.micActive||!compatiblePilot(exercise,options,mic.micActive)){
+        setError('La base richiede la partitura originale. Controlla tempo, note, registro e durata oppure usa Gioca.');
+        return;
+      }
+      options.pilot=true;
+      options.freeVoice=studio==='voice';
+      options.ensemble=false;
+      if(options.freeVoice)options.hide=true;
+      setError('');
+    }
     exercise.micMode=micMode;
     audio.stopPlayback();
     audio.init();
     audio.ctx.resume().catch(()=>setError('Tocca di nuovo per attivare l’audio.'));
     setResult(null);setRound({exercise,options,practice,guided,micUsed:mic.micActive&&!options.stations});
   };
+  function compareBridge(style){
+    const exercise=bridgeTrial(style);
+    const options={...o,bridgeTrial:true,bridgeStyle:style,mode:'Avventura',click:false,harp:false,
+      teams:false,stations:false,orchestra:false,hide:true,help:false,stage:exercise.stage};
+    audio.stopPlayback();
+    audio.init();
+    setRound({exercise,options,comparison:style});
+  }
   function finishMission(data){
     const passed=data.hit>=(o.goal||80);
     const save=passed&&!classMode&&!o.stations&&!o.teams&&!o.orchestra&&!['Allenamento','Zen','Classe'].includes(o.mode);
@@ -380,8 +423,12 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       setResult(previous=>({...previous,retryScore:data.accuracy}));
       return;
     }
-    if(round.options.demo)return;
+    if(round.options.demo||round.options.freeVoice)return;
     stop();
+    if(round.comparison){
+      setComparisons(prev=>({...prev,[round.comparison]:{...trialReport(x),bpm:x.bpm}}));
+      return;
+    }
     if(round.guided){
       setPracticeResult({guided:true,level,seed:x.seed});
       return;
@@ -409,13 +456,15 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       observations.current.set(game.id,sample);
       if(sample.repeated)suggestion=sample.pair;
     }
-    setResult({...data,seed:x.seed,next,song,action,replay:round.options,echo:lastEcho(x),bpm:x.bpm,review,suggestion,
+    const loot=collected(x.events);
+    setResult({...data,loot,seed:x.seed,next,song,action,replay:round.options,echo:lastEcho(x),bpm:x.bpm,review,suggestion,
       gift:collective||o.quiet||o.mode==='Solo visuale'?null:souvenir(x)});
     if(!collective&&!['Allenamento','Zen'].includes(o.mode)){
       const stars={...record.stars,[level]:Math.max(record.stars?.[level]||0,data.stars)};
       const skills={...player.skills};
       for(const [name,n] of Object.entries(data.skills))skills[name]=[...(skills[name]||[]),n].slice(-5);
-      store({skills,stats:{...stats,[game.id]:{stars,next,recent,focus:data.focus,attempts:(record.attempts||0)+1,
+      const tokens=route?{...record.tokens,[level]:Math.max(loot,record.tokens?.[level]||0)}:record.tokens;
+      store({skills,stats:{...stats,[game.id]:{stars,tokens,next,recent,focus:data.focus,attempts:(record.attempts||0)+1,
         best:Math.max(record.best||0,data.best),last:{...data,stage:x.stage}}}});
     }
   }
@@ -428,7 +477,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       ['kick','snare','hat','tambourine','conga','triangle'];
   const classes=`gym ${o.upper?'gym-upper':''} ${o.big?'gym-big':''} ${o.contrast?'gym-contrast':''} ${o.still?'gym-still':''}`;
   if(directing)return <section className={classes}><ClassPlan prefs={o} close={()=>setDirecting(false)}/></section>;
-  if(round)return <div className={classes}><Session {...round} mic={mic.micActive&&!round.options.demo&&!round.options.stations} onEnd={complete} onExit={()=>{stop();setRound(null);}}/></div>;
+  if(round)return <div className={classes}><Session {...round} mic={mic.micActive&&!round.options.demo&&!round.options.stations&&!round.options.pilot} onEnd={complete} onExit={()=>{stop();setRound(null);}}/></div>;
   const versions=player.versions || (player.song?[player.song]:[]);
   const save=song=>store({versions:[...versions,song],song:undefined});
   return <section className={classes} style={{'--tone':worlds[world]?.[2]||'#453588'}}>
@@ -438,6 +487,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
         else if(game)go(null);else setWorld(null);
       }}>← {lesson?origin==null?'Mappa':'Mondo':game?'Giochi':'Mappa'}</button>}
       <h2>{game?.name||worlds[world]?.[0]||'Palestra musicale'}</h2>
+      {world!=null&&!result&&<StudioListen game={game} level={level} world={world} options={o} busy={recordingBusy||mic.micActive}/>}
       {!o.hide&&<strong>★ {count}</strong>}
       <Select title="Profilo" value={profile} items={Array.from({length:30},(_,i)=>String(i+1))}
         change={id=>{if(recordingBusy)return setError('Termina la registrazione prima di cambiare profilo.');stop();selectProfile(id);}}/>
@@ -445,8 +495,10 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
     {error&&<p role="alert">{error}</p>}
     {world==null?<><div className="gym-tools">
       <button onClick={()=>{stop();setDirecting(true);}}>Regia docente</button>
+      <label>Volume temi Studio <input type="range" min="0" max="100" step="5" value={Math.round(100*(o.studioVolume??.75))}
+        onChange={e=>edit({studioVolume:Number(e.target.value)/100})}/> {Math.round(100*(o.studioVolume??.75))}%</label>
       <button aria-pressed={!!o.hide} onClick={()=>edit({hide:!o.hide})}>{o.hide?'Mostra punti':'Nascondi punti'}</button>
-    </div><Trails status={status} open={l=>openMission(l,null)}/>
+    </div>
       {review&&<div className="gym-tools">
         <strong>{review.days>=7?'Ripasso dopo una settimana':'Ripasso del giorno'} · {review.lesson.id} · {review.lesson.title}</strong>
         <span>Ultima conclusione: {review.days===1?'ieri':`${review.days} giorni fa`}.</span>
@@ -463,10 +515,6 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
         <strong>{name}</strong><span>{friend}{!o.hide&&` · ★ ${total(i)}/360`}</span>
       </button>)}
     </div>
-      <div className="gym-tools">
-        <button onClick={()=>onOpenLessons('rhythm')}>Apri tutte le lezioni di ritmo</button>
-        <button onClick={()=>onOpenLessons('melody')}>Apri tutte le lezioni di melodia</button>
-      </div>
       {versions.map((song,i)=><div key={i}>Creazione {i+1}<Studio song={song} save={save}/></div>)}
       <details className="gym-options"><summary>Il mio album musicale · profilo {profile}</summary>
         <p>Le prove indicano cosa hai fatto con gli aiuti disponibili. Prova la stessa idea in un canto nuovo.</p>
@@ -498,6 +546,8 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       </button>)}
     </div></>:result?<div className="gym-results">
       <Friend world={world} happy/>
+      <StudioListen game={game} level={level} world={world} result={result} options={o} busy={recordingBusy||mic.micActive}/>
+      {route&&!o.hide&&o.mode!=='Zen'&&<p>{route.title} · Raccolta: {route.token} × {result.loot}</p>}
       {lesson&&<h3>{result.save?'Missione completata!':result.passed?'Prova riuscita · senza salvataggio':'Riproviamo insieme'}</h3>}
       {!lesson&&o.orchestra?<h3>Insieme fino alla fine!</h3>:o.mode==='Zen'||o.hide?<h3>Fine della prova</h3>:lesson&&lesson.type!=='tap'?
         <p>{'★'.repeat(result.stars)} · {result.score} punti · {result.firstCorrect?'Al primo tentativo':`Riuscita dopo ${result.attempts} tentativi`}</p>:<>
@@ -517,7 +567,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       </>}
       {lesson?<div className="gym-tools">
         <button onClick={()=>setResult(null)}>Rigioca</button>
-        {nextMission&&<button className="gym-primary" onClick={()=>openMission(nextMission)}>Prossima missione · {nextMission.id}</button>}
+        {nextMission&&<button className="gym-primary" onClick={()=>openMission(nextMission,lessonWorld(nextMission.id))}>Prossima missione · {nextMission.id} · {worlds[lessonWorld(nextMission.id)][0]}</button>}
         <button onClick={()=>{go(null);setWorld(world);}}>Gioca con {worlds[world][1]}</button>
       </div>:<div className="gym-tools"><button onClick={()=>start(false,level,result.seed,result.replay)}>Rigioca</button>
         {!o.seed&&<button onClick={()=>{stop();setExample(example%999999+1);setResult(null);}}>Varia la sequenza</button>}
@@ -582,11 +632,23 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
           `${practiceResult.bpm} BPM · Risposte corrette ${practiceResult.accuracy}% · A tempo ${practiceResult.timing==null?'–':practiceResult.timing+'%'}${practiceResult.previous!=null?` · Prova precedente: ${practiceResult.previous}% corrette`:''}`}</p>}
       </section>}
       <div className="gym-tools"><Friend world={world} costume={o}/><strong>{lesson&&lesson.type!=='tap'?missionTask(lesson):!lesson&&o.orchestra?'Ogni gruppo segue una corsia. Suonate sulla linea.':game.hint}</strong></div>
-      {!lesson&&<div className="gym-levels">{levels.map(l=><button key={l} aria-pressed={l===level} onClick={()=>setLevel(l)}>
+      {route&&<div className="gym-tools"><strong>Capitolo {route.chapter} · {route.place} — {route.title}</strong>
+        {!o.hide&&o.mode!=='Zen'&&<span>Raccolta: {route.token} · Record {record.tokens?.[level]||0}</span>}
+        {route.bridge&&<p>Porta la lucciola al villaggio. Tieni premuto sulle assi lunghe e lascia dormire il geco nelle pause.</p>}
+      </div>}
+      {!lesson&&<div className="gym-levels">{levels.map(l=><button key={l} title={adventure(game.id,l)?.title} aria-pressed={l===level} onClick={()=>setLevel(l)}>
         {l}{!o.hide&&<small>{'★'.repeat(record.stars?.[l]||0)|| (l%5===0?'◆':'·')}</small>}
       </button>)}</div>}
       {card&&<p><strong>Livello {level} · {card.phase}</strong> · {o.single||['Passo dopo passo','Zen'].includes(o.mode)?'Al tuo ritmo':`Circa ${card.seconds} s`} · {card.strategy}</p>}
       {card&&!o.orchestra&&<FestivalSetup id={game.id} plan={plan} setPlan={setPlan} bars={card.bars}/>}
+      {accompanimentStyle(game,level)&&!o.quiet&&!o.orchestra&&!o.single&&!mic.micActive&&
+        !['Solo visuale','Solo ascolto','Passo dopo passo','Zen'].includes(o.mode)&&
+        <label className="gym-tools"><input type="checkbox" checked={!!o.ensemble} onChange={e=>edit({ensemble:e.target.checked})}/>
+          Band adattiva · {accompanimentStyle(game,level)} · sintesi locale durante la prova
+        </label>}
+      {route?.bridge&&<BridgeMusic options={o} edit={edit} seed={seed} meter={card.meter} useExample={()=>setExample(1)}
+        listening={listening} setListening={setListening}
+        compare={compareBridge} results={comparisons} clear={()=>setComparisons({})}/>}
       {card&&!o.simple&&<details className="gym-options">
         <summary>{card.phase} · {card.bars} battute in {card.meter} · {card.actions} azioni</summary>
         <p>Comandi: {card.keys.join(' · ')}. {card.vocal?'Puoi usare la voce o i tasti.':''}
@@ -603,7 +665,7 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       {(lesson?lesson.section==='melody'&&lesson.type==='tap':world!==2&&!['detect','conduct'].includes(game.id)&&!o.orchestra)&&
         <NotePractice game={game} level={level} options={{...o,bpm:tempo}} cal={cal}/>}
       <div className="gym-tools">
-        <b>{lesson?game.course.shortTitle:`${mission(level)} · ${level}`} · Do maggiore</b>
+        <b>{lesson?worlds[world][0]:`${mission(level)} · ${level}`} · Do maggiore</b>
         <Select title="Modalità" value={o.mode} items={modes} change={mode=>edit({mode,teams:false,orchestra:false,stations:false})}/>
         {(!lesson||lesson.type==='tap')&&<Select title="Notazione" value={o.stage} items={[['','Progressiva'],...stages.map((s,i)=>[i+1,s])]} change={stage=>edit({stage:+stage||undefined})}/>}
         <Select title="Strumento" value={o.instrument} items={[['','Del mondo'],...Object.entries(instruments).slice(0,13)]} change={instrument=>edit({instrument})}/>
@@ -617,6 +679,28 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
         {!lesson&&!classMode&&!o.orchestra&&!o.stations&&!o.teams&&!['Classe','Solo visuale','Solo ascolto'].includes(o.mode)&&
           <button onClick={()=>start(false,level,seed,null,null,true)}>Due azioni guidate · senza stelle</button>}
       </div>
+      {pilot&&!o.quiet&&o.studioVolume!==0&&!o.single&&!o.orchestra&&!o.teams&&!o.stations&&
+        ['Avventura','Allenamento','Concerto'].includes(o.mode)&&
+        <section className="gym-passage" aria-label="Suona e canta con la base Studio">
+          <strong>Base Studio · {pilot.bpm} BPM · {pilot.id==='drum'?'Sequenza 1 · 12 battute senza cassa':
+            pilot.latin?`${latinStyles[pilot.latin]} · ${pilot.bars} battute in ${pilot.beats}/4`:
+            pilot.vocalGame?'12 battute · respira ogni 4':
+            pilot.id==='R1'?'4 battute senza battito di mani':pilot.id==='M25'?`Tu: voce ${second?2:1} · ascolta la voce ${second?1:2}`:
+            ['M1','M2'].includes(pilot.id)?'4 battute · Do e Mi':'4 battute · Do, Mi e Sol'}</strong>
+          {(pilot.vocalGame||triad||pilot.latin)&&<div className="gym-tools">
+            {!pilot.latin&&<Select title="Stile della base" value={bandStyle}
+              items={[...(triad?[['original','Base originale']]:['Pop','R&B']),...Object.entries(latinStyles)]} change={setVocalStyle}/>}
+            {!o.simple&&<small>{latinPrompts[bandStyle]||'Cambia stile e ascolta il basso. Quale ritmo ti aiuta a rientrare?'}</small>}
+          </div>}
+          {mic.micActive||recordingBusy?<p>Termina la registrazione e spegni il microfono per usare la base.</p>:
+            tempo!==pilot.bpm?<p>Imposta il tempo a {pilot.bpm} BPM per suonare con la base.</p>:
+            pilot.id==='drum'&&(o.pattern!=null||o.seed&&o.seed!==1||o.meter&&o.meter!=='4/4'||o.limit||o.seconds)?
+              <p>Per questa base scegli ritmo automatico, sequenza 1, 4/4 e durata standard.</p>:
+            <div className="gym-tools">
+              <button onClick={()=>start(false,level,pilot.id==='drum'?1:seed,null,null,false,'play')}>Suona con la base MP3</button>
+              {(pilot.vocalGame||lesson?.section==='melody')&&<button onClick={()=>start(false,level,seed,null,null,false,'voice')}>Canta senza punteggio</button>}
+            </div>}
+        </section>}
       {practiceResult?.guided&&practiceResult.level===level&&practiceResult.seed===seed&&
         <p role="status">Prova guidata conclusa. Ora prova il livello con le tue impostazioni.</p>}
       {(lesson?lesson.type==='tap':world===1||['quest','final','body','drum','duel'].includes(game.id))&&
@@ -656,7 +740,10 @@ export default function Gym({onOpenLessons,onOpenLesson,onMissionComplete,classM
       <Controls o={o} edit={edit} teacher presets={player.presets} savePresets={presets=>store({presets})}/>
       </>}
     </>}
-    {!result&&<Controls o={o} edit={edit}/>}
+    {!result&&<><details className="gym-options"><summary>Effetti dei tasti e vibrazione</summary>
+      <PadSettings/>
+      <label><input type="checkbox" checked={!!o.safe} onChange={e=>edit({safe:e.target.checked})}/> Senza pericoli</label>
+    </details><Controls o={o} edit={edit}/></>}
   </section>;
 }
 function defaultsReset(o){return {...Object.fromEntries(Object.keys(o).map(k=>[k,undefined])),...defaults};}

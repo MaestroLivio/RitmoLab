@@ -1,4 +1,5 @@
 import { clamp, instruments } from './music.js';
+import { scheduleBridge } from './bridgeBand.js';
 
 // Physical output time, display offset and response offsets are independent.
 export class Clock {
@@ -186,11 +187,17 @@ export function schedule(audio,exercise,run,options) {
     if(options.mode==='Solo visuale'||clock.at(beat)<now-.05)return;
     sound(audio,key,clock.at(beat),length*clock.period,voice,volume);
   };
+  if(run.band&&!run.studio&&options.mode!=='Solo visuale'&&!options.quiet)
+    scheduleBridge(audio,run,horizon,game.id==='jump'&&exercise.level===3?options.bridgeVolume??1:options.studioVolume??.75);
   while(run.tick<horizon){
     const t=run.tick++;
     const down=t%beats===0;
     if(t===end&&game.id==='final'&&exercise.programme)continue;
     if(t<run.resume||t<0||options.click)play(down?'accent':'tick',t,.2,null,.38);
+    if(options.freeVoice&&t===run.resume-2){
+      const first=events.find(e=>!e.rest&&e.at>=run.resume);
+      if(first)play(first.target,t,.7,'piano',.32);
+    }
     if(t<run.resume||t<0)continue;
     if(t===end){
       if(exercise.phrase)continue;
@@ -198,6 +205,7 @@ export function schedule(audio,exercise,run,options) {
       for(const n of opening?[0,4,12]:[0,4,7,12])play(root+n,t,1,'piano',.26);
       continue;
     }
+    if(run.band||run.studio)continue;
     const [bass,harmony=bass]=exercise.backing?.[t]||[];
     const section=exercise.programme?.[Math.floor(t/(2*beats))%4];
     if(['high','hunt','detect','echo','fly','sing'].includes(section))continue;
@@ -214,13 +222,15 @@ export function schedule(audio,exercise,run,options) {
   }
   while(run.cue<cues.length&&cues[run.cue].at<horizon){
     const c=cues[run.cue++];
+    // Keep the partner in a duet, but leave the singer's melody out of Studio.
+    if(run.pilot?.vocalGame)continue;
     play(c.key,c.at,c.duration,c.sound,c.volume);
   }
   while(run.guide<events.length&&events[run.guide].at<horizon){
     const e=events[run.guide++];
     if(e.rest||options.orchestra&&run.enabled.size&&!run.enabled.has(e.target))continue;
     if(options.orchestra||options.demo||options.mode==='Solo ascolto'&&!['hunt','high','detect','twins'].includes(e.kind))
-      play(e.target,e.at,e.duration*.8,e.sound,e.accent?.55:.39);
+      play(run.band&&e.target==='Salta'?'kick':e.target,e.at,e.duration*.8,e.sound,e.accent?.55:.39);
   }
 }
 

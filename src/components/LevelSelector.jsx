@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { lessonWorld, worldAreas } from '../gym/lessons';
+import { worlds } from '../gym/music';
 import {
   Star,
   Lock,
@@ -10,7 +12,6 @@ import {
   Sparkles,
   ChevronLeft,
   Music,
-  Activity
 } from 'lucide-react';
 import { levelManager } from '../engine/LevelManager';
 import MusicWorld from './MusicWorld';
@@ -24,40 +25,16 @@ export default function LevelSelector({
   initialTab = null,
   initialArea = null,
 }) {
-  const [activeTab, setActiveTab] = useState(() =>
-    initialTab || (currentLevelId?.startsWith('M') ? 'melody' : 'rhythm'));
+  const [world,setWorld]=useState(()=>initialTab==='rhythm'?2:
+    initialTab==='melody'&&!currentLevelId?.startsWith('M')?0:lessonWorld(currentLevelId)??2);
   const [selectedArea, setSelectedArea] = useState(initialArea ?? null);
   const [showTeacherModal, setShowTeacherModal] = useState(false);
   const [importJsonText, setImportJsonText] = useState('');
 
-  // The main menu can deep-link to a pathway and area.
-  useEffect(() => {
-    if (initialTab) setActiveTab(initialTab);
-    setSelectedArea(initialArea ?? null);
-  }, [initialTab, initialArea]);
-
-  const rhythmicLevels = levelManager.getRhythmicLevels();
-  const melodicLevels = levelManager.getMelodicLevels();
   const stats = levelManager.getOverallStatistics();
-
-  const currentList = activeTab === 'rhythm' ? rhythmicLevels : melodicLevels;
-
-  // Group levels by areaNumber
-  const groupedAreas = React.useMemo(() => {
-    const map = new Map();
-    currentList.forEach(lvl => {
-      const key = `${lvl.areaNumber}_${lvl.areaTitle}`;
-      if (!map.has(key)) {
-        map.set(key, {
-          areaNumber: lvl.areaNumber,
-          areaTitle: lvl.areaTitle,
-          levels: []
-        });
-      }
-      map.get(key).levels.push(lvl);
-    });
-    return Array.from(map.values());
-  }, [currentList]);
+  const groupedAreas = worldAreas.filter(a=>a.world===world).map(a=>({
+    ...a,areaTitle:a.name,levels:a.levels.map(l=>levelManager.getLevelById(l.id)),
+  }));
   const activeArea = groupedAreas.find(area => area.areaNumber === selectedArea)
     || groupedAreas.find(area => area.levels.some(level => level.id === currentLevelId))
     || groupedAreas[0];
@@ -103,7 +80,7 @@ export default function LevelSelector({
             </button>
           )}
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-800 tracking-tight"><MusicWorld world={activeTab==='melody'?1:2} stars={stats.totalStarsEarned}/> Apprendimento</h1>
+            <h1 className="text-2xl font-black text-slate-800 tracking-tight"><MusicWorld world={world} stars={stats.totalStarsEarned}/> Apprendimento</h1>
             <span className="text-xs font-black bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
               88 Livelli Totali
             </span>
@@ -140,35 +117,10 @@ export default function LevelSelector({
         </div>
       </div>
 
-      {/* Tabs: Ritmo (48) vs Melodia (40) */}
       <div className="level-panel-section flex flex-wrap items-center bg-white/70 border-b border-amber-200 gap-1">
-        <button
-          onClick={() => { setActiveTab('rhythm'); setSelectedArea(null); }}
-          aria-pressed={activeTab === 'rhythm'}
-          className={`pb-3 px-4 font-black text-sm flex items-center gap-2 border-b-4 transition-all ${
-            activeTab === 'rhythm'
-              ? 'border-sky-500 text-sky-900'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-          }`}
-        >
-          <Activity className="w-4 h-4" />
-          <span>Parte A: Ritmo & Body Percussion</span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">48</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('melody'); setSelectedArea(null); }}
-          aria-pressed={activeTab === 'melody'}
-          className={`pb-3 px-4 font-black text-sm flex items-center gap-2 border-b-4 transition-all ${
-            activeTab === 'melody'
-              ? 'border-purple-500 text-purple-900'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-          }`}
-        >
-          <Music className="w-4 h-4" />
-          <span>Parte B: Melodia & Solmisazione</span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">40</span>
-        </button>
+        {worlds.map(([name,,tone],i)=><button key={name} aria-pressed={world===i}
+          className="p-3 font-bold rounded-xl" style={{background:world===i?tone:'white',color:world===i?'white':tone}}
+          onClick={()=>{setWorld(i);setSelectedArea(null);}}>{world===i?'✓ ':''}{name}</button>)}
       </div>
 
       {/* Level List / Grouped Areas */}

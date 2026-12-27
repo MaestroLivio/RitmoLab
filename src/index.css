@@ -1906,7 +1906,7 @@ button { touch-action: manipulation; }
   /* Long Italian labels and 200% text must break instead of widening the page. */
   overflow-wrap: anywhere;
 }
-.home-menu :is(.home-card, .home-path, .home-tool) { min-inline-size: 0; }
+.home-menu .home-path { min-inline-size: 0; }
 .home-menu button { min-inline-size: 0; }
 .home-subnav {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -1979,39 +1979,6 @@ button { touch-action: manipulation; }
   box-shadow: 0 6px 14px rgba(87, 52, 166, .24);
 }
 .home-continue-button:hover, .home-continue-button:focus-visible { background: #442587; }
-.home-group { display: grid; gap: .45rem; }
-.home-group-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .8rem; }
-.home-group-heading h2 { font-size: 1.02rem; font-weight: 900; color: #302358; }
-.home-group-heading span { font-size: .72rem; font-weight: 800; color: #8d7bae; }
-.home-card-grid { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); }
-.home-card {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start;
-  gap: .55rem;
-  padding: .8rem;
-  border: 1px solid #e0d6f3; border-radius: 1rem; background: #fff;
-  text-align: start; color: #302358;
-  box-shadow: 0 2px 9px rgba(53, 31, 94, .05);
-  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
-}
-.home-card:hover, .home-card:focus-visible { transform: translateY(-2px); border-color: #b9a3e3; box-shadow: 0 10px 24px rgba(53, 31, 94, .12); }
-.home-card-primary { background: linear-gradient(130deg, #f3edff, #fff); border-color: #cdbaf0; }
-.home-card-studio { background: linear-gradient(130deg, #fff5e1, #fff); border-color: #f0d9a6; }
-.home-card-icon {
-  display: grid; place-items: center; inline-size: 2.6rem; block-size: 2.6rem;
-  border-radius: .8rem; background: #efe7ff; color: #5734a6;
-}
-.home-card-studio .home-card-icon { background: #ffedc2; color: #925b00; }
-.home-card-copy { display: grid; gap: .12rem; min-inline-size: 0; }
-.home-card-eyebrow { font-size: .64rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #8d63c9; }
-.home-card-studio .home-card-eyebrow { color: #b06c00; }
-.home-card-copy strong { font-size: .95rem; font-weight: 900; line-height: 1.2; }
-.home-card-description { font-size: .76rem; line-height: 1.45; color: #67568a; }
-.home-card-meta { margin-top: .18rem; font-size: .68rem; font-weight: 800; color: #4c2a92; }
-.home-card-action {
-  grid-column: 2; display: inline-flex; align-items: center; gap: .3rem;
-  margin-top: .15rem; font-size: .72rem; font-weight: 900; color: #5734a6;
-}
-.home-card-studio .home-card-action { color: #925b00; }
 .home-path-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); }
 .home-path {
   display: grid; gap: .5rem;
@@ -2074,18 +2041,6 @@ button { touch-action: manipulation; }
 .home-skip-note > svg { flex: none; margin-top: .1rem; color: #b45309; }
 .home-skip-note strong { font-weight: 900; }
 .home-footer-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
-.home-tool-row { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
-.home-tool {
-  display: flex; align-items: center; gap: .55rem;
-  padding: .65rem .75rem; border: 1px solid #e0d6f3; border-radius: .85rem;
-  background: #fff; text-align: start; color: #302358;
-  transition: border-color 140ms ease, background-color 140ms ease;
-}
-.home-tool:hover, .home-tool:focus-visible { background: #faf7ff; border-color: #b9a3e3; }
-.home-tool > svg { flex: none; color: #5734a6; }
-.home-tool span { display: grid; gap: .05rem; min-inline-size: 0; }
-.home-tool strong { font-size: .8rem; font-weight: 900; }
-.home-tool small { font-size: .68rem; line-height: 1.35; color: #75668f; }
 .home-note {
   display: flex; flex-wrap: wrap; align-items: center; gap: .3rem;
   padding-block: .2rem; font-size: .68rem; font-weight: 700; color: #8d7bae;
@@ -2150,7 +2105,6 @@ button { touch-action: manipulation; }
   .home-area-button { grid-template-columns: auto minmax(0, 1fr) auto; }
   .home-area-button > svg { display: none; }
   .home-area-done { grid-column: 2; justify-self: start; }
-  .home-card { grid-template-columns: auto minmax(0, 1fr); }
   .home-path > header { grid-template-columns: auto minmax(0, 1fr); }
 }
 

@@ -55,14 +55,14 @@ export function Crystals({exercise,beat}){
   </g>;
 }
 
-export function Log({event:e,width,held}){
+export function Log({event:e,width,held,showLabel=true}){
   const w=Math.max(9,width-5);
   return <g stroke="#523145" strokeWidth="3">
     <rect y="14" width={w} height="35" rx="9" fill={held?'#ffd054':'#ca7937'}/>
     <path d={`M6 22H${w-4}`} stroke="#ffe0a2" strokeLinecap="round"/>
     {Array.from({length:Math.ceil(e.duration)-1},(_,i)=><path key={i} d={`M${width*(i+1)/e.duration} 14v35`} strokeDasharray="4 3"/>)}
     {e.hold&&<path d={`M${w} 12V-27l-19 9 19 9`} fill="#fff9ed"/>}
-    {w>52&&<text x={w/2} y="4" stroke="none" fontSize="18">{e.hold?'Tieni':'Salta'}</text>}
+    {showLabel&&w>52&&<text x={w/2} y="4" stroke="none" fontSize="18">{e.hold?'Tieni':'Salta'}</text>}
   </g>;
 }
 

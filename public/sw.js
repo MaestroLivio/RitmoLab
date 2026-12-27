@@ -1,8 +1,20 @@
 // Bump this string on every release. A new worker installs and deletes the
 // previous cache; network-first navigation below prevents a cached, old index
 // from pointing to asset files that the new deploy has already removed.
-const CACHE_NAME = 'ritmolab-shell-v1.24.0';
+const CACHE_NAME = 'ritmolab-shell-v1.25.0';
 const APP_SHELL = [
+  ...['bossa','samba','son','cha'].flatMap(style=>[1,2,3,'triade'].map(n=>`./samples/piloti/${style}-${n}.mp3`)),
+  ...['bossa-r5','bossa-r6','samba-r9','bossa-r11','samba-r12','samba-r21','bossa-m19','bossa-m20','samba-m21','samba-m35']
+    .map(id=>`./samples/piloti/${id}.mp3`),
+  ...['fly-1','fly-2','fly-3','sing-1','sing-2','sing-3','m3','m4','m5','m6','m7'].map(id=>`./samples/piloti/${id}.mp3`),
+  ...['do-mi','battito','bordone','duetto','tamburo'].map(id=>`./samples/piloti/${id}.mp3`),
+  ...('piazza mondo-0 mondo-1 mondo-2 mondo-3 mondo-4 hunt high echo detect bridge twins '+
+    'fly sing answer lift slide choir drum jump body crazy train duel drop staff post rock build run '+
+    'conduct band quest compose master final studio-pop studio-rnb studio-funk studio-jazz studio-blues '+
+    'studio-rock studio-rap saluto festa').split(' ').map(id=>`./samples/studio/${id}.mp3`),
+  './samples/ponte-pop-live.mp3', './samples/ponte-funk-live.mp3',
+  './samples/ponte-rnb-live.mp3', './samples/ponte-rap-live.mp3', './samples/ponte-rock-live.mp3',
+  './samples/ponte-blues-live.mp3', './samples/ponte-jazz-live.mp3',
   './manifest.webmanifest', './icons/ritmolab.svg',
   './fonts/Bravura.woff2',
   './samples/shh.mp3', './samples/choir-55.mp3', './samples/choir-60.mp3',

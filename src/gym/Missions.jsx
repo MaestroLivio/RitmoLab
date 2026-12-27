@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { audioEngine as audio } from '../engine/AudioEngine';
 import { getMeter, toMidi } from '../engine/Transport';
 import { checkWrittenExercise, writtenModel } from '../engine/WrittenExercise';
-import { courses, keyFor, replaceTile, tile, values, voiceOf, workshopKeys } from './lessons';
+import { worldAreas, keyFor, replaceTile, tile, values, voiceOf, workshopKeys } from './lessons';
 import { label, nameOf, worlds } from './music';
 import { sound } from './performance';
 import { Friend, Landscape, ink } from './Scene';
@@ -10,31 +10,18 @@ import { Friend, Landscape, ink } from './Scene';
 const done=(levels,status)=>levels.filter(l=>status(l).completed).length;
 const actions={tap:'Esegui',build:'Ricostruisci',compose:'Inventa',dictation:'Ascolta e trova'};
 const short=l=>l.title.split(' · ').at(-1);
-export function Trails({status,open}){
-  return <div className="gym-trails">{courses.map(c=>{
-    const world=c.areas[0].world;
-    const n=done(c.levels,status);
-    const next=c.levels.find(l=>!status(l).completed)??c.levels[0];
-    return <button key={c.id} onClick={()=>open(next)} style={{background:worlds[world][3]}}>
-      <Landscape world={world} lights={n}/><Friend world={world} happy={n>0}/>
-      <span><strong>{c.shortTitle}</strong> · {n}/{c.levels.length} missioni
-        <progress value={n} max={c.levels.length} aria-label={`Percorso ${c.shortTitle}`}/>
-        {n===c.levels.length?'Rigioca':`${n?'Continua':'Parti'} da ${next.id}`} →</span>
-    </button>;
-  })}</div>;
-}
-
 export function MissionTrail({selected,status,open,classic,hide}){
-  const {course,area,lesson}=selected;
+  const {area,lesson}=selected;
+  const areas=worldAreas.filter(a=>a.world===area.world);
   return <>
     <div className="gym-tools">
-      <label>Viaggio · {course.shortTitle}
+      <label>{worlds[area.world][0]}
         <select value={area.areaNumber} onChange={event=>{
-          const chapter=course.areas.find(a=>a.areaNumber===Number(event.target.value));
+          const chapter=areas.find(a=>a.areaNumber===Number(event.target.value));
           open(chapter.levels.find(l=>!status(l).completed)??chapter.levels[0]);
         }}>
-          {course.areas.map(a=><option value={a.areaNumber} key={a.areaNumber}>
-            {a.areaNumber}. {a.name} · {done(a.levels,status)}/{a.levels.length}
+          {areas.map(a=><option value={a.areaNumber} key={a.areaNumber}>
+            {a.name} · {done(a.levels,status)}/{a.levels.length}
           </option>)}
         </select>
       </label>
@@ -57,8 +44,11 @@ export function MissionTrail({selected,status,open,classic,hide}){
 }
 
 export function WorldTrails({world,open,status}){
-  const areas=courses.flatMap(c=>c.areas).filter(a=>a.world===world);
-  return <div className="gym-tools"><strong>Missioni di {worlds[world][1]}</strong>
+  const areas=worldAreas.filter(a=>a.world===world);
+  const levels=areas.flatMap(a=>a.levels);
+  const next=levels.find(l=>!status(l).completed);
+  return <div className="gym-tools"><strong>Lezioni · {done(levels,status)}/{levels.length}</strong>
+    {next&&<button className="gym-primary" onClick={()=>open(next)}>Continua · {next.id}</button>}
     {areas.map(a=><button key={a.name} onClick={()=>open(a.levels.find(l=>!status(l).completed)??a.levels[0])}>
       {a.name} · {done(a.levels,status)}/{a.levels.length}
     </button>)}

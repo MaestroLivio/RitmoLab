@@ -18,13 +18,28 @@
 .gym label{display:flex;align-items:center;gap:.45rem;max-width:100%;font-weight:700;flex-wrap:wrap}
 .gym button:disabled{opacity:.6}
 .gym-tools{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;margin:.75rem 0}
+.bridge-music{padding:1rem;margin:.8rem 0;background:#fff8df;border:2px solid #25304d;border-radius:1.2rem;box-shadow:0 4px #25304d}
+.bridge-music h3{font-size:1.25rem}
+.bridge-music summary{cursor:pointer;font-weight:800;padding:.8rem 0}
+.bridge-music input[type=range]{accent-color:var(--tone);width:9rem}
+.bridge-music .gym-tools strong{min-width:10rem}
+.bridge-music .bridge-choices{gap:.5rem}
+.bridge-music .bridge-choices button{padding-inline:.6rem;transition:none}
+.bridge-attacks{display:grid;grid-template-columns:repeat(16,1fr);max-width:35rem;margin:.5rem auto;text-align:center;line-height:2}
+.bridge-attacks span{background:#fff;color:#25304d;border-block:1px solid}
+.bridge-attacks span:nth-child(4n+1){border-left:2px solid;border-radius:.5rem 0 0 .5rem}
+.bridge-attacks span:nth-child(4n){border-right:2px solid;margin-right:.22rem;border-radius:0 .5rem .5rem 0}
+.bridge-chords{display:grid;grid-template-columns:repeat(4,1fr);max-width:35rem;margin:auto;text-align:center;font-weight:700}
+.bridge-chords .current{text-decoration:underline double;text-underline-offset:.18em}
+.bridge-attacks span.current{outline:2px solid;outline-offset:-3px;background:#ffe296}
+@media(max-width:480px){
+  .bridge-music .bridge-choices button{font-size:.9rem;padding-inline:.42rem}
+}
+.gym-contrast .bridge-music{background:white;color:#101021}
 .gym-tools strong{flex:1 1 11rem}
-.gym-trails{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem}
-.gym-trails button,.gym-stage{display:flex;align-items:center;isolation:isolate;position:relative;overflow:hidden;padding:.6rem;gap:.65rem;border-radius:1.6rem;text-align:left}
-.gym-trails .gym-friend,.gym-stage .gym-friend{width:24%;max-width:7rem;flex:none}
-.gym-trails button span,.gym-stage>div{flex:1;min-width:0;background:#ffffffed;border-radius:1.2rem;padding:.7rem;font-size:.92rem}
-.gym-trails strong{font-size:1.25rem}
-.gym-trails progress{display:block;width:100%;margin:.3rem 0;accent-color:#51377e}
+.gym-stage{display:flex;align-items:center;isolation:isolate;position:relative;overflow:hidden;padding:.6rem;gap:.65rem;border-radius:1.6rem;text-align:left}
+.gym-stage .gym-friend{width:24%;max-width:7rem;flex:none}
+.gym-stage>div{flex:1;min-width:0;background:#ffffffed;border-radius:1.2rem;padding:.7rem;font-size:.92rem}
 .gym-stops{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;padding:.75rem 0 1.4rem}
 .gym-stops button{flex:1 1 5.2rem;max-width:10rem;padding:.55rem .18rem;border-radius:2rem;color:var(--tone)}
 .gym-stops button:nth-child(even){transform:translateY(.55rem)}
@@ -51,7 +66,6 @@
 .gym-ribbon span{position:absolute;inset-block:0;display:grid;place-items:center;overflow:hidden;border:1px solid white;color:white;font-size:clamp(.65rem,1.4vw,1.1rem);font-weight:850;border-radius:.4rem}
 .gym-ribbon i{position:absolute;top:-.25rem;bottom:-.25rem;border-left:4px solid #ffbe27;box-shadow:0 0 4px #473169}
 .gym-workshop [role=status]{font-weight:800;color:var(--tone);padding-top:.6rem}
-.gym:not(.gym-still) .gym-trails .gym-friend{animation:gym-bob 2s ease-in-out infinite alternate}
 .gym-tools .gym-friend,.gym-results .gym-friend{width:clamp(54px,7vw,100px)}
 .gym-options{padding:.75rem 0;border-top:1px solid #d6d4ef;margin-top:.85rem}
 .gym-options summary{font-weight:800;cursor:pointer;color:var(--tone)}
@@ -130,12 +144,48 @@ body:has(.floating-mixer:not(.expanded) .mix-stop) .gym-play header{padding-righ
 }
 .gym-pads svg{margin:auto;max-height:10vh;max-width:100%}
 .gym-pads button:active,.gym-pads button.chosen{color:white;background:var(--ink)}
+.pad-settings{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;padding:1rem;background:#fff9ed;color:#211d42;border-radius:1rem}
+.pad-settings legend{font-weight:800}
+.exercise-panel[data-pad-effect] :is(.lesson-key-slot button,.lesson-rhythm-pad,.exercise-tap):is(:active,[data-sounding=true]),
+button[data-pad-effect]:active{outline:3px solid #211d42;outline-offset:-4px}
+.exercise-panel[data-pad-effect="Potenziata"] :is(.lesson-key-slot button,.lesson-rhythm-pad,.exercise-tap):is(:active,[data-sounding=true]),
+button[data-pad-effect="Potenziata"]:active{box-shadow:inset 0 0 0 9px #ffcf34;outline:4px solid #211d42}
+.exercise-panel[data-pad-effect="Normale"] :is(.lesson-key-slot button,.lesson-rhythm-pad,.exercise-tap):is(:active,[data-sounding=true]),
+button[data-pad-effect="Normale"]:active{box-shadow:inset 0 0 0 7px white}
+.pad-settings label,.pad-settings button,.pad-settings select{min-height:44px;display:inline-flex;align-items:center;gap:.4rem}
+.pad-settings select,.pad-settings button{border:2px solid #43318d;background:white;color:#211d42;border-radius:.7rem;padding:.4rem}
+.gym-pads button{position:relative;isolation:isolate;overflow:hidden;transition:none}
+.gym-pads button:is([data-down],[data-pulse],:active){box-shadow:inset 0 0 0 4px white,inset 0 0 0 8px #211d42;color:white;background:var(--ink)}
+.gym-stations[data-feedback="Potenziata"] button:is([data-down],[data-pulse],:active){outline:4px solid #ffbc26;outline-offset:1px}
+.pad-hold{position:absolute;height:10px;bottom:6px;left:0;background:#ffdd52;border:2px solid #211d42;border-radius:6px}
+@media(prefers-reduced-motion:no-preference){
+  .gym-stations:not([data-feedback="Discreta"]) .gym-pads button:is([data-down],[data-pulse],:active)::after{
+    content:"";position:absolute;inset:0;border:5px solid #ffffff85;pointer-events:none;border-radius:inherit;z-index:-1;
+    animation:pad-wave .28s ease-out forwards;
+  }
+  @keyframes pad-wave{from{transform:scale(.3);opacity:1}to{transform:scale(1);opacity:0}}
+}
 .gym-overlay{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:1rem;background:#f3f5ffed}
 .gym-upper{text-transform:uppercase}
 .gym-big,.gym-lim{font-size:clamp(1.1rem,2vw,2rem)}
 .gym-big .gym-pads button,.gym-lim .gym-pads button{min-height:16vh;font-size:clamp(1.15rem,3vw,3rem)}
 .gym-contrast :is(button,input,select){border-color:#101021}
-.gym-contrast .gym-pads button:not(.chosen){color:#101021}
+.gym-contrast .gym-pads button:not(.chosen,[data-down],[data-pulse],:active){color:#101021}
+.gym-contrast .gym-pads button:is([data-down],[data-pulse],:active){background:#101021;color:white}
+.gym-bridge{
+  background:
+    radial-gradient(ellipse at 38% 24%,#ffed93 0 2px,transparent 3px) 0 0/91px 73px repeat-x,
+    radial-gradient(ellipse at 50% 0,#257b59 0 50%,transparent 51%) 0 0/107px 94px repeat-x,
+    radial-gradient(ellipse at 50% 0,#20715d 0 52%,transparent 53%) 22px 0/144px 155px repeat-x,
+    radial-gradient(ellipse 32px 5px at 50% 50%,transparent 88%,#8fe6dc 92%,transparent 100%) 0 98%/120px 54px repeat-x,
+    radial-gradient(ellipse 22px 4px at 50% 50%,transparent 85%,#8fe6dc 90%,transparent 100%) 50px 87%/138px 48px repeat-x,
+    linear-gradient(#165d51 0 42%,#16768a 42% 70%,#104969);
+  container-type:inline-size;display:grid;place-items:center;
+}
+.gym-bridge .gym-track{display:block;max-height:53cqw;min-height:0}
+@container (max-width:520px){
+  .gym-bridge .bridge-log text{font-size:23px}
+}
 .gym-still *{animation:none!important;transition:none!important}
 @media(max-width:760px){
   .gym-map{flex-wrap:wrap;justify-content:center;padding:.7rem;gap:.7rem}

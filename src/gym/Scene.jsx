@@ -6,6 +6,7 @@ import { degree, label, nameOf, shapes, worlds, clamp, voiceHeight, vocalY, pitc
 import { position, turnAt } from './performance';
 import { notation, Score } from './Score';
 import { Baton, Crystals, Envelope, Log } from './PilotArt';
+import { SuspendedBridge } from './SuspendedBridge';
 import { GameBackdrop, MusicalMark, TurnLight, AnswerMark } from './GameArt';
 import { nextSection } from './festival';
 import { durationLabel, hiddenTarget, entrance, pilots, sections } from './pilots';
@@ -145,7 +146,7 @@ export function Scene({exercise:x,run:r,options:o,current}) {
   const {world:w}=game;
   const stage=r.stage||x.stage;
   const beat=r.display;
-  const resting=current.kind==='drum'&&events.some(e=>e.rest&&beat>=e.at&&beat<e.at+e.duration);
+  const resting=['drum','jump'].includes(current.kind)&&events.some(e=>e.rest&&beat>=e.at&&beat<e.at+e.duration);
   const pulse=resting||o.still?0:1-(beat%1+1)%1;
   const staticBackground=o.still||o.light;
   const prepare=game.id==='master'&&nextSection(x,beat);
@@ -161,15 +162,18 @@ export function Scene({exercise:x,run:r,options:o,current}) {
   const concealed=hiddenTarget(current,x.level,o);
   const illustrated=!o.simple&&!hiding&&!o.plain&&!o.contrast;
   const scenery=illustrated&&!game.lesson;
+  const bridge=scenery&&game.id==='jump'&&x.level===3&&!o.orchestra&&!staff&&!engrave;
   const sceneId=o.orchestra?'conduct':game.id;
   const height=m=>current.vocal&&!staff?vocalY(m,o.center??64):clamp(staffY(m)-(x.bass?144:0),30,258);
   const sungY=m=>staff?clamp(213-voiceHeight(m)*12,12,288):height(m);
   const ay=typeof current.target==='number'?height(current.target):155;
   const avatarY=current.kind==='high'?155-(r.altitude||0)*50:concealed||current.free?155:current.kind==='jump'&&active?96:ay;
-  return <div className={`gym-scene ${star?'gym-star':''}`} style={{background:o.plain?'#fff':o.sky?'linear-gradient(#ec8a93,#ffcf78)':worlds[w][3]}}>
-    {scenery?<GameBackdrop id={sceneId} world={w}/>:!o.plain&&<Backdrop world={w} beat={staticBackground?0:beat} lights={r.best} still={staticBackground}/>}
-    <svg viewBox="0 0 720 300" className="gym-track" aria-hidden="true">
+  return <div className={`gym-scene ${bridge?'gym-bridge':''} ${star?'gym-star':''}`} style={{background:bridge?undefined:o.plain?'#fff':o.sky?'linear-gradient(#ec8a93,#ffcf78)':worlds[w][3]}}>
+    {!bridge&&(scenery?<GameBackdrop id={sceneId} world={w}/>:!o.plain&&<Backdrop world={w} beat={staticBackground?0:beat} lights={r.best} still={staticBackground}/>)}
+    <svg viewBox="0 0 720 300" className="gym-track" aria-hidden="true" preserveAspectRatio={bridge?'none':'xMidYMid meet'}>
       <rect width="720" height="300" fill="white" opacity={staff||o.contrast?.91:scenery?.42:.58} rx="22"/>
+      {bridge&&<SuspendedBridge exercise={x} run={r} safe={o.safe||o.demo} still={staticBackground}
+        style={r.band&&!o.bridgeTrial&&o.bridgeVolume!==0?o.bridgeStyle:null}/>}
       {scenery&&current.kind==='echo'&&<Crystals exercise={x} beat={beat}/>}
       {scenery&&current.kind==='answer'&&!staff&&['listen','play'].includes(pose)&&<TurnLight listen={pose==='listen'}/>}
       {illustrated&&!pilots.includes(current.kind)&&!engrave&&current.kind!=='answer'&&<Journey r={r} kind={current.kind} pulse={o.still?0:pulse} active={active} beat={o.still?0:beat} height={sungY}/>}
@@ -198,8 +202,9 @@ export function Scene({exercise:x,run:r,options:o,current}) {
         const width=595*e.duration/anticipation;
         const traditional=stage>=5&&!mask&&!e.free&&e.kind!=='post'&&typeof e.target==='number';
         const text=e.rest?'Ⅱ':mask?'?':e.free?'+':e.kind==='post'?label(m):e.kind==='conduct'?`${sections[e.keys.indexOf(e.target)]}${e.keys.indexOf(e.target)+1}`:stage<3?symbol(e.target):nameOf(e.target);
-        if(scenery&&e.kind==='jump'&&!engrave)return <g key={i} transform={`translate(${px} 155)`}>
-          {e.rest?<text y="12" fontSize="22" x={width/2}>Ⅱ</text>:<Log event={e} width={width} held={r.hold?.event===e}/>}
+        if(scenery&&e.kind==='jump'&&!engrave)return <g className="bridge-log" key={i} transform={`translate(${px} 155)`}>
+          {e.rest?<text y="12" fontSize="22" x={width/2}>Ⅱ</text>:<Log event={e} width={width} held={r.hold?.event===e} showLabel={px+width/2<685}/>}
+          {bridge&&!e.rest&&!e.result&&!o.hide&&!o.demo&&width>32&&<path d="M0 -10L4 -3L11 0L4 3L0 10L-4 3L-11 0L-4 -3Z" transform="translate(0 31)" fill="#ffec52" stroke="#65350d" strokeWidth="2"/>}
         </g>;
         if(scenery&&e.kind==='post'&&!e.rest)return <g key={i} transform={`translate(${px} ${y})`}>
           <Envelope name={label(m)} delivered={!!e.result?.grade}/>

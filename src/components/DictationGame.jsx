@@ -5,6 +5,8 @@ import { audioEngine } from '../engine/AudioEngine';
 import RepertoireCard from './RepertoireCard';
 import TempoControl from './TempoControl';
 import MusicWorld from './MusicWorld';
+import { usePadSettings } from './PadSettings';
+import { createFeedback } from '../gym/feedback';
 
 export default function DictationGame({
   level,
@@ -14,6 +16,8 @@ export default function DictationGame({
   classMode = false,
 }) {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const padOptions=usePadSettings();
+  const pulse=React.useMemo(()=>createFeedback(padOptions),[padOptions]);
   const [tempo,setTempo]=useState(level.bpm||80);
   const [selectedOptionId, setSelectedOptionId] = useState(null);
   const [evaluated, setEvaluated] = useState(false);
@@ -175,6 +179,8 @@ export default function DictationGame({
             return (
               <button type="button"
                 key={opt.id}
+                data-pad-effect={padOptions.visual}
+                onPointerDown={e=>{if(e.button===0&&!evaluated)pulse('press');}}
                 onClick={() => handleSelectOption(opt)}
                 aria-pressed={isSelected}
                 disabled={evaluated}

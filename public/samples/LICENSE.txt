@@ -1,3 +1,61 @@
+RitmoLab — Ritmi latini (27 December 2026)
+The 26 piloti/ mixes prefixed bossa-, samba-, son- and cha- are original
+instrumental arrangements. Score: scripts/studio-latin.mjs. Existing lesson
+guides stay separate. Ableton Live 12 Lite Core Library (Dry Session Kit,
+Electric Bass Raw, E-Piano Roads, Guitar Electric Muted, Ac Flugelhorn);
+Native Instruments Supercharger and FM8. Finished stereo mixes only.
+https://www.ableton.com/en/eula/ (section 5(3))
+https://www.native-instruments.com/pages/end-user-license-agreement (3.7)
+
+RitmoLab — Voci (26 December 2026)
+piloti/fly-1 through fly-3, sing-1 through sing-3 and m3 through m7:
+11 original MP3 accompaniments. Score: scripts/studio-voices.mjs.
+Ableton Live 12 Lite Core Library (Dry Session Kit, Electric Bass Raw,
+E-Piano Roads, Guitar Electric Muted, Ac Flugelhorn); Native Instruments
+Supercharger and FM8. Finished stereo mixes only.
+https://www.ableton.com/en/eula/ (section 5(3))
+https://www.native-instruments.com/pages/end-user-license-agreement (3.7)
+
+RitmoLab — Suona e canta (26 December 2026)
+piloti/do-mi.mp3, battito.mp3, bordone.mp3, duetto.mp3 and tamburo.mp3
+are original instrumental mixes. Score: scripts/studio-pilots.mjs.
+Ableton Live 12 Lite Core Library (Dry Session Kit, Electric Bass Raw,
+E-Piano Roads, Guitar Electric Muted, Ac Flugelhorn); Native Instruments
+Supercharger and FM8. Lesson guides are handled separately by the app.
+No commercial samples, presets or isolated commercial tracks are included.
+https://www.ableton.com/en/eula/ (section 5(3))
+https://www.native-instruments.com/pages/end-user-license-agreement (3.7)
+
+RitmoLab — Piazza e mondi (26 December 2026)
+All 45 MP3s under studio/ are original stereo musical compositions for
+RitmoLab. Original score: scripts/studio-worlds.mjs. Arranged and mixed
+in Ableton Live 12 Lite with Core Library Dry Session Kit, Electric Bass
+Raw, E-Piano Roads, Guitar Electric Muted and Ac Flugelhorn, plus Native
+Instruments FM8, Supercharger, Raum, Phasis and Transient Master.
+Only the completed mixes are included. No source samples, instrument
+presets or isolated third-party stems are licensed for reuse here.
+https://www.ableton.com/en/eula/ (section 5(3))
+https://www.native-instruments.com/pages/end-user-license-agreement (3.7)
+
+RitmoLab — Il ponte sospeso, Studio (26 December 2026)
+ponte-pop-live.mp3 ("Luce sul ponte"), ponte-funk-live.mp3
+("Passo di foglia"), ponte-rnb-live.mp3 ("Velluto"), ponte-rap-live.mp3
+("Parole sul fiume"), ponte-rock-live.mp3 ("Corde tese"), ponte-blues-live.mp3
+("Botta e risposta") and ponte-jazz-live.mp3 ("Passi di luna")
+are complete original stereo mixes by RitmoLab.
+Created in Ableton Live 12 Lite with Core Library instruments (Dry Session
+Kit, Electric Bass Raw, E-Piano Roads, Guitar Electric Muted, Ac Flugelhorn)
+and Native Instruments FM8 and Supercharger. Original MIDI parts, dynamics,
+automation of note lengths, mixing and stereo mastering for RitmoLab.
+No separately licensed presets, sound banks, demo songs or isolated stems
+are supplied. Third-party instruments and their source material remain
+subject to their respective licenses; no rights to those are granted here.
+https://www.ableton.com/en/eula/ (section 5(3))
+https://www.native-instruments.com/pages/end-user-license-agreement (3.7)
+
+The following notice applies to the existing FluidR3 GM instrument samples,
+not the seven complete Studio compositions above.
+
 FluidR3 GM — excerpts rendered as MP3 using FluidSynth and FFmpeg.
 Source: Debian fluid-soundfont-gm 3.1-6,
 https://deb.debian.org/debian/pool/main/f/fluid-soundfont/

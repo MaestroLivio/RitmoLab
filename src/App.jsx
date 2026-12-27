@@ -577,7 +577,6 @@ export default function App() {
             currentLevelId={currentLevelId}
             stats={stats}
             showResume={hasChosenLevel || (stats.completedLevels || 0) > 0}
-            onOpenLessons={openLessons}
             onOpenLesson={requestLevelOpen}
             onMissionComplete={handleLevelComplete}
             classMode={classMode}

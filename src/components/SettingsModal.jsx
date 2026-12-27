@@ -14,6 +14,7 @@ import {
   Repeat
 } from 'lucide-react';
 import { settingsManager, FONT_SIZES, TIMING_TOLERANCES } from '../engine/SettingsManager';
+import PadSettings from './PadSettings';
 import { midiManager } from '../engine/MidiManager';
 import { audioEngine, MELODIC_INSTRUMENTS } from '../engine/AudioEngine';
 import MusicWorld from './MusicWorld';
@@ -100,6 +101,7 @@ export default function SettingsModal({ isOpen, onClose, onCheckUpdates }) {
             </label>)}
             <p>Il sustain prolunga il suono dopo il rilascio. Gli archi seguono le note suonate. Le modifiche si sentono dai prossimi tasti. Anche in silenzio puoi registrare e assegnare i tasti MIDI.</p>
           </section>
+          <PadSettings/>
           <fieldset className="note-color-settings">
             <legend>Strumento a schermo e colori delle note</legend>
             <label>Strumento a schermo

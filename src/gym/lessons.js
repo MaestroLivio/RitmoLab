@@ -7,7 +7,7 @@ const chapters={
   rhythm:[
     [2,'Il battito del cuore'],[2,'Al trotto con gli ottavi'],[2,'La corsa dei sedicesimi'],
     [2,'Il corpo suona'],[2,'Il ballo dei gesti'],[2,'Il gioco del silenzio'],
-    [0,'Detective del ritmo'],[4,'La mia orchestra'],
+    [2,'Detective del ritmo'],[2,'La mia orchestra'],
   ],
   melody:[
     [1,'Da Do e Mi alla triade'],[1,'Cinque note in volo'],[3,'La scala sul rigo'],
@@ -133,12 +133,35 @@ export const courses=LEARNING_PATHS.map(path=>({...path,levels:path.levels.map(a
   }),
 }));
 
+// Navigation groups share lesson objects with the original progression.
+const melodicGroups=[
+  [0,'Eco e riconoscimento',[1,5,6,13,14]],
+  [0,'Incisi, parti e cadenze',[23,31,38]],
+  [1,'Durate e salti',[2,3,4,7]],
+  [1,'Canto pentatonico',[9,10,11,12,15]],
+  [1,'Intonazione e fraseggio',[25,33,34,35,36]],
+  [3,'Scrivo le prime frasi',[8,16]],
+  [3,'Leggo sul pentagramma',[17,18,19,20,21,22]],
+  [3,'Costruisco le voci',[24,32,37]],
+  [4,'Bordone, ostinato e canone',[26,27,28,29,30]],
+  [4,'Canto e composizione insieme',[39,40]],
+];
+export const worldAreas=[
+  ...courses[0].areas,
+  ...melodicGroups.map(([world,name,ids],i)=>({
+    world,name,areaNumber:1+melodicGroups.slice(0,i).filter(([w])=>w===world).length,
+    levels:ids.map(n=>courses[1].levels.find(l=>l.id===`M${n}`)),
+  })),
+];
+const areaByLesson=new Map(worldAreas.flatMap(a=>a.levels.map(l=>[l.id,a])));
+export const lessonWorld=id=>areaByLesson.get(id)?.world;
+
 export function lessonGame(lesson){
   const course=courses.find(c=>c.id===lesson.section);
-  const area=course.areas.find(a=>a.levels.includes(lesson));
+  const area=areaByLesson.get(lesson.id);
   const melody=course.id==='melody';
   const gestures=new Set(lesson.targetNotes.filter(n=>!n.isRest).map(n=>n.sound));
-  const kind=melody?(area.world===3?'staff':'sing'):gestures.size>1?'body':'drum';
+  const kind=melody?(lesson.areaNumber===3?'staff':'sing'):gestures.size>1?'body':'drum';
   return {id:kind,kind,course,area,lesson,world:area.world,flow:kind==='body'?'fall':'right',
     name:`${lesson.id} · ${lesson.title.split(' · ').at(-1)}`,hint:lesson.description};
 }
